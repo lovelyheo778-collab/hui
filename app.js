@@ -884,7 +884,6 @@ R.phieu = (bid) => {
       ${cho ? '' : R2('TỔNG SỐ TIỀN HỤI', money(tong), 'pg-blue')}
       ${R2('TRỪ TIỀN ĐẦU THẢO', '- ' + money(thao))}${dan ? R2('TRỪ TIỀN DẰN', '- ' + money(dan)) : ''}
       ${cho ? R2('SỐ TIỀN CẦN GIAO', `⏳ Hiện vào ngày giao ${fdate(b.ngayGiao)}`, 'pg-red') : R2('SỐ TIỀN CẦN GIAO', money(b.giao), 'pg-red pg-big')}
-      ${cho ? '' : `<div class="pg-r pg-ll"><span><i>Lãi sống - Lỗ hốt - Đầu thảo${dan ? ' - Dằn' : ''}</i><br><i>${money(laiSong)} - ${money(loHot)} - ${money(thao)}${dan ? ' - ' + money(dan) : ''}</i></span><b class="${loiLo < 0 ? 'pg-lo' : 'pg-loi'}">${loiLo < 0 ? 'LỖ' : 'LỜI'}: ${money(Math.abs(loiLo))}</b></div>`}
       <div class="pg-note">(${soKy - b.k > 0 ? `Cần đóng thêm ${soKy - b.k} kỳ là Mãn hụi.` : 'Kỳ cuối – Mãn hụi.'})</div>
     </div>
     <div class="pg-box pg-txt${xong ? '' : ' pg-wait'}">
