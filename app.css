@@ -331,3 +331,7 @@ table.t.compact td,table.t.compact th{padding:6px 5px}
 .pg-sign>div{display:flex;flex-direction:column;align-items:center;gap:4px}.pg-sign small{color:#6b5a80}
 .pg-ok{color:#2e9e4f;font-weight:800;font-size:13px}.pg-sp{height:30px}
 .pg-name{margin-top:6px;font-size:13px;color:#1d1030}
+.go-home{display:flex;justify-content:center;margin:18px 0 28px}.go-home .btn{min-width:220px}
+/* phiếu giao hụi: phông chữ thường của app */
+.pg-box,.pg-day,.pg-date,.pg-sign{font-family:Nunito,sans-serif}
+.pg-day{font-family:'Baloo 2',Nunito,sans-serif}
