@@ -164,7 +164,7 @@ const ngayTxt = key => key.split('-').reverse().join('/');
 const phatOf = (mid, ngay) => (S.phat || []).find(x => x.memberId === mid && x.ngay === ngay);
 function treNgay(mid) { // gom các chân/kỳ trễ của hụi viên theo ngày bill (ngày hạn đóng)
   const g = {}, now = new Date();
-  S.days.forEach(d => { if (!coPhat(d)) return; daysChans(S, d.id).filter(c => c.memberId === mid).forEach(c => { for (let k = 1; k <= d.soKy; k++) { const hd = hanDong(d, k); if (hd > now) break; const sg = (c.passHist || []).slice(-1)[0]; if (sg && hd < new Date(sg.tSang)) continue; const lt = lateOf(S, d, c, k); if (!lt || !lt.tre) continue; const key = ngayKey(hd); (g[key] = g[key] || { ngay: key, items: [], muc: 0, gio: d.gioChot || '20:00' }).items.push({ d, c, k, paid: lt.paid }); g[key].muc = Math.max(g[key].muc, lt.phat); } }); });
+  S.days.forEach(d => { if (!coPhat(d)) return; daysChans(S, d.id).filter(c => c.memberId === mid || (c.passHist || []).some(h => h.tu === mid)).forEach(c => { const hs = c.passHist || []; const cua = h => h.tu === mid; for (let k = 1; k <= d.soKy; k++) { const hd = hanDong(d, k); if (hd > now) break; const own = c.memberId === mid ? !hs.length || hd >= new Date(hs[hs.length - 1].tSang) : hs.some(h => cua(h) && hd < new Date(h.t) && (hs.indexOf(h) === 0 || hd >= new Date(hs[hs.indexOf(h) - 1].tSang))); if (!own) continue; const lt = lateOf(S, d, c, k); if (!lt || !lt.tre) continue; const key = ngayKey(hd); (g[key] = g[key] || { ngay: key, items: [], muc: 0, gio: d.gioChot || '20:00' }).items.push({ d, c, k, paid: lt.paid }); g[key].muc = Math.max(g[key].muc, lt.phat); } }); });
   return Object.values(g).sort((a, b) => a.ngay < b.ngay ? -1 : 1).map(x => { const p = phatOf(mid, x.ngay); return Object.assign(x, { p, tien: p && p.tien != null ? p.tien : x.muc }); });
 }
 const soTre = mid => treNgay(mid).filter(x => !x.p || x.p.tt !== 'mien').length; // số ngày trễ (không tính ngày được miễn)
@@ -200,7 +200,9 @@ window.sangChan = (cid) => { // sang chân đã pass cho hụi viên khác
     const gia = parseMoney($('#sc_g', mm).value);
     c.passHist = (c.passHist || []).concat([Object.assign({}, ps, { tu: cu.id, cho: mid, gia, tSang: new Date().toISOString() })]);
     c.memberId = mid; delete c.pass;
-    log('Sang chân pass', `${d.ten} chân ${c.stt}: ${cu.name} → ${member(mid).name} – giá ${money(gia)} – hoàn người cũ ${money(ps.hoan)}`); save(); mm.remove(); render(); toast(`🔁 Đã sang chân ${c.stt} cho ${member(mid).name}`);
+    S.sangs = S.sangs || []; const sc = { id: uid('sc'), so: 'SC' + String(S.sangs.length + 1).padStart(4, '0'), dayId: d.id, chanId: c.id, stt: c.stt, ten: d.ten, shop: S.owner.shop, tu: cu.name, tuPhone: cu.phone, cho: member(mid).name, choPhone: member(mid).phone, gop: ps.gop, thao: ps.thao, pct: ps.pct, pctRate: luat().passPct, hoan: ps.hoan, gia, tPass: ps.t, soTre: ps.soTre || 0, t: new Date().toISOString(), kyCon: Math.max(0, d.soKy - doneKy(S, d)), tienKy: d.gop, soKy: d.soKy };
+    S.sangs.push(sc); c.passHist[c.passHist.length - 1].sc = sc.id;
+    log('Sang chân pass', `${d.ten} chân ${c.stt}: ${cu.name} → ${member(mid).name} – giá ${money(gia)} – hoàn người cũ ${money(ps.hoan)}`); save(); mm.remove(); toast(`🔁 Đã sang chân ${c.stt} cho ${member(mid).name}`); go('#/sang/' + sc.id);
   };
 };
 function phatNo(mid) { return treNgay(mid).filter(x => !x.p || x.p.tt === 'bao'); } // chưa thu / chưa miễn → cộng vào bill
@@ -783,7 +785,7 @@ R.collect = (id) => {
     ${coPhat(d) && new Date() > hanDong(d, k) && rows.some(r => { const l = lateOf(S, d, r.c, k); return l && l.tre; }) ? `<div class="card" style="background:#fff1f1;border-color:#f5a3a3"><div class="row between" style="gap:8px;flex-wrap:wrap"><b class="c-red">⏰ Đã qua giờ chốt ${d.gioChot || '20:00'} ngày ${fdate(hanDong(d, k))} – ${rows.filter(r => { const l = lateOf(S, d, r.c, k); return l && l.tre; }).length} chân trễ. Tiền phạt đã cộng vào phiếu đóng hụi.</b><button class="btn btn-pink btn-sm" onclick="dsPhat('${id}',${k})">📣 Gửi báo phạt Zalo</button></div></div>` : ''}
     <div class="card tbl-wrap">${cardH('👥', 'Danh sách hụi viên - Kỳ ' + k)}
       <table class="t"><tr><th><input type="checkbox" onchange="collectAll(this.checked)"></th><th>Chân</th><th>Tên hụi viên</th><th>SĐT</th><th>Phải đóng</th><th>Đã đóng</th><th>Trạng thái</th></tr>
-      ${rows.map(r => { const m = member(r.c.memberId); const ok = !r.due || r.paid >= r.due; const lt = lateOf(S, d, r.c, k); const sg = (r.c.passHist || []).slice(-1)[0]; const st = r.c.pass ? `<span class="tag gr">🚫 Đã pass hụi ${fdate(r.c.pass.t)} · hoàn ${money(r.c.pass.hoan)}</span> <span class="tag p" style="cursor:pointer" onclick="sangChan('${r.c.id}')">🔁 Sang chân ›</span>` : (sg ? `<span class="tag p">🔁 Nhận sang từ ${esc(member(sg.tu)?.name || '')} ${fdate(sg.tSang)}</span><br>` : '') + (!r.due ? '<span class="tag p">👑 Người hốt · Được trừ kỳ này – không phải đóng</span>' : ok ? '<span class="tag g">✔ Đã đóng</span>' : r.paid ? '<span class="tag o">Đóng thiếu</span>' : '<span class="tag r">✖ Chưa đóng</span>') + (lt && lt.tre ? ' ' + phatTag(d, r.c, k, lt) : '');
+      ${rows.map(r => { const m = member(r.c.memberId); const ok = !r.due || r.paid >= r.due; const lt = lateOf(S, d, r.c, k); const sg = (r.c.passHist || []).slice(-1)[0]; const st = r.c.pass ? `<span class="tag gr">🚫 Đã pass hụi ${fdate(r.c.pass.t)} · hoàn ${money(r.c.pass.hoan)}</span> <span class="tag p" style="cursor:pointer" onclick="sangChan('${r.c.id}')">🔁 Sang chân ›</span>` : (sg ? `<span class="tag p" ${sg.sc ? `style="cursor:pointer" onclick="go('#/sang/${sg.sc}')"` : ''}>🔁 Nhận sang từ ${esc(member(sg.tu)?.name || '')} ${fdate(sg.tSang)}${sg.sc ? ' · 🧾 Phiếu ›' : ''}</span><br>` : '') + (!r.due ? '<span class="tag p">👑 Người hốt · Được trừ kỳ này – không phải đóng</span>' : ok ? '<span class="tag g">✔ Đã đóng</span>' : r.paid ? '<span class="tag o">Đóng thiếu</span>' : '<span class="tag r">✖ Chưa đóng</span>') + (lt && lt.tre ? ' ' + phatTag(d, r.c, k, lt) : '');
         return `<tr class="${ok ? '' : 'hl'}"><td><input type="checkbox" ${collectSel.set.has(r.c.id) ? 'checked' : ''} ${ok ? 'disabled' : ''} onchange="collectToggle('${r.c.id}',this.checked)"></td><td>${r.c.stt}</td><td class="l">${esc(m.name)}</td><td>${esc(m.phone)}</td><td>${money(r.due)}${lanOf(d, k) > 1 && r.due ? `<br><small style="color:#8a6aaa">${money(Math.floor(r.due / lanOf(d, k)))}/lần × ${lanOf(d, k)}</small>` : ''}</td><td>${money(r.paid)}${lanOf(d, k) > 1 && r.due ? `<br><small>${lanDone(d, r.due, r.paid, k)}/${lanOf(d, k)} lần</small>` : ''}</td><td>${st}</td></tr>`; }).join('')}
       </table>
       <div style="padding:8px;font-weight:800">☑ Đã chọn: ${collectSel.set.size} / ${chans.length} – Số tiền: <span class="c-red">${money(selAmt)}</span></div>
@@ -1073,6 +1075,61 @@ R.phieu = (bid) => {
   <div class="bottom-bar footer-actions"><button class="btn btn-white" onclick="go('#/day/${b.dayId}')">↩ Về dây</button><button class="btn btn-white" onclick="guiZalo('${b.id}',1)">🖼️ Lưu hình</button></div></div>`;
 };
 // Gửi phiếu qua Zalo: mở bảng chia sẻ của điện thoại (chọn Zalo); máy không hỗ trợ thì chép nội dung để dán vào Zalo
+/* ---- Phiếu sang chân ---- */
+function sangRows(x) {
+  return { info: [['Dây hụi:', x.ten], ['Chân số:', String(x.stt)], ['Tiền hụi / kỳ:', money(x.tienKy)], ['Số kỳ còn lại:', `${x.kyCon} / ${x.soKy}`], ['Ngày pass:', fdate(x.tPass)], ['Ngày sang:', `${fdate(x.t)} - ${ftime(x.t).slice(0, 5)}`]],
+    tien: [['CHÂN ĐÃ GÓP', money(x.gop)], ['TRỪ TIỀN THẢO', '- ' + money(x.thao)], [`TRỪ ${x.pctRate}% TIỀN ĐÃ GÓP`, '- ' + money(x.pct)], ['HOÀN LẠI NGƯỜI CŨ', money(x.hoan), '#d81b60'], ['GIÁ SANG (NGƯỜI MỚI TRẢ)', money(x.gia), '#2a3cc7'], ['CHỦ HỤI CÒN LẠI', money(x.gia - x.hoan), '#1b8a3a']] };
+}
+const sangTxt = x => `Chân ${x.stt} ${/^dây/i.test(x.ten) ? x.ten : 'dây ' + x.ten} của ${x.tu} bị pass do đóng trễ${x.soTre ? ' ' + x.soTre + ' lần' : ''}, được sang cho ${x.cho}. Người nhận chân tiếp tục đóng ${x.kyCon} kỳ còn lại (${money(x.tienKy)}/kỳ) và được quyền hốt như chân sống. Tiền phạt trễ của người cũ tính riêng, không trừ vào tiền hoàn.`;
+R.sang = (id) => {
+  const x = (S.sangs || []).find(y => y.id === id); if (!x) return R.home(); const { info, tien } = sangRows(x); const d = day(x.dayId);
+  return `${header('App Chủ Hụi', '🔁 Phiếu Sang Chân', esc(x.ten) + ' · chân ' + x.stt)}
+  <div class="wrap narrow"><div class="pg" id="billBox">
+    <div class="pg-title">PHIẾU SANG CHÂN HỤI</div>
+    <div class="pg-day">${esc(x.ten).toUpperCase()}</div>
+    <div class="pg-so">Số ${x.so} · ${esc(x.shop)}</div>
+    <div class="pg-box pg-info">
+      <div class="pg-i pg-full"><span>Người bị pass:</span><b>${esc(x.tu).toUpperCase()}</b> <small>· ${esc(x.tuPhone || '')}</small></div>
+      <div class="pg-i pg-full"><span>Người nhận chân:</span><b class="c-blue">${esc(x.cho).toUpperCase()}</b> <small>· ${esc(x.choPhone || '')}</small></div>
+      ${info.map(([a, v]) => `<div class="pg-i"><span>${a}</span><b>${esc(v)}</b></div>`).join('')}
+    </div>
+    <div class="pg-box">${tien.map(([a, v, c]) => `<div class="pg-r"><span${c ? ` style="color:${c}"` : ''}>${a}</span><b${c ? ` style="color:${c}"` : ''}>${v}</b></div>`).join('')}</div>
+    <div class="pg-txt">${esc(sangTxt(x))}</div>
+    <div class="pg-date">Ngày ${new Date(x.t).getDate()} tháng ${new Date(x.t).getMonth() + 1} năm ${new Date(x.t).getFullYear()}</div>
+    <div class="pg-sign" style="grid-template-columns:repeat(3,1fr)">${[['Người sang chân', x.tu], ['Người nhận chân', x.cho], ['Chủ hụi', x.shop]].map(([a, n]) => `<div style="justify-content:space-between"><div><b>${a}</b><br><small>(ký, họ tên)</small></div><div class="pg-sp"></div><div class="pg-name">${esc(n)}</div></div>`).join('')}</div>
+  </div>
+  <div class="grid g2 mt"><button class="btn btn-pink" onclick="guiSang('${x.id}')">💬 Gửi Zalo</button><button class="btn btn-white" onclick="guiSang('${x.id}',1)">🖼️ Lưu hình</button></div>
+  <div class="grid mt"><button class="btn btn-white" onclick="go('#/day/${x.dayId}')">↩ Về dây</button></div></div>`;
+};
+async function sangCanvas(x) {
+  try { await document.fonts.ready; } catch (e) {}
+  const W = 1080, F = "Nunito, sans-serif", FB = "'Baloo 2', Nunito, sans-serif"; const { info, tien } = sangRows(x);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = 2200; const g = cv.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, W, cv.height); bg.addColorStop(0, '#f3e6ff'); bg.addColorStop(.5, '#ffe3f1'); bg.addColorStop(1, '#e6f0ff'); g.fillStyle = bg; g.fillRect(0, 0, W, cv.height);
+  const box = (y, h) => { g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.roundRect(50, y, W - 100, h, 28); g.fill(); };
+  const wrap = (t, x0, y, mw, lh, font, color) => { g.font = font; g.fillStyle = color; let line = ''; t.split(' ').forEach(w => { const tt = line ? line + ' ' + w : w; if (g.measureText(tt).width > mw && line) { g.fillText(line, x0, y); y += lh; line = w; } else line = tt; }); if (line) { g.fillText(line, x0, y); y += lh; } return y; };
+  const fit = (t, mw, wgt, fs) => { do { g.font = `${wgt} ${fs}px ${F}`; } while (g.measureText(t).width > mw && --fs > 18); };
+  g.textAlign = 'center'; let y = 120; const tg = g.createLinearGradient(160, 0, 920, 0); tg.addColorStop(0, '#8e2de2'); tg.addColorStop(1, '#e94fa1'); g.fillStyle = tg; g.font = `800 80px ${FB}`; g.fillText('PHIẾU SANG CHÂN HỤI', W / 2, y);
+  y += 70; g.fillStyle = '#2b1546'; g.font = `800 50px ${FB}`; g.fillText(x.ten.toUpperCase(), W / 2, y);
+  y += 46; g.fillStyle = '#8a6aaa'; g.font = `700 30px ${F}`; g.fillText(`Số ${x.so} · ${x.shop}`, W / 2, y);
+  y += 40; const ih = 2 * 80 + 3 * 80 + 50; box(y, ih); let yy = y + 66; g.textAlign = 'left';
+  [['Người bị pass:', `${x.tu.toUpperCase()} · ${x.tuPhone || ''}`, '#1d1030'], ['Người nhận chân:', `${x.cho.toUpperCase()} · ${x.choPhone || ''}`, '#2a3cc7']].forEach(([a, v, c]) => { g.font = `600 32px ${F}`; g.fillStyle = '#3d2b55'; g.fillText(a, 90, yy); const aw = g.measureText(a).width + 14; fit(v, W - 180 - aw, 800, 34); g.fillStyle = c; g.fillText(v, 90 + aw, yy); yy += 80; });
+  for (let r = 0; r < 3; r++) { [0, 1].forEach(cI => { const [a, v] = info[r * 2 + cI], x0 = cI ? W / 2 + 10 : 90, mw = W / 2 - 110; g.font = `600 30px ${F}`; g.fillStyle = '#3d2b55'; g.fillText(a, x0, yy); const aw = g.measureText(a).width + 10; fit(v, mw - aw, 800, 30); g.fillStyle = '#1d1030'; g.fillText(v, x0 + aw, yy); }); yy += 80; }
+  y += ih + 30; const th = tien.length * 86 + 40; box(y, th); yy = y + 70;
+  tien.forEach(([a, v, c], i) => { g.textAlign = 'left'; g.font = `800 32px ${F}`; g.fillStyle = c || '#1d1030'; g.fillText(a, 90, yy); g.textAlign = 'right'; g.font = c ? `800 42px ${F}` : `800 32px ${F}`; g.fillText(v, W - 90, yy); if (i < tien.length - 1) { g.strokeStyle = '#eee3f5'; g.lineWidth = 2; g.beginPath(); g.moveTo(90, yy + 28); g.lineTo(W - 90, yy + 28); g.stroke(); } yy += 86; });
+  y += th + 30; g.textAlign = 'left'; g.font = `700 30px ${F}`; let ln = 1, t2 = ''; sangTxt(x).split(' ').forEach(w => { const tt = t2 ? t2 + ' ' + w : w; if (g.measureText(tt).width > W - 180) { ln++; t2 = w; } else t2 = tt; });
+  const nh = ln * 44 + 50; box(y, nh); wrap(sangTxt(x), 90, y + 56, W - 180, 44, `700 30px ${F}`, '#1d1030');
+  y += nh + 60; const t = new Date(x.t); g.textAlign = 'right'; g.font = `600 30px ${F}`; g.fillStyle = '#3d2b55'; g.fillText(`Ngày ${t.getDate()} tháng ${t.getMonth() + 1} năm ${t.getFullYear()}`, W - 70, y);
+  y += 60; g.textAlign = 'center'; [[W / 6, 'Người sang chân', x.tu], [W / 2, 'Người nhận chân', x.cho], [W * 5 / 6, 'Chủ hụi', x.shop]].forEach(([x0, a, n]) => { g.font = `800 32px ${F}`; g.fillStyle = '#5b2a86'; g.fillText(a, x0, y); g.font = `600 26px ${F}`; g.fillStyle = '#6b5a80'; g.fillText('(ký, họ tên)', x0, y + 38); fit(n, W / 3 - 30, 800, 30); g.fillStyle = '#1d1030'; g.fillText(n, x0, y + 170); });
+  const h = y + 220; const out = document.createElement('canvas'); out.width = W; out.height = h; out.getContext('2d').drawImage(cv, 0, 0); return out;
+}
+window.guiSang = async (id, chiLuu) => {
+  const x = S.sangs.find(y => y.id === id); toast('🖼️ Đang tạo hình phiếu...');
+  const cv = await sangCanvas(x); const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `phieu-sang-chan-${x.so}.png`, { type: 'image/png' });
+  if (!chiLuu && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Phiếu sang chân ' + x.so }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  toast(chiLuu ? '🖼️ Đã lưu hình phiếu' : '🖼️ Đã lưu hình phiếu – mở Zalo, chọn hình vừa lưu để gửi');
+};
 window.guiZalo = async (bid, chiLuu) => {
   const b = S.bills.find(x => x.id === bid); toast('🖼️ Đang tạo hình phiếu...');
   const cv = await billCanvas(b); const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `phieu-giao-hui-${b.so}.png`, { type: 'image/png' });
