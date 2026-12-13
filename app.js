@@ -222,6 +222,15 @@ window.doiKy = (id) => { // hụi viên đổi kỳ hốt với nhau (dây góp 
     log('Đổi kỳ hốt', `${d.ten}: kỳ ${a} ↔ kỳ ${b} (${nm(xk[b - 1])} ↔ ${nm(xk[a - 1])})${$('#dk_g', mm).value ? ' – ' + $('#dk_g', mm).value : ''}`); save(); mm.remove(); render();
     toast(`🔄 Đã đổi: kỳ ${a} → ${nm(xk[a - 1])} · kỳ ${b} → ${nm(xk[b - 1])}`); };
 };
+function setXep(id, k, st) {
+  const d = day(id), k0 = doneKy(S, d) + 1, cs = daysChans(S, id); const xk = (d.xepKy || []).slice(); while (xk.length < d.soKy) xk.push(undefined);
+  let j = 0; for (let x = k0; x <= d.soKy; x++) if (xk[x - 1] === st) { j = x; break; }
+  const cu = xk[k - 1]; if (cu === st) return; if (j && j !== k) xk[j - 1] = cu; xk[k - 1] = st; d.xepKy = xk; delete hotState[id];
+  const nm = x => { const c = cs.find(y => y.stt === x); return c ? `chân ${x} ${memberName(c)}` : 'chưa xếp'; };
+  log('Đổi người hốt (xếp kỳ)', `${d.ten}: kỳ ${k} → ${nm(st)}${j && j !== k ? ` · kỳ ${j} → ${nm(cu)}` : ''}`); save(); render();
+  toast(j && j !== k ? `🔄 Kỳ ${k} ↔ kỳ ${j} đã đổi chỗ` : `✔ Kỳ ${k}: ${nm(st)}`);
+}
+window.setXep = setXep;
 window.xepNguoi = (id, k) => { // chọn / đổi người hốt cho 1 kỳ chưa tới (dây xếp kỳ)
   const d = day(id), k0 = doneKy(S, d) + 1; if (k < k0) return toast('Kỳ này đã hốt');
   const cs = daysChans(S, id).filter(c => !wonKy(S, c)); const xk = (d.xepKy || []).slice(); while (xk.length < d.soKy) xk.push(undefined);
@@ -713,7 +722,7 @@ function kyCards(d, chans, done) {
       ${ky ? `<div class="row between kyc-m"><div>👑 <small>Người hốt hụi</small><br><b>${esc(memberName(c))}</b> <small>(chân ${c.stt})</small>${ky.tham ? `<br><small class="c-red">Thăm: ${money(ky.tham)}/chân</small>` : ''}${ky.nhuong ? '<br><small>🔁 nhận nhường</small>' : ''}</div><div style="text-align:right"><small>Thực nhận</small><br>${cg ? `<b class="kyc-wait">⏳ Hiện ngày ${fdate(ngayGiao(d, k))}</b>` : `<b class="c-green">${money(receiveOf(S, d, k, ky.chanId).net)}</b>`}</div></div>
         <div class="kyc-bar"><span style="width:${rows.length ? Math.round(nDong / rows.length * 100) : 100}%"></span></div>
         <div class="row between" style="gap:6px;flex-wrap:wrap"><span class="tag ${nDong >= rows.length ? 'g' : 'o'}">${nDong}/${rows.length} đã thu · ${money(daThu)}</span><span class="row" style="gap:6px">${coTheSua(d.id, k) ? `<button class="btn btn-white btn-sm" onclick="suaNguoiHot('${d.id}',${k})">🔁 Đổi</button>` : ''}${bill ? `<button class="btn btn-white btn-sm" onclick="go('#/phieu/${bill.id}')">🧾 Phiếu</button>` : ''}</span></div>`
-      : (hotMode(d) === 'xepky' ? (() => { const st = (d.xepKy || [])[k - 1], cx = st && chans.find(x => x.stt === st), ok = cx && !wonKy(S, cx); return `<div class="row between kyc-m" style="cursor:pointer" onclick="xepNguoi('${d.id}',${k})"><div>👑 <small>Người hốt (xếp kỳ)</small><br>${ok ? `<b>${esc(memberName(cx))}</b> <small>(chân ${cx.stt})</small>` : '<b class="c-red">Chưa xếp người</b>'}</div><button class="btn btn-white btn-sm">✏️ Đổi người</button></div>`; })() : '')
+      : (hotMode(d) === 'xepky' ? (() => { const st = (d.xepKy || [])[k - 1], cx = st && chans.find(x => x.stt === st), ok = cx && !wonKy(S, cx); return `<div class="row between kyc-m" style="cursor:pointer" onclick="xepNguoi('${d.id}',${k})"><div>👑 <small>Người hốt (xếp kỳ)</small><br>${ok ? `<b>${esc(memberName(cx))}</b> <small>(chân ${cx.stt})</small>` : '<b class="c-red">Chưa xếp người</b>'}</div><span style="font-size:22px;color:var(--p2)">›</span></div>`; })() : '')
         + `<div class="row between kyc-m"><div><small>Dự kiến thu</small><br><b class="kyc-amt">${money(tong)}</b><br><small class="kyc-wait">ĐỢI KHUI HỤI</small></div>${k === done + 1 ? `<button class="btn btn-pink btn-sm" onclick="go('#/hot/${d.id}')">👑 ${d.loai === 'hotky1' ? 'Giao hụi' : 'Hốt hụi'}</button>` : '<span class="tag gr">Chưa tới kỳ</span>'}</div>`}
     </div>`;
   }
@@ -901,8 +910,8 @@ R.hot = (id) => {
         ${gopDau(d) ? `<div class="kyc-wait mt" style="text-align:left;padding:10px 12px"><b>Không ai đấu?</b> Quay chọn người hốt trong tất cả chân sống, thăm = giá sàn <b>${money(d.giaSan || 0)}</b>. Theo nội quy: ${giamTxt(d)}.</div><button class="btn btn-pink mt" style="width:100%" onclick="go('#/wheel/${id}')">🎡 Không ai đấu – Quay chọn người hốt</button>` : ''}
       </div>` : hs.mode === 'botham' ? bothamCard(d, id, k, song)
       : `<div class="card mt">${cardH('👤', hs.mode === 'xepky' ? 'Người hốt theo lịch xếp kỳ' : 'Chỉ định người hốt')}
-        ${hs.mode === 'xepky' ? `<div class="f-note" style="margin:0 0 6px">${thamMD(d) ? `Thăm kỳ này: <b>${money(thamMD(d))}</b> (theo cấu hình dây). ` : ''}${hs.xkFallback ? '⚠️ Kỳ này chưa xếp người (hoặc người đã hốt) – tạm lấy chân sống đầu tiên. Sửa lịch xếp trong Cài đặt dây.' : `Kỳ ${k} đã xếp sẵn – tự động xác định người hốt.`}<br><button class="btn btn-white btn-sm mt" onclick="doiKy('${id}')">🔄 Đổi kỳ giữa hụi viên</button></div>` : ''}
-        <select class="inp" ${hs.mode === 'xepky' ? 'disabled' : ''} onchange="hotState['${id}'].chanId=this.value;render()"><option value="">— Chọn chân —</option>${song.map(c => `<option value="${c.id}" ${hs.chanId === c.id ? 'selected' : ''}>Chân ${c.stt} – ${esc(memberName(c))}</option>`).join('')}</select></div>`}
+        ${hs.mode === 'xepky' ? `<div class="f-note" style="margin:0 0 6px">${thamMD(d) ? `Thăm kỳ này: <b>${money(thamMD(d))}</b> (theo cấu hình dây). ` : ''}${hs.xkFallback ? '⚠️ Kỳ này chưa xếp người – chọn người hốt bên dưới.' : `Kỳ ${k} đã xếp sẵn.`} Chọn người khác thì lịch xếp tự đổi chỗ.</div>` : ''}
+        <select class="inp" onchange="${hs.mode === 'xepky' ? `setXep('${id}',${k},+this.selectedOptions[0].dataset.stt)` : `hotState['${id}'].chanId=this.value;render()`}"><option value="">— Chọn chân —</option>${song.map(c => `<option value="${c.id}" data-stt="${c.stt}" ${hs.chanId === c.id ? 'selected' : ''}>Chân ${c.stt} – ${esc(memberName(c))}</option>`).join('')}</select></div>`}
     </div>
     <div>
       <div class="card">${cardH('🏆', `Kết quả hốt kỳ ${k}`)}
