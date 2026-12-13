@@ -1245,7 +1245,7 @@ function render(keepFocus) {
   const fn = R[name] || R.home;
   const focusId = keepFocus && document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement : null;
   const pos = focusId ? focusId.selectionStart : 0; const ph = focusId && focusId.placeholder;
-  $('#app').innerHTML = fn(arg) + (name !== 'home' && name !== 'login' ? `<div class="go-home"><button class="btn btn-white" onclick="go('#/home')">🏠 Về trang chủ</button></div>` : '');
+  $('#app').innerHTML = fn(arg) + (name === 'home' ? `<div style="text-align:center;color:#a58cc0;font-size:12px;margin:10px 0 24px">Phiên bản ${window.APP_VER || ''}</div>` : '') + (name !== 'home' && name !== 'login' ? `<div class="go-home"><button class="btn btn-white" onclick="go('#/home')">🏠 Về trang chủ</button></div>` : '');
   if (ph) { const el = $$('input').find(i => i.placeholder === ph); if (el) { el.focus(); el.setSelectionRange(pos, pos); } }
   $$('table.t').forEach(t => { if (!t.parentElement.classList.contains('scroll')) { const w = document.createElement('div'); w.className = 'scroll'; t.before(w); w.appendChild(t); } });
   drawFakeQR();
