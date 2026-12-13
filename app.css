@@ -294,3 +294,18 @@ table.t.compact td,table.t.compact th{padding:6px 5px}
 .swb{width:28px;height:28px;border-radius:8px;border:2px solid #fff;box-shadow:0 0 0 1px #c9b6e0;cursor:pointer;padding:0}
 .swc{width:44px;height:32px;padding:0 2px;border:2px solid #e2c4fa;border-radius:8px;background:#fff}
 .huy-banner{margin-top:10px;background:#ffe3e3;border:2px solid #f19a9a;color:#b3261e;border-radius:14px;padding:8px 12px;text-align:center;font-weight:800}
+/* Quản lý các kỳ */
+.kyc{border:2px solid #eadcf7;border-radius:16px;padding:10px 12px;margin:8px 0;background:#fff}
+.kyc.next{border-color:#f5c84a;background:#fffbea}
+.kyc.done{background:#fbf7ff}
+.kyc-t{font-family:'Baloo 2';font-size:20px;color:var(--p2);display:flex;align-items:center;gap:8px}
+.kyc-t .tag{font-size:11.5px;text-transform:uppercase}
+.kyc-d{font-weight:700;font-size:13.5px;color:#8a6aaa;margin:2px 0 6px}
+.kyc-m{align-items:flex-end;gap:8px;margin-bottom:6px}
+.kyc-m small{font-weight:700;color:#8a6aaa}
+.kyc-amt{font-family:'Baloo 2';font-size:22px;color:var(--p2)}
+.kyc-wait{letter-spacing:.5px;font-size:11px !important}
+.kyc-bar{height:6px;border-radius:6px;background:#efe4fb;overflow:hidden;margin:4px 0 8px}
+.kyc-bar span{display:block;height:100%;background:linear-gradient(90deg,#4cc46b,#22a24a)}
+.chips button{background:#f4eaff;border:1.5px solid #e1ccf8;border-radius:20px;padding:4px 12px;font-size:14px;font-weight:800;color:var(--text)}
+.chips button.on{background:#a65cf0;color:#fff;border-color:#a65cf0}
