@@ -270,3 +270,20 @@ table.t.compact td,table.t.compact th{padding:6px 5px}
   .acts{grid-template-columns:repeat(4,1fr) !important}
   .frow > label{font-size:14px}
 }
+/* Phần 1 – Hụi góp */
+.f-sec{margin:14px 0 2px;padding:5px 12px;border-radius:12px;background:linear-gradient(90deg,#f3e4ff,#fff0f7);font-weight:900;color:var(--p2);font-size:15px}
+.opt4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.opt{display:flex;gap:8px;align-items:flex-start;border:2px solid #eadcf7;border-radius:14px;padding:8px 10px;cursor:pointer;background:#fff}
+.opt input{margin-top:4px;accent-color:#a03be0}
+.opt span{display:flex;flex-direction:column}.opt b{font-size:15px}.opt small{font-size:12.5px;font-weight:600;color:#8a6aaa;line-height:1.25}
+.opt:has(input:checked){border-color:#c05cf0;background:#fbf2ff;box-shadow:0 2px 0 #e2c4fa}
+.gbox{margin:8px 0;border:2px solid #f2d27a;background:#fffaf0;border-radius:14px;padding:6px 12px}
+.gbox .gh{font-weight:900;color:#c26a00;margin-bottom:2px}
+.gl{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dashed #f1e2b8;font-size:14.5px;font-weight:700}
+.gl:last-child{border:0}.gl b{text-align:right}
+.seg4{display:grid;grid-template-columns:repeat(4,1fr);width:100%}
+.seg4 button{padding:7px 4px;font-size:14px}
+.sign{border:2px dashed #e2c4fa;border-radius:14px;padding:10px;text-align:center;min-height:86px}
+.lnk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.bill-pg .pay-line{font-size:15px}
+@media (max-width:700px){.opt4{grid-template-columns:1fr}.seg4 button{font-size:12.5px;padding:6px 2px}}
