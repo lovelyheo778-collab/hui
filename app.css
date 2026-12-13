@@ -289,3 +289,7 @@ table.t.compact td,table.t.compact th{padding:6px 5px}
 @media (max-width:700px){.opt4{grid-template-columns:1fr}.seg4 button{font-size:12.5px;padding:6px 2px}}
 .lg-note{flex-basis:100%;text-align:right;font-weight:700;color:#8a6aaa;font-size:12.5px}
 .lg-note a{color:var(--p2)}
+.wheel-legend{margin:10px auto 0;display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:14px;color:#5e5870;background:#f4f2f8;border-radius:14px;padding:6px 12px}
+.wheel-legend .sw{width:18px;height:18px;border-radius:5px;background:#cfcad8;border:2px solid #fff;box-shadow:0 0 0 1px #bbb}
+.swb{width:28px;height:28px;border-radius:8px;border:2px solid #fff;box-shadow:0 0 0 1px #c9b6e0;cursor:pointer;padding:0}
+.swc{width:44px;height:32px;padding:0 2px;border:2px solid #e2c4fa;border-radius:8px;background:#fff}

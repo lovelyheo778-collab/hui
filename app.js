@@ -26,6 +26,7 @@ const LOAI_INFO = {
   tuychinh: ['⚙️', 'Hụi tùy chỉnh', 'Tự đặt tên loại và cách tính']
 };
 const gopLabel = d => d.loai === 'hotky1' ? 'Góp/ngày' : d.loai === 'gop' ? 'Tiền góp/kỳ' : 'Tiền hụi';
+const MAU_AM = ['#cfcad8', '#f4a3a3', '#ffd27a', '#9fd3ff', '#b8e6a8', '#d7b4ff', '#8c8c8c'];
 const GOPHOT = [['xepky', 'Cố định xếp kỳ', 'Chủ hụi xếp sẵn người hốt từng kỳ, không quay, không đấu'], ['thamcd', 'Thăm cố định', '1 người đăng ký thì hốt luôn; từ 2 người quay người đăng ký; không ai đăng ký quay tất cả chân sống'], ['dau', 'Đấu', 'Hụi viên đấu giá để giành quyền hốt']];
 const GOPHOT_NAME = { xepky: 'Cố định xếp kỳ', botham: 'Thăm cố định', thamcd: 'Thăm cố định', dau: 'Đấu' };
 const BUOI = { sang: '☀️ Sáng', chieu: '🌤️ Chiều', toi: '🌙 Tối' };
@@ -346,9 +347,10 @@ R.create = (arg) => {
       ${R_('Mức thăm mỗi kỳ', mInp('thamXK', d.loai === 'gop' && (d.cachHot || 'xepky') === 'xepky' ? (d.thamCD || 0) : 0), 'cfg cfg-gxk')}
       ${R_('Mức thăm cố định', mInp('thamCD2', d.thamCD || 0), 'cfg cfg-botham cfg-gtcd')}
       ${R_('Thời hạn đăng ký', `<div class="row" style="gap:6px;flex-wrap:nowrap">${stepper('hanDK', d.hanDK || 20)}<b>ngày</b></div>`, 'cfg cfg-botham cfg-gtcd')}
-      <div class="f-note cfg cfg-botham cfg-gtcd" style="margin:6px 0 0">🎡 <b>Không ai đăng ký → quay tất cả chân sống.</b> Người <b>Âm nhiều</b> vẫn có tên nhưng ô nhỏ hơn (ít cơ hội trúng). Luật này tự ghi vào nội quy dây và phiếu giao hụi.</div>
+      <div class="f-note cfg cfg-botham cfg-gtcd" style="margin:6px 0 0">🎡 <b>Không ai đăng ký → quay tất cả chân sống.</b> Người <b>Âm nhiều</b> vẫn có tên, ô tô màu riêng (ít cơ hội trúng). Luật này tự ghi vào nội quy dây và phiếu giao hụi.</div>
       ${R_('Âm nhiều khi âm trên', `<input class="inp" id="f_amNguong" inputmode="numeric" value="${d.amNguong != null ? money(d.amNguong) : ''}" placeholder="Bỏ trống = tiền hụi 1 kỳ" onfocus="this.select()" onblur="this.value=this.value.trim()?money(parseMoney(this.value)):'';cfUpdate()" style="text-align:right">`, 'cfg cfg-botham cfg-gtcd')}
       ${R_('Cơ hội của người Âm nhiều', sel('mucAm', [['30', 'Còn 30% cơ hội'], ['50', 'Còn 50% cơ hội'], ['10', 'Còn 10% cơ hội']], String(d.mucAm ?? 30)), 'cfg cfg-botham cfg-gtcd')}
+      ${R_('Màu ô người Âm nhiều', `<div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">${MAU_AM.map(m => `<button type="button" class="swb" style="background:${m}" title="${m}" onclick="$('#f_mauAm').value='${m}'"></button>`).join('')}<input type="color" id="f_mauAm" class="swc" value="${d.mauAm || MAU_AM[0]}"></div>`, 'cfg cfg-botham cfg-gtcd')}
       ${R_('Tính cân bằng âm dương', sel('canBang', [['day', 'Trong dây này'], ['all', 'Tất cả các dây']], d.canBang || 'day'), 'cfg cfg-botham cfg-gtcd')}
       ${R_('Mức thăm', mInp('thamCD3', d.thamCD || 0), 'cfg cfg-hotky1')}
       ${R_('Tên loại', `<input class="inp" id="f_tenLoai" value="${esc(d.tenLoai || '')}" placeholder="VD: Hụi thảo rẻ">`, 'cfg cfg-tuychinh')}
@@ -456,7 +458,7 @@ window.saveDay = (id) => {
   const ky = parseInt(v('soKy')); const lo = v('loai'); const pt = v('thaoDV') === 'pt';
   const o = { ten: v('ten'), ma: v('ma'), loai: v('loai'), trangThai: v('tt'), chuKy: v('chuKy'), gioKhui: [v('gio0') || '08:00'], soNgay: parseInt(v('soNgay')) || 1, ngayKhui: v('ngayKhui'), thieuNgay: v('thieuNgay'), batDau: v('batDau'), buoi: $$('input[name=buoi]:checked').map(x => x.value),
     soChan: ky, soKy: ky, gop: parseMoney(v('gop')), giaSan: (v('loai') === 'dau' || v('congThuc') === 'dau' || (lo === 'gop' && cachHotV() === 'dau')) ? parseMoney(v('giaSan')) : 0, tienDan: parseMoney(v('tienDan')), hoaHong: lo === 'codinh' ? 0 : pt ? Math.round(parseMoney(v('gop')) * (parseFloat(v('thaoPt').replace(',', '.')) || 0) / 100) : parseMoney(v('hoaHong')), thaoDV: pt ? 'pt' : 'd', thaoPt: parseFloat(v('thaoPt').replace(',', '.')) || 0, kieuThao: lo === 'hotky1' ? 'ky1' : v('kieuThao'),
-    kyCho: parseInt(v('kyCho')) || 0, cachHot: lo === 'gop' ? cachHotV() : (id ? day(id).cachHot : ''), billSau: !!$('#f_billSau')?.checked, thuTu: v('thuTu'), lanGop: parseInt(v('lanGop')) || 1, hanDK: parseInt(v('hanDK')) || 0, amNguong: v('amNguong') ? parseMoney(v('amNguong')) : null, mucAm: parseInt(v('mucAm') || '30'), canBang: v('canBang') || 'day', soPhan: parseInt(v('soPhan')) || 1, gioChot: v('gioChot'), phatTre: parseMoney(v('phatTre')), giaoHui: v('giaoHui'), xepKy: (window.__xk || []).slice(), tenLoai: v('tenLoai'), congThuc: v('congThuc'),
+    kyCho: parseInt(v('kyCho')) || 0, cachHot: lo === 'gop' ? cachHotV() : (id ? day(id).cachHot : ''), billSau: !!$('#f_billSau')?.checked, thuTu: v('thuTu'), lanGop: parseInt(v('lanGop')) || 1, hanDK: parseInt(v('hanDK')) || 0, amNguong: v('amNguong') ? parseMoney(v('amNguong')) : null, mucAm: parseInt(v('mucAm') || '30'), mauAm: v('mauAm') || MAU_AM[0], canBang: v('canBang') || 'day', soPhan: parseInt(v('soPhan')) || 1, gioChot: v('gioChot'), phatTre: parseMoney(v('phatTre')), giaoHui: v('giaoHui'), xepKy: (window.__xk || []).slice(), tenLoai: v('tenLoai'), congThuc: v('congThuc'),
     thamCD: lo === 'gop' ? (cachHotV() === 'thamcd' ? parseMoney(v('thamCD2')) : cachHotV() === 'xepky' ? parseMoney(v('thamXK')) : 0) : parseMoney(v({ codinh: 'thamCD', botham: 'thamCD2', hotky1: 'thamCD3', tuychinh: 'thamCD4' }[v('loai')] || 'thamCD')),
     bankId: v('bank'), quyDinh: v('quyDinh'), ghiChu: v('ghiChu') };
   if (!o.ten) return toast('⚠️ Vui lòng nhập tên dây');
@@ -487,7 +489,7 @@ window.saveDay = (id) => {
     log('Tạo dây hụi', `${d.ten} – ${LOAI[d.loai]} – ${ky} chân – ${stt} chân đã có hụi viên`); id = d.id; }
   save(); toast('🎉 Đã lưu dây hụi'); go('#/day/' + id);
 };
-const FLABEL = { mucAm: 'Cơ hội người Âm nhiều (%)', amNguong: 'Âm nhiều khi âm trên', canBang: 'Tính cân bằng âm dương', ten: 'Tên dây', ma: 'Mã dây', trangThai: 'Trạng thái', chuKy: 'Chu kỳ khui', soNgay: 'Số ngày/lần khui', ngayKhui: 'Ngày khui trong tháng', thieuNgay: 'Tháng thiếu ngày', batDau: 'Ngày mở', gioKhui: 'Giờ khui', gop: 'Tiền hụi', soKy: 'Số chân/kỳ', hoaHong: 'Tiền thảo', kieuThao: 'Cách thu thảo', lanGop: 'Số lần góp', cachHot: 'Cách chọn người hốt', thamCD: 'Mức thăm', hanDK: 'Thời hạn đăng ký', gioChot: 'Giờ chốt đóng', phatTre: 'Phạt đóng trễ', tienDan: 'Tiền dằn', quyDinh: 'Nội quy', ghiChu: 'Ghi chú', xepKy: 'Xếp người hốt', soPhan: 'Số phần', giaoHui: 'Trạng thái giao hụi', bankId: 'Tài khoản nhận', kyCho: 'Kỳ chờ', giaSan: 'Mức đấu ban đầu' };
+const FLABEL = { mauAm: 'Màu ô Âm nhiều', mucAm: 'Cơ hội người Âm nhiều (%)', amNguong: 'Âm nhiều khi âm trên', canBang: 'Tính cân bằng âm dương', ten: 'Tên dây', ma: 'Mã dây', trangThai: 'Trạng thái', chuKy: 'Chu kỳ khui', soNgay: 'Số ngày/lần khui', ngayKhui: 'Ngày khui trong tháng', thieuNgay: 'Tháng thiếu ngày', batDau: 'Ngày mở', gioKhui: 'Giờ khui', gop: 'Tiền hụi', soKy: 'Số chân/kỳ', hoaHong: 'Tiền thảo', kieuThao: 'Cách thu thảo', lanGop: 'Số lần góp', cachHot: 'Cách chọn người hốt', thamCD: 'Mức thăm', hanDK: 'Thời hạn đăng ký', gioChot: 'Giờ chốt đóng', phatTre: 'Phạt đóng trễ', tienDan: 'Tiền dằn', quyDinh: 'Nội quy', ghiChu: 'Ghi chú', xepKy: 'Xếp người hốt', soPhan: 'Số phần', giaoHui: 'Trạng thái giao hụi', bankId: 'Tài khoản nhận', kyCho: 'Kỳ chờ', giaSan: 'Mức đấu ban đầu' };
 function diff(a, b) { const r = {}; Object.keys(b).forEach(k => { if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) r[k] = [a[k], b[k]]; }); return r; }
 
 /* ---- Chi tiết dây ---- */
@@ -732,7 +734,7 @@ function bothamCard(d, id, k, song) {
     ${dk.length === 1 ? `<button class="btn btn-pink mt" style="width:100%" onclick="chotDK('${id}')">👑 Chốt người hốt</button>` : `<button class="btn btn-pink mt" style="width:100%" onclick="go('#/wheel/${id}')">🎡 Quay chọn người hốt</button>`}</div>`;
 }
 const giamTxt = d => `người âm trên ${money(d.amNguong ?? d.gop)} còn ${d.mucAm ?? 30}% cơ hội trúng`;
-const luatQuay = d => hotMode(d) === 'botham' ? `Không ai đăng ký thì quay tất cả chân sống; ${giamTxt(d)} (ô nhỏ hơn trên vòng quay).` : '';
+const luatQuay = d => hotMode(d) === 'botham' ? `Không ai đăng ký thì quay tất cả chân sống; ${giamTxt(d)} (ô tô màu riêng trên vòng quay).` : '';
 window.chotDK = (id) => { const d = day(id); const k = doneKy(S, d) + 1; const dk = dkList(id, k); if (dk.length !== 1) return toast('⚠️ Cần đúng 1 người đăng ký');
   if (d.loai === 'gop' && k <= (d.kyCho || 0)) return toast(`⚠️ Hụi góp: phải góp đủ ${d.kyCho} kỳ mới được hốt`);
   const c = S.chans.find(x => x.id === dk[0]); askConfirm(`Chốt ${memberName(c)} (chân ${c.stt}) hốt kỳ ${k}? Sau khi chốt không sửa được.`, () => {
@@ -827,7 +829,7 @@ R.wheel = (id) => {
   const wp = wheelPool(d, ws, song); const pool = wp.map(x => x.c);
   const byMember = {}; pool.forEach(c => { const n = memberName(c); byMember[n] = (byMember[n] || 0) + 1; });
   const history = S.kys.filter(x => x.dayId === id && (x.cach === 'quay')).sort((a, b) => b.k - a.k);
-  setTimeout(() => drawWheel(pool, ws, wp.map(x => x.w)), 0);
+  setTimeout(() => drawWheel(pool, ws, wp.map(x => x.w), d.mauAm), 0);
   return `${header('App Chủ Hụi', '🎡 Vòng Quay Hốt Hụi', 'Vòng quay hốt hụi với 2 chế độ linh hoạt')}
   <div class="wrap"><div class="grid" style="grid-template-columns:300px 1fr 330px">
     <div>
@@ -846,11 +848,12 @@ R.wheel = (id) => {
     <div class="card" style="text-align:center">
       <div class="pill-sub" style="display:inline-flex;margin-bottom:30px">Vòng Quay Hốt Hụi</div>
       <div class="wheel-box"><div class="wheel-pin">📍</div><canvas id="wheelCv" width="840" height="840" style="transform:rotate(${ws.rot}deg)"></canvas><button class="wheel-center" onclick="spin('${id}')">Quay</button></div>
+      ${ws.mode === 2 && wp.some(x => x.w < 1) ? `<div class="wheel-legend"><span class="sw" style="background:${d.mauAm || MAU_AM[0]}"></span> Ô màu này: người Âm nhiều – còn ${d.mucAm ?? 30}% cơ hội trúng (theo nội quy dây)</div>` : ''}
       <div class="result-banner"><div class="pill-sub" style="display:inline-flex;font-size:22px">🎉 Kết quả hốt Kỳ ${k} 🎉</div><br><div class="name mt" id="wheelResult">${ws.result ? esc(memberName(S.chans.find(c => c.id === ws.result))) : '???'}</div></div>
     </div>
     <div>
       <div class="card">${cardH('📖', 'Hướng dẫn 2 chế độ')}
-        <div style="font-weight:700;font-size:14px"><b style="color:var(--pink2)">Chế độ 1:</b> Chỉ quay các hụi viên đã đăng ký hốt. Mỗi chân sống = 1 tên trên vòng quay.<br><br><b style="color:var(--pink2)">Chế độ 2:</b> Không ai đăng ký → quay tất cả hụi viên còn chân sống.${giamTxt(d) ? ` Theo nội quy dây: <b>${giamTxt(d)}</b> (ô nhỏ hơn).` : ''}</div></div>
+        <div style="font-weight:700;font-size:14px"><b style="color:var(--pink2)">Chế độ 1:</b> Chỉ quay các hụi viên đã đăng ký hốt. Mỗi chân sống = 1 tên trên vòng quay.<br><br><b style="color:var(--pink2)">Chế độ 2:</b> Không ai đăng ký → quay tất cả hụi viên còn chân sống.${giamTxt(d) ? ` Theo nội quy dây: <b>${giamTxt(d)}</b> (ô tô màu riêng).` : ''}</div></div>
       <div class="card mt tbl-wrap">${cardH('👥', 'Danh sách tham gia quay')}
         <table class="t"><tr>${ws.mode === 1 ? '<th>ĐK</th>' : ''}<th>Chân</th><th>Hụi viên</th>${ws.mode === 2 ? '<th>Cơ hội</th>' : ''}</tr>
         ${(ws.mode === 1 ? song : wheelPool(d, ws, song, true)).map(x => { const c = x.c || x; return `<tr>${ws.mode === 1 ? `<td><input type="checkbox" ${ws.reg.has(c.id) ? 'checked' : ''} onchange="wheelReg('${id}','${c.id}',this.checked)"></td>` : ''}<td>${c.stt}</td><td>${esc(memberName(c))}</td>${ws.mode === 2 ? `<td>${x.w === 1 ? 'Bình thường' : `<span class="tag o">Ít · ${Math.round(x.w * 100)}%</span>`}</td>` : ''}</tr>`; }).join('')}
@@ -875,15 +878,16 @@ function wheelPool(d, ws, song, all) {
   if (!r.some(x => x.w > 0)) r = r.map(x => ({ c: x.c, w: 1 }));
   return all ? r : r.filter(x => x.w > 0);
 }
-function drawWheel(pool, ws, wts) {
+function drawWheel(pool, ws, wts, mau) {
+  mau = mau || MAU_AM[0]; const sang = (() => { const h = mau.replace('#', ''); const [r1, g1, b1] = [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); return r1 * .299 + g1 * .587 + b1 * .114 > 150; })();
   const cv = $('#wheelCv'); if (!cv) return; const g = cv.getContext('2d'); const W = cv.width, r = W / 2;
   g.clearRect(0, 0, W, W);
   if (!pool.length) { g.fillStyle = '#f3eaff'; g.beginPath(); g.arc(r, r, r, 0, 7); g.fill(); return; }
-  const n = pool.length; wts = wts || pool.map(() => 1); const tw = wts.reduce((a, b) => a + b, 0); let st = 0;
-  pool.forEach((c, i) => { const a = Math.PI * 2 * wts[i] / tw;
+  const n = pool.length; wts = wts || pool.map(() => 1); let st = 0;
+  pool.forEach((c, i) => { const a = Math.PI * 2 / n; const it = wts[i] < 1;
     g.beginPath(); g.moveTo(r, r); g.arc(r, r, r - 4, -Math.PI / 2 + st, -Math.PI / 2 + st + a); g.closePath();
-    g.fillStyle = WHEEL_COLORS[i % WHEEL_COLORS.length]; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke();
-    g.save(); g.translate(r, r); g.rotate(-Math.PI / 2 + st + a / 2); st += a; g.textAlign = 'right'; g.fillStyle = '#4a1185';
+    g.fillStyle = it ? mau : WHEEL_COLORS[i % WHEEL_COLORS.length]; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke();
+    g.save(); g.translate(r, r); g.rotate(-Math.PI / 2 + st + a / 2); st += a; g.textAlign = 'right'; g.fillStyle = it ? (sang ? '#3d3550' : '#fff') : '#4a1185';
     g.font = `800 ${Math.max(34, Math.min(64, 640 / n))}px 'Baloo 2', Nunito, sans-serif`; g.fillText(memberName(c), r - 36, 14, r - 150); g.restore();
   });
 }
@@ -895,10 +899,10 @@ window.spin = (id) => {
   const wp = wheelPool(d, ws, song); const pool = wp.map(x => x.c), wts = wp.map(x => x.w);
   if (!pool.length) return toast('⚠️ Không có ai trên vòng quay');
   if (ws.spinning) return;
-  // ngẫu nhiên an toàn, theo tỷ lệ cơ hội (ô lớn/nhỏ đúng bằng cơ hội trúng)
+  // ngẫu nhiên an toàn, theo tỷ lệ cơ hội; ô đều nhau, ô người Âm nhiều tô xám và có chú thích dưới vòng quay
   const tw = wts.reduce((a, b) => a + b, 0); let x = crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296 * tw, idx = 0;
   while (idx < pool.length - 1 && x >= wts[idx]) { x -= wts[idx]; idx++; }
-  const before = wts.slice(0, idx).reduce((a, b) => a + b, 0); const target = 360 - (before + wts[idx] / 2) / tw * 360;
+  const seg = 360 / pool.length; const target = 360 - (idx + .5) * seg + (Math.random() - .5) * seg * .6;
   ws.rot = ws.rot - (ws.rot % 360) + 360 * 6 + target; ws.spinning = true;
   const cv = $('#wheelCv'); cv.style.transform = `rotate(${ws.rot}deg)`; $('#wheelResult').textContent = '...';
   setTimeout(() => { ws.spinning = false; ws.result = pool[idx].id; $('#wheelResult').textContent = memberName(pool[idx]); toast(`🎉 Chúc mừng ${memberName(pool[idx])} trúng thăm!`); log('Quay thăm', `${d.ten} – kỳ ${doneKy(S, d) + 1} – trúng: ${memberName(pool[idx])} (chân ${pool[idx].stt})`); save(); }, 5100);
