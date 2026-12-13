@@ -847,8 +847,8 @@ function makeBill(d, kr, extra) {
   setTimeout(() => go('#/phieu/' + b.id), 900);
   return b;
 }
-R.phieu = (bid) => {
-  const b = (S.bills || []).find(x => x.id === bid); if (!b) return R.home();
+// Số liệu phiếu giao hụi (dùng chung cho trang phiếu và hình gửi Zalo)
+function pgData(b) {
   const d = day(b.dayId); const ngG = d && d.loai === 'gop' ? ngayGiao(d, b.k).toISOString() : b.ngayGiao;
   const cho = ngG && d0(new Date()) < d0(ngG);
   // số liệu theo mẫu phiếu: chân chết đóng đủ, chân sống (trừ người hốt) đóng tiền hụi − thăm
@@ -860,6 +860,53 @@ R.phieu = (bid) => {
   const moHui = b.moHui || (d && d.batDau), gioMo = b.gioMo || (d && (d.gioKhui || ['08:00'])[0]) || '08:00';
   const soKy = b.soKy || (d && d.soKy) || 0, khui = b.khui || (d ? chuKyName(d) : '');
   const ngayKy = b.xnGiao || ngG || ngayKhui; const nk = new Date(ngayKy);
+  return { d, ngG, cho, songKhac, chet, gop, tham, tienChet, tienSong, tong, thao, dan, ngayKhui, moHui, gioMo, soKy, khui, nk };
+}
+// Vẽ phiếu giao hụi thành hình (canvas) để gửi Zalo / lưu hình
+async function billCanvas(b) {
+  try { await document.fonts.ready; } catch (e) {}
+  const p = pgData(b), W = 1080, F = "Nunito, sans-serif", FB = "'Baloo 2', Nunito, sans-serif";
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = 2400; const g = cv.getContext('2d');
+  const wrap = (t, x, y, mw, lh, font, color) => { g.font = font; g.fillStyle = color; let line = ''; t.split(' ').forEach(w => { const tt = line ? line + ' ' + w : w; if (g.measureText(tt).width > mw && line) { g.fillText(line, x, y); y += lh; line = w; } else line = tt; }); if (line) { g.fillText(line, x, y); y += lh; } return y; };
+  const box = (y, h) => { g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.roundRect(50, y, W - 100, h, 28); g.fill(); };
+  const draw = () => {
+    const bg = g.createLinearGradient(0, 0, W, cv.height); bg.addColorStop(0, '#f3e6ff'); bg.addColorStop(.5, '#ffe3f1'); bg.addColorStop(1, '#e6f0ff'); g.fillStyle = bg; g.fillRect(0, 0, W, cv.height);
+    g.textAlign = 'center'; let y = 120;
+    const tg = g.createLinearGradient(240, 0, 840, 0); tg.addColorStop(0, '#8e2de2'); tg.addColorStop(1, '#e94fa1'); g.fillStyle = tg; g.font = `800 92px ${FB}`; g.fillText('PHIẾU GIAO HỤI', W / 2, y);
+    y += 70; g.fillStyle = '#2b1546'; g.font = `800 52px ${FB}`; g.fillText(b.ten.toUpperCase(), W / 2, y);
+    y += 46; g.fillStyle = '#8a6aaa'; g.font = `700 30px ${F}`; g.fillText(`Số ${b.so} · ${b.shop}`, W / 2, y);
+    // thông tin
+    y += 40; const info = [['Hụi viên:', `${b.hv.toUpperCase()} · chân ${b.chan}`, '#1d1030', true], ['Ngày mở hụi:', `${p.moHui ? fdate(p.moHui) : '—'} - ${p.gioMo}`], ['Số tiền:', money(p.gop)], ['Số kỳ hụi:', String(p.soKy)], ['Khui:', p.khui], ['Ngày hốt:', `${fdate(p.ngayKhui)} - ${ftime(b.t).slice(0, 5)}`, '#2a3cc7'], ['Kỳ hốt số:', String(b.k), '#2a3cc7'], [/Đấu/.test(b.cach || '') ? 'Thăm đấu:' : 'Thăm kêu:', money(p.tham)], ['Ngày giao tiền:', p.ngG ? fdate(p.ngG) : '—', '#d81b60']];
+    const note = (b.ghiChu || '') + (b.nhuongTu ? ` Nhận nhường từ ${b.nhuongTu}.` : '') + (p.ngG ? ` Kỳ ${b.k}: người hốt được trừ kỳ này – không phải đóng.` : '');
+    const top = y; box(top, 120 + 4 * 90 + 120); g.textAlign = 'left'; let yy = top + 70;
+    const cell = (x, [a, v, c], full) => { const mw = full ? W - 180 : W / 2 - 110; let fs = 32; const fit = () => { g.font = `600 ${fs}px ${F}`; const aw = g.measureText(a).width + 10; g.font = `800 ${fs}px ${F}`; return aw + g.measureText(v).width; }; while (fit() > mw && fs > 20) fs--; g.font = `600 ${fs}px ${F}`; g.fillStyle = '#3d2b55'; g.fillText(a, x, yy); const aw = g.measureText(a).width + 10; g.font = `800 ${fs}px ${F}`; g.fillStyle = c || '#1d1030'; g.fillText(v, x + aw, yy); };
+    cell(90, info[0], 1); yy += 90;
+    for (let r = 0; r < 4; r++) { cell(90, info[1 + r * 2]); cell(W / 2 + 10, info[2 + r * 2]); g.strokeStyle = '#eee3f5'; g.lineWidth = 2; g.beginPath(); g.moveTo(90, yy - 62); g.lineTo(W - 90, yy - 62); g.stroke(); yy += 90; }
+    g.font = `600 32px ${F}`; g.fillStyle = '#3d2b55'; g.fillText('Ghi chú:', 90, yy); wrap(note.trim(), 230, yy, W - 330, 42, `700 30px ${F}`, '#1d1030');
+    // tính tiền
+    y = top + 120 + 4 * 90 + 120 + 30; const rows = [['SỐ CHÂN CHẾT', `${p.chet} x ${money(p.gop)} = ${money(p.tienChet)}`, '#1d1030'], ['SỐ CHÂN SỐNG', `${p.songKhac} x ${money(p.gop - p.tham)} = ${money(p.tienSong)}`, '#1d1030']];
+    if (!p.cho) rows.push(['TỔNG SỐ TIỀN HỤI', money(p.tong), '#2a3cc7']);
+    rows.push(['TRỪ TIỀN ĐẦU THẢO', '- ' + money(p.thao), '#1d1030']); if (p.dan) rows.push(['TRỪ TIỀN DẰN', '- ' + money(p.dan), '#1d1030']);
+    rows.push(['SỐ TIỀN CẦN GIAO', p.cho ? `Hiện vào ngày giao ${fdate(p.ngG)}` : money(b.giao), '#d81b60', !p.cho]);
+    const bh = rows.length * 86 + 90; box(y, bh); yy = y + 66;
+    rows.forEach(([a, v, c, big], k) => { g.textAlign = 'left'; g.font = `800 32px ${F}`; g.fillStyle = c; g.fillText(a, 90, yy); g.textAlign = 'right'; g.font = big ? `800 46px ${F}` : `800 32px ${F}`; g.fillText(v, W - 90, yy); g.strokeStyle = '#eee3f5'; g.beginPath(); g.moveTo(90, yy + 28); g.lineTo(W - 90, yy + 28); g.stroke(); yy += 86; });
+    g.textAlign = 'center'; g.font = `700 28px ${F}`; g.fillStyle = '#3d2b55'; g.fillText(`(${p.soKy - b.k > 0 ? `Cần đóng thêm ${p.soKy - b.k} kỳ là Mãn hụi.` : 'Kỳ cuối – Mãn hụi.'})`, W / 2, yy - 10);
+    // xác nhận
+    y += bh + 30; const xong = b.xnGiao && b.xnNhan;
+    const tx = (xong ? 'Đã giao đủ hụi. Người nhận hụi đã nhận đủ tiền và có trách nhiệm đóng hụi đến mãn.' : p.cho ? `Chờ giao tiền – ngày ${fdate(p.ngG)}.` : 'Chưa giao hụi.') + ' Xác nhận đã nhận tiền trên nhóm hụi và zalo xem như thay chữ ký.';
+    g.font = `700 32px ${F}`; let ln = 1, t2 = ''; tx.split(' ').forEach(w => { const tt = t2 ? t2 + ' ' + w : w; if (g.measureText(tt).width > W - 180) { ln++; t2 = w; } else t2 = tt; });
+    const th = ln * 46 + 50; g.fillStyle = xong ? 'rgba(255,255,255,.9)' : 'rgba(255,248,230,.95)'; g.beginPath(); g.roundRect(50, y, W - 100, th, 28); g.fill();
+    g.textAlign = 'left'; wrap(tx, 90, y + 56, W - 180, 46, `700 32px ${F}`, '#1d1030');
+    y += th + 60; g.textAlign = 'right'; g.font = `600 30px ${F}`; g.fillStyle = '#3d2b55'; g.fillText(`Ngày ${p.nk.getDate()} tháng ${p.nk.getMonth() + 1} năm ${p.nk.getFullYear()}`, W - 70, y);
+    y += 60; g.textAlign = 'center';
+    [[W / 4, 'Người nhận tiền', b.hv, b.xnNhan], [W * 3 / 4, 'Người giao tiền', b.shop, b.xnGiao]].forEach(([x, a, n, ok]) => { g.font = `800 36px ${F}`; g.fillStyle = '#5b2a86'; g.fillText(a, x, y); g.font = `600 28px ${F}`; g.fillStyle = '#6b5a80'; g.fillText('(ký, họ tên)', x, y + 40); if (ok) { g.font = `800 30px ${F}`; g.fillStyle = '#2e9e4f'; g.fillText('✔ Đã ' + (a.includes('nhận') ? 'nhận' : 'giao') + ' ' + fdate(ok), x, y + 100); } g.font = `700 32px ${F}`; g.fillStyle = '#1d1030'; g.fillText(n.toUpperCase(), x, y + 170); });
+    return y + 220;
+  };
+  const h = draw(); const out = document.createElement('canvas'); out.width = W; out.height = h; out.getContext('2d').drawImage(cv, 0, 0); return out;
+}
+R.phieu = (bid) => {
+  const b = (S.bills || []).find(x => x.id === bid); if (!b) return R.home();
+  const { d, ngG, cho, songKhac, chet, gop, tham, tienChet, tienSong, tong, thao, dan, ngayKhui, moHui, gioMo, soKy, khui, nk } = pgData(b);
   const I = (a, v, c = '') => `<div class="pg-i"><span>${a}</span><b class="${c}">${v}</b></div>`;
   const R2 = (a, v, c = '') => `<div class="pg-r ${c}"><span>${a}</span><b>${v}</b></div>`;
   const xong = b.xnGiao && b.xnNhan;
@@ -901,14 +948,15 @@ R.phieu = (bid) => {
   </div>
   ${coTheNhuong(b) ? `<button class="btn btn-white mt" style="width:100%" onclick="nhuongHot('${b.id}')">🔁 Sửa người hốt (người trúng nhường)</button>` : ''}
   <div class="row mt" style="gap:8px;justify-content:center"><button class="btn btn-white btn-sm" onclick="soon('Gửi tin nhắn')">✉️ Tin nhắn</button><button class="btn btn-blue btn-sm" style="background:#0068ff;color:#fff" onclick="guiZalo('${b.id}')">💬 Gửi Zalo</button></div>
-  <div class="bottom-bar footer-actions"><button class="btn btn-white" onclick="go('#/day/${b.dayId}')">↩ Về dây</button><button class="btn btn-white" onclick="soon('Lưu hình')">🖼️ Lưu hình</button></div></div>`;
+  <div class="bottom-bar footer-actions"><button class="btn btn-white" onclick="go('#/day/${b.dayId}')">↩ Về dây</button><button class="btn btn-white" onclick="guiZalo('${b.id}',1)">🖼️ Lưu hình</button></div></div>`;
 };
 // Gửi phiếu qua Zalo: mở bảng chia sẻ của điện thoại (chọn Zalo); máy không hỗ trợ thì chép nội dung để dán vào Zalo
-window.guiZalo = async (bid) => {
-  const b = S.bills.find(x => x.id === bid); const dd = day(b.dayId); const ngG = dd && dd.loai === 'gop' ? ngayGiao(dd, b.k).toISOString() : b.ngayGiao; const cho = ngG && d0(new Date()) < d0(ngG);
-  const t = `PHIẾU GIAO HỤI ${b.so}\n${b.ten}\nHụi viên: ${b.hv} (chân ${b.chan})\nKỳ hốt: ${b.k}` + (ngG ? `\nNgày giao tiền: ${fdate(ngG)}` : '') + `\nThăm: ${money(b.tham || 0)}\nTrừ thảo: ${money(b.thao || 0)}\nSố tiền cần giao: ${cho ? 'hiện vào ngày giao' : money(b.giao)}\n${b.shop}`;
-  try { if (navigator.share) { await navigator.share({ title: 'Phiếu giao hụi ' + b.so, text: t }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(t); toast('📋 Đã chép phiếu – mở Zalo và dán để gửi'); } catch (e) { toast('Không chép được – hãy chụp màn hình phiếu để gửi Zalo'); }
+window.guiZalo = async (bid, chiLuu) => {
+  const b = S.bills.find(x => x.id === bid); toast('🖼️ Đang tạo hình phiếu...');
+  const cv = await billCanvas(b); const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `phieu-giao-hui-${b.so}.png`, { type: 'image/png' });
+  if (!chiLuu && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Phiếu giao hụi ' + b.so }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  toast(chiLuu ? '🖼️ Đã lưu hình phiếu' : '🖼️ Đã lưu hình phiếu – mở Zalo, chọn hình vừa lưu để gửi');
 };
 // Sửa người hốt / nhường hốt: áp dụng mọi loại dây, chỉ kỳ hốt gần nhất và khi phiếu chưa xác nhận giao/nhận
 const billOfKy = (dayId, k) => (S.bills || []).find(x => x.dayId === dayId && x.k === k);
