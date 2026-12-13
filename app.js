@@ -403,8 +403,8 @@ R.home = () => {
   const mems = new Set(S.chans.map(c => c.memberId)).size;
   const thu = S.pays.reduce((a, p) => a + p.amount, 0);
   const chi = S.kys.reduce((a, k) => { const d = day(k.dayId); return a + receiveOf(S, d, k.k, k.chanId).net; }, 0);
-  const tiles = [['📝', 'Tạo dây hụi', '#/create'], ['📋', 'Danh sách<br>dây hụi', '#/days'], ['👭', 'Hụi viên', '#/members'], ['👛', 'Thu chi', '#/collect/' + (running[0]?.id || S.days[0].id)], ['📒', 'Công nợ', '#/debt/' + S.days[0].id],
-    ['🎡', 'Vòng quay<br>Bốc thăm', '#/wheel/' + S.days[1].id], ['👑', 'Hốt hụi<br>& Trúng thăm', '#/hot/' + S.days[0].id], ['🗓️', 'Lịch đóng hụi', '!Lịch đóng hụi'], ['📣', 'Gửi thông báo', '!Gửi thông báo'], ['📊', 'Xuất Excel<br>Thống kê', '!Xuất Excel']];
+  const tiles = [['📝', 'Tạo dây hụi', '#/create'], ['📋', 'Danh sách<br>dây hụi', '#/days'], ['👭', 'Hụi viên', '#/members'], ['👛', 'Thu chi', '#/collect/' + (running[0]?.id || S.days[0]?.id)], ['📒', 'Công nợ', '#/debt/' + S.days[0]?.id],
+    ['🎡', 'Vòng quay<br>Bốc thăm', '#/wheel/' + (S.days[1] || S.days[0])?.id], ['👑', 'Hốt hụi<br>& Trúng thăm', '#/hot/' + S.days[0]?.id], ['🗓️', 'Lịch đóng hụi', '!Lịch đóng hụi'], ['📣', 'Gửi thông báo', '!Gửi thông báo'], ['📊', 'Xuất Excel<br>Thống kê', '!Xuất Excel']];
   return `
   <div class="hdr home-hdr" style="height:120px">
     <div class="hdr-right" style="left:14px;right:auto"><button class="circle-btn" onclick="soon('Menu')">☰</button></div>
@@ -440,6 +440,22 @@ R.home = () => {
 
 /* ---- Danh sách dây ---- */
 let daysFilter = { q: '', buoi: '' };
+let daySel = null; // chế độ chọn nhiều dây để xóa
+window.xoaDay = (ids) => {
+  ids = ids.filter(id => day(id)); if (!ids.length) return toast('Chưa chọn dây nào');
+  const ds = ids.map(day); const nKy = ds.reduce((a, d) => a + doneKy(S, d), 0); const cids = new Set(S.chans.filter(c => ids.includes(c.dayId)).map(c => c.id));
+  const thu = S.pays.filter(p => cids.has(p.chanId)).reduce((a, p) => a + p.amount, 0);
+  const mm = modal(`${cardH('🗑️', ids.length > 1 ? `Xóa ${ids.length} dây hụi` : 'Xóa dây hụi')}
+    <div style="max-height:30vh;overflow:auto">${ds.map(d => `<div class="pay-line"><span>👑 <b>${esc(d.ten)}</b> <small>${esc(d.ma || '')}</small></span><small>${doneKy(S, d)}/${d.soKy} kỳ · ${daysChans(S, d.id).length} chân</small></div>`).join('')}</div>
+    ${nKy || thu ? `<div class="pill-note mt" style="color:#c62828">⚠️ Có dữ liệu: ${nKy} kỳ đã khui, ${money(thu)} đã thu. Xóa sẽ mất toàn bộ kỳ, tiền đã thu, phiếu của ${ids.length > 1 ? 'các' : ''} dây này.</div>` : ''}
+    <div class="f-note">Hụi viên vẫn được giữ trong danh sách hụi viên. Không hoàn tác được.</div>
+    <div class="field"><label>Gõ chữ <b>XOA</b> để xác nhận</label><input class="inp" id="xd_ok_t" autocomplete="off" placeholder="XOA"></div>
+    <div class="grid g2 mt"><button class="btn btn-white" onclick="closeModal()">Hủy</button><button class="btn btn-pink" style="background:#c62828" id="xd_ok">🗑️ Xóa</button></div>`);
+  $('#xd_ok', mm).onclick = () => { if ($('#xd_ok_t', mm).value.trim().toUpperCase() !== 'XOA') return toast('⚠️ Gõ XOA để xác nhận');
+    S.days = S.days.filter(d => !ids.includes(d.id)); S.chans = S.chans.filter(c => !cids.has(c.id)); S.kys = S.kys.filter(k => !ids.includes(k.dayId)); S.pays = S.pays.filter(p => !cids.has(p.chanId));
+    if (S.bills) S.bills = S.bills.filter(b => !ids.includes(b.dayId)); if (S.sangs) S.sangs = S.sangs.filter(x => !ids.includes(x.dayId));
+    log('Xóa dây hụi', ds.map(d => d.ten).join(', ')); daySel = null; save(); mm.remove(); toast(`🗑️ Đã xóa ${ids.length} dây hụi`); if (location.hash === '#/days') render(); else go('#/days'); };
+};
 R.days = () => {
   const all = S.days;
   const list = all.filter(d => (!daysFilter.buoi || d.buoi.includes(daysFilter.buoi)) && (!daysFilter.q || (d.ten + d.ma).toLowerCase().includes(daysFilter.q.toLowerCase())));
@@ -464,10 +480,11 @@ R.days = () => {
         <button class="${daysFilter.buoi === 'toi' ? 'on' : ''}" onclick="daysFilter.buoi='toi';render()">🌙 Tối (${cnt('toi')})</button>
       </div>
     </div>
+    <div class="row mt" style="gap:8px;flex-wrap:wrap">${daySel ? `<button class="btn btn-white btn-sm" onclick="${list.every(d => daySel.has(d.id)) ? 'daySel.clear()' : `[${list.map(d => `'${d.id}'`).join(',')}].forEach(i=>daySel.add(i))`};render()">${list.length && list.every(d => daySel.has(d.id)) ? '☐ Bỏ chọn tất cả' : '☑️ Chọn tất cả'}</button><button class="btn btn-pink btn-sm" style="background:#c62828" onclick="xoaDay([...daySel])">🗑️ Xóa đã chọn (${daySel.size})</button><button class="btn btn-white btn-sm" onclick="daySel=null;render()">Hủy</button>` : `<button class="btn btn-white btn-sm" onclick="daySel=new Set();render()">☑️ Chọn nhiều để xóa</button>`}</div>
     <div class="card mt tbl-wrap" style="padding:8px">
-      <table class="t"><tr><th>STT</th><th>Tên dây hụi</th><th>Mã dây</th><th>Loại dây</th><th>Số chân</th><th>Hụi viên</th><th>Buổi</th><th>Kỳ</th><th>Trạng thái</th><th>Ngày bắt đầu</th><th>Ngày kết thúc</th><th>Thao tác</th></tr>
-      ${list.map((d, i) => `<tr><td>${i + 1}</td><td class="l">👑 <a style="cursor:pointer;color:var(--p2)" onclick="go('#/day/${d.id}')">${esc(d.ten)}</a></td><td><span class="tag code">${esc(d.ma)}</span></td><td>${LOAI[d.loai] || ''}<div style="font-size:12px;color:#8a6aaa">${chuKyName(d)}</div></td><td>${d.soChan}</td><td>👥 ${daysChans(S, d.id).length}/${d.soChan}</td><td>${d.buoi.map(b => BUOI[b]).join(' ')}</td><td>${doneKy(S, d)}/${d.soKy}</td><td>${dayStatusTag(d)}</td><td>${fdate(d.batDau)}</td><td>${fdate(kyDate(d, d.soKy))}</td>
-        <td><button class="icon-btn ib-p" title="Sửa" onclick="go('#/create/${d.id}')">✏️</button><button class="icon-btn ib-p" title="Sao chép dây" onclick="go('#/create/copy-${d.id}')">📑</button><button class="icon-btn ib-b" title="Chi tiết" onclick="go('#/day/${d.id}')">📋</button></td></tr>`).join('') || `<tr><td colspan="12" class="empty">Không có dây phù hợp</td></tr>`}
+      <table class="t"><tr><th>${daySel ? '☑️' : 'STT'}</th><th>Tên dây hụi</th><th>Mã dây</th><th>Loại dây</th><th>Số chân</th><th>Hụi viên</th><th>Buổi</th><th>Kỳ</th><th>Trạng thái</th><th>Ngày bắt đầu</th><th>Ngày kết thúc</th><th>Thao tác</th></tr>
+      ${list.map((d, i) => `<tr class="${daySel && daySel.has(d.id) ? 'hl' : ''}"><td>${daySel ? `<input type="checkbox" style="width:22px;height:22px" ${daySel.has(d.id) ? 'checked' : ''} onchange="this.checked?daySel.add('${d.id}'):daySel.delete('${d.id}');render()">` : i + 1}</td><td class="l">👑 <a style="cursor:pointer;color:var(--p2)" onclick="go('#/day/${d.id}')">${esc(d.ten)}</a></td><td><span class="tag code">${esc(d.ma)}</span></td><td>${LOAI[d.loai] || ''}<div style="font-size:12px;color:#8a6aaa">${chuKyName(d)}</div></td><td>${d.soChan}</td><td>👥 ${daysChans(S, d.id).length}/${d.soChan}</td><td>${d.buoi.map(b => BUOI[b]).join(' ')}</td><td>${doneKy(S, d)}/${d.soKy}</td><td>${dayStatusTag(d)}</td><td>${fdate(d.batDau)}</td><td>${fdate(kyDate(d, d.soKy))}</td>
+        <td><button class="icon-btn ib-p" title="Sửa" onclick="go('#/create/${d.id}')">✏️</button><button class="icon-btn ib-p" title="Sao chép dây" onclick="go('#/create/copy-${d.id}')">📑</button><button class="icon-btn ib-b" title="Chi tiết" onclick="go('#/day/${d.id}')">📋</button><button class="icon-btn ib-r" title="Xóa dây" onclick="xoaDay(['${d.id}'])">🗑️</button></td></tr>`).join('') || `<tr><td colspan="12" class="empty">Không có dây phù hợp</td></tr>`}
       </table>
       <div style="padding:8px;font-weight:700">Hiển thị ${list.length} / ${all.length} dây hụi</div>
     </div>
@@ -678,7 +695,7 @@ R.day = (id) => {
   return `${header('App Chủ Hụi', '📋 Dây Hụi')}
   <div class="wrap narrow">
     <div class="card">
-      <div class="row between"><b style="font-family:'Baloo 2';font-size:24px;color:var(--p2);line-height:1.1">${esc(d.ten)}</b><span class="row" style="gap:6px">${dayStatusTag(d)}<button class="icon-btn ib-p" title="Sửa" onclick="go('#/create/${d.id}')">✏️</button><button class="icon-btn ib-p" title="Sao chép dây" onclick="go('#/create/copy-${d.id}')">📑</button></span></div>
+      <div class="row between"><b style="font-family:'Baloo 2';font-size:24px;color:var(--p2);line-height:1.1">${esc(d.ten)}</b><span class="row" style="gap:6px">${dayStatusTag(d)}<button class="icon-btn ib-p" title="Sửa" onclick="go('#/create/${d.id}')">✏️</button><button class="icon-btn ib-p" title="Sao chép dây" onclick="go('#/create/copy-${d.id}')">📑</button><button class="icon-btn ib-r" title="Xóa dây" onclick="xoaDay(['${d.id}'])">🗑️</button></span></div>
       <div class="chips">${[LOAI_INFO[d.loai][0] + ' ' + loaiName(d), '💰 ' + money(d.gop), '👥 ' + chans.length + '/' + d.soChan + ' chân', '🎁 Thảo ' + money(d.hoaHong), '🔁 ' + (chuKyName(d))].map(t => `<span>${t}</span>`).join('')}</div>
       <div class="kv2">
         <div><small>${d.loai === 'hotky1' ? 'Kỳ góp' : 'Kỳ tới'}</small><b>${d.loai === 'hotky1' ? `${curKy(d)}/${d.soKy} · ${fdate(kyDate(d, curKy(d))).slice(0, 5)}` : done < d.soKy ? `${done + 1}/${d.soKy} · ${fdate(kyDate(d, done + 1)).slice(0, 5)}` : 'Đã mãn'}</b></div>
@@ -1467,7 +1484,7 @@ function render(keepFocus) {
   const h = location.hash.replace(/^#\/?/, '') || 'home';
   const [name, arg] = h.split('/');
   if (!localStorage.getItem('hui_login') && name !== 'login') { location.hash = '#/login'; return; }
-  const fn = R[name] || R.home;
+  const fn = ['collect', 'debt', 'hot', 'wheel', 'day'].includes(name) && !day(arg) ? () => `${header('App Chủ Hụi', '📋 Chưa có dây hụi')}<div class="wrap narrow"><div class="card" style="text-align:center"><div class="empty">Chưa có dây hụi nào (hoặc dây đã bị xóa).</div><button class="btn btn-pink mt" onclick="go('#/create')">＋ Tạo dây hụi</button></div></div>` : R[name] || R.home;
   const focusId = keepFocus && document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement : null;
   const pos = focusId ? focusId.selectionStart : 0; const ph = focusId && focusId.placeholder;
   $('#app').innerHTML = fn(arg) + (name === 'home' ? `<div style="text-align:center;color:#a58cc0;font-size:12px;margin:10px 0 24px">Phiên bản ${window.APP_VER || ''}</div>` : '') + (name !== 'home' && name !== 'login' ? `<div class="go-home"><button class="btn btn-white" onclick="go('#/home')">🏠 Về trang chủ</button></div>` : '');
