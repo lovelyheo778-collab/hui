@@ -449,9 +449,8 @@ window.xoaDay = (ids) => {
     <div style="max-height:30vh;overflow:auto">${ds.map(d => `<div class="pay-line"><span>👑 <b>${esc(d.ten)}</b> <small>${esc(d.ma || '')}</small></span><small>${doneKy(S, d)}/${d.soKy} kỳ · ${daysChans(S, d.id).length} chân</small></div>`).join('')}</div>
     ${nKy || thu ? `<div class="pill-note mt" style="color:#c62828">⚠️ Có dữ liệu: ${nKy} kỳ đã khui, ${money(thu)} đã thu. Xóa sẽ mất toàn bộ kỳ, tiền đã thu, phiếu của ${ids.length > 1 ? 'các' : ''} dây này.</div>` : ''}
     <div class="f-note">Hụi viên vẫn được giữ trong danh sách hụi viên. Không hoàn tác được.</div>
-    <div class="field"><label>Gõ chữ <b>XOA</b> để xác nhận</label><input class="inp" id="xd_ok_t" autocomplete="off" placeholder="XOA"></div>
     <div class="grid g2 mt"><button class="btn btn-white" onclick="closeModal()">Hủy</button><button class="btn btn-pink" style="background:#c62828" id="xd_ok">🗑️ Xóa</button></div>`);
-  $('#xd_ok', mm).onclick = () => { if ($('#xd_ok_t', mm).value.trim().toUpperCase() !== 'XOA') return toast('⚠️ Gõ XOA để xác nhận');
+  $('#xd_ok', mm).onclick = () => {
     S.days = S.days.filter(d => !ids.includes(d.id)); S.chans = S.chans.filter(c => !cids.has(c.id)); S.kys = S.kys.filter(k => !ids.includes(k.dayId)); S.pays = S.pays.filter(p => !cids.has(p.chanId));
     if (S.bills) S.bills = S.bills.filter(b => !ids.includes(b.dayId)); if (S.sangs) S.sangs = S.sangs.filter(x => !ids.includes(x.dayId));
     log('Xóa dây hụi', ds.map(d => d.ten).join(', ')); daySel = null; save(); mm.remove(); toast(`🗑️ Đã xóa ${ids.length} dây hụi`); if (location.hash === '#/days') render(); else go('#/days'); };
