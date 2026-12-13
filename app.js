@@ -29,7 +29,7 @@ const gopLabel = d => d.loai === 'hotky1' ? 'Góp/ngày' : d.loai === 'gop' ? 'T
 const MAU_AM = ['#cfcad8', '#f4a3a3', '#ffd27a', '#9fd3ff', '#b8e6a8', '#d7b4ff', '#8c8c8c'];
 const GOPHOT = [['xepky', 'Cố định xếp kỳ', 'Chủ hụi xếp sẵn người hốt từng kỳ, không quay, không đấu'], ['thamcd', 'Thăm cố định', '1 người đăng ký thì hốt luôn; từ 2 người quay người đăng ký; không ai đăng ký quay tất cả chân sống'], ['dau', 'Đấu', 'Hụi viên đấu giá để giành quyền hốt']];
 const GOPHOT_NAME = { xepky: 'Cố định xếp kỳ', botham: 'Thăm cố định', thamcd: 'Thăm cố định', dau: 'Đấu' };
-const BUOI = { sang: '☀️ Sáng', chieu: '🌤️ Chiều', toi: '🌙 Tối' };
+const BUOI = { sang: '☀️ Sáng', chieu: '🌤️ Chiều' };
 
 /* ---------------- STORE ---------------- */
 let S;
@@ -37,6 +37,7 @@ function save() { localStorage.setItem('hui_demo_v1', JSON.stringify(S)); }
 function load() {
   try { S = JSON.parse(localStorage.getItem('hui_demo_v1')); } catch (e) { S = null; }
   if (!S || !S.v) { S = seed(); save(); }
+  S.days.forEach(d => { d.buoi = [...new Set((d.buoi || []).map(b => b === 'toi' ? 'chieu' : b))]; if (!d.buoi.length) d.buoi = ['sang']; }); // chỉ còn buổi sáng / chiều
 }
 function log(action, detail) { S.logs.unshift({ t: Date.now(), who: S.owner.name, action, detail }); }
 
@@ -80,8 +81,8 @@ function seed() {
   const mk = (o) => { const d = Object.assign({ id: uid('d'), kieuThao: 'khihot', gioKhui: ['08:00'], hoaHong: 0, phiThamGia: 0, buoc: 10000, giaSan: 0, tienDan: 0, trangThai: 'chay', quyDinh: 'Đóng hụi đúng hạn, trước 20h mỗi ngày.\nĐấu 1 phút, không ngưng giữa chừng để canh giờ.', bankId: 'b1' }, o); s.days.push(d); return d; };
   const d1 = mk({ ten: 'Dây N100', ma: 'N100', loai: 'dau', chuKy: 'ngay', soChan: 15, soKy: 15, gop: 100000, hoaHong: 10000, giaSan: 10000, buoc: 10000, buoi: ['sang'], batDau: '2026-12-01' });
   const d2 = mk({ ten: 'Dây N200', ma: 'N200', loai: 'gop', chuKy: 'ngay', soChan: 10, soKy: 10, gop: 200000, hoaHong: 20000, buoi: ['chieu'], batDau: '2026-12-05' });
-  const d3 = mk({ ten: 'Dây tuần N1tr', ma: 'T1TR', loai: 'dau', chuKy: '7ngay', soChan: 10, soKy: 10, gop: 1000000, hoaHong: 50000, giaSan: 50000, buoc: 20000, buoi: ['toi'], batDau: '2026-11-15' });
-  const d4 = mk({ ten: 'Dây tháng 2tr', ma: 'T2TR', loai: 'codinh', chuKy: 'thang', soChan: 8, soKy: 8, gop: 2000000, hoaHong: 100000, buoi: ['toi'], batDau: '2026-10-01', trangThai: 'tamdung' });
+  const d3 = mk({ ten: 'Dây tuần N1tr', ma: 'T1TR', loai: 'dau', chuKy: '7ngay', soChan: 10, soKy: 10, gop: 1000000, hoaHong: 50000, giaSan: 50000, buoc: 20000, buoi: ['chieu'], batDau: '2026-11-15' });
+  const d4 = mk({ ten: 'Dây tháng 2tr', ma: 'T2TR', loai: 'codinh', chuKy: 'thang', soChan: 8, soKy: 8, gop: 2000000, hoaHong: 100000, buoi: ['chieu'], batDau: '2026-10-01', trangThai: 'tamdung' });
   const M = s.members;
   const assign = (d, list) => list.forEach((mi, i) => s.chans.push({ id: uid('c'), dayId: d.id, memberId: M[mi].id, stt: i + 1 }));
   assign(d1, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 0, 2]);
@@ -476,7 +477,6 @@ R.days = () => {
         <button class="${!daysFilter.buoi ? 'on' : ''}" onclick="daysFilter.buoi='';render()">Tất cả (${all.length})</button>
         <button class="${daysFilter.buoi === 'sang' ? 'on' : ''}" onclick="daysFilter.buoi='sang';render()">☀️ Sáng (${cnt('sang')})</button>
         <button class="${daysFilter.buoi === 'chieu' ? 'on' : ''}" onclick="daysFilter.buoi='chieu';render()">🌤️ Chiều (${cnt('chieu')})</button>
-        <button class="${daysFilter.buoi === 'toi' ? 'on' : ''}" onclick="daysFilter.buoi='toi';render()">🌙 Tối (${cnt('toi')})</button>
       </div>
     </div>
     <div class="row mt" style="gap:8px;flex-wrap:wrap">${daySel ? `<button class="btn btn-white btn-sm" onclick="${list.every(d => daySel.has(d.id)) ? 'daySel.clear()' : `[${list.map(d => `'${d.id}'`).join(',')}].forEach(i=>daySel.add(i))`};render()">${list.length && list.every(d => daySel.has(d.id)) ? '☐ Bỏ chọn tất cả' : '☑️ Chọn tất cả'}</button><button class="btn btn-pink btn-sm" style="background:#c62828" onclick="xoaDay([...daySel])">🗑️ Xóa đã chọn (${daySel.size})</button><button class="btn btn-white btn-sm" onclick="daySel=null;render()">Hủy</button>` : `<button class="btn btn-white btn-sm" onclick="daySel=new Set();render()">☑️ Chọn nhiều để xóa</button>`}</div>
