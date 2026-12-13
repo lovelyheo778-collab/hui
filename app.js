@@ -164,6 +164,47 @@ function phatTag(d, c, k, lt) {
   if (p && p.tt === 'bao') return `<span class="tag o" ${on}>📣 Đã báo phạt ${money(p.tien)} ›</span>`;
   return `<span class="tag r" ${on}>⏰ Trễ · phạt ${money(lt.phat)} ›</span>`;
 }
+function phatNo(mid) { // các khoản phạt trễ chưa thu / chưa miễn của 1 hụi viên (mọi dây)
+  const out = [], now = new Date();
+  S.days.forEach(d => { if (!coPhat(d)) return; daysChans(S, d.id).filter(c => c.memberId === mid).forEach(c => { for (let k = 1; k <= d.soKy; k++) { if (hanDong(d, k) > now) break; const lt = lateOf(S, d, c, k); if (!lt || !lt.tre) continue; const p = phatOf(d.id, c.id, k); if (p && (p.tt === 'thu' || p.tt === 'mien')) continue; out.push({ d, c, k, tien: p ? p.tien : lt.phat }); } }); });
+  return out;
+}
+function billData(mid) {
+  const lines = []; let tot = { song: 0, chet: 0, duong: 0, am: 0, dong: 0, hot: 0, tham: 0, chan: 0 };
+  S.days.forEach(d => {
+    const r = memberInDay(S, d, mid); if (!r.chans.length) return;
+    const k = doneKy(S, d); const ky = kyOf(S, d.id, k);
+    let quaHan = 0; if (coPhat(d)) r.chans.forEach(c => { for (let x = k + 1; x <= d.soKy && hanDong(d, x) <= new Date(); x++) quaHan += dueOf(S, d, c, x); }); // kỳ đã quá giờ chốt nhưng chưa khui
+    let dong = Math.max(0, r.debt + quaHan), hot = 0; const cg = ky && choGiao(d, k); r.chans.forEach(c => { if (ky && ky.chanId === c.id && !cg) hot += receiveOf(S, d, k, c.id).net; });
+    const tham = d.loai === 'dau' && ky ? ky.tham : 0;
+    const thamSong = tham * r.chans.filter(c => !wonKy(S, c)).length;
+    lines.push({ d, k, ky, r, dong, hot, tham, thamSong, cg });
+    tot.song += r.song; tot.chet += r.chet; tot.duong += r.duong; tot.am += r.am; tot.dong += dong; tot.hot += hot; tot.tham += thamSong; tot.chan += r.chans.length;
+  });
+  const phs = phatNo(mid), phT = phs.reduce((a, x) => a + x.tien, 0); tot.dong += phT;
+  return { lines, tot, phs, phT, net: tot.dong - tot.hot };
+}
+function tinPhat(mid) { // tin Zalo báo phạt: liệt kê khoản phạt + tổng phiếu đóng hụi đã cộng phạt
+  const m = member(mid), b = billData(mid);
+  return `⏰ THÔNG BÁO PHẠT ĐÓNG TRỄ\nHụi viên: ${m.name}\n` + b.phs.map(x => `• ${x.d.ten} – kỳ ${x.k} – chân ${x.c.stt} (hạn ${fdate(hanDong(x.d, x.k))} trước ${x.d.gioChot || '20:00'}): phạt ${money(x.tien)}`).join('\n') +
+    `\nTổng tiền phạt: ${money(b.phT)}\n${b.net >= 0 ? 'TỔNG PHẢI ĐÓNG (đã cộng phạt)' : 'Chủ hụi trả lại (đã trừ phạt)'}: ${money(Math.abs(b.net))}\nVui lòng đóng cho ${S.owner.shop}. Cảm ơn!`;
+}
+async function shareText(title, t) {
+  try { if (navigator.share) { await navigator.share({ title, text: t }); return 'share'; } } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
+  try { await navigator.clipboard.writeText(t); toast('📋 Đã chép tin – mở Zalo và dán để gửi'); return 'copy'; } catch (e) { toast('Không chia sẻ được trên máy này'); return 'fail'; }
+}
+window.baoPhatHV = async (mid, dayId, k) => { // gửi báo phạt cho 1 hụi viên, đánh dấu các khoản phạt kỳ này là "đã báo"
+  const r = await shareText('Báo phạt đóng trễ', tinPhat(mid)); if (r === 'cancel') return;
+  S.phat = S.phat || []; phatNo(mid).forEach(x => { let p = phatOf(x.d.id, x.c.id, x.k); if (!p) { p = { id: uid('ph'), dayId: x.d.id, chanId: x.c.id, k: x.k, tien: x.tien }; S.phat.push(p); } p.tt = 'bao'; p.t = new Date().toISOString(); });
+  log('Báo phạt đóng trễ', `${member(mid).name} – ${money(phatNo(mid).reduce((a, x) => a + x.tien, 0))}`); save(); closeModal(); render(); if (r === 'share') toast('📣 Đã gửi báo phạt');
+};
+window.dsPhat = (dayId, k) => { // sau giờ chốt: danh sách hụi viên trễ để gửi Zalo từng người
+  const d = day(dayId); const mids = [...new Set(daysChans(S, dayId).filter(c => { const l = lateOf(S, d, c, k); return l && l.tre; }).map(c => c.memberId))];
+  modal(`${cardH('📣', 'Báo phạt đóng trễ – kỳ ' + k)}<div class="f-note" style="margin:0 0 6px">Đã qua giờ chốt ${d.gioChot || '20:00'} ngày ${fdate(hanDong(d, k))}. Tiền phạt đã được cộng vào phiếu đóng hụi của từng hụi viên. Bấm Gửi để gửi tin qua Zalo.</div>
+    ${mids.map(mid => { const m = member(mid), b = billData(mid); const daBao = b.phs.length && b.phs.every(x => (phatOf(x.d.id, x.c.id, x.k) || {}).tt === 'bao');
+      return `<div class="pay-line"><span><b>${esc(m.name)}</b><br><small>Phạt ${money(b.phT)} · Tổng phải đóng ${money(Math.max(0, b.net))}</small></span>${b.phs.length ? `<button class="btn btn-sm ${daBao ? 'btn-white' : 'btn-pink'}" onclick="baoPhatHV('${mid}','${dayId}',${k})">${daBao ? '↻ Gửi lại' : '💬 Gửi Zalo'}</button>` : '<span class="tag gr">Đã xử lý</span>'}</div>`; }).join('') || '<div class="empty">Không có ai trễ</div>'}
+    <button class="btn btn-white mt" style="width:100%" onclick="closeModal()">Đóng</button>`);
+};
 window.moPhat = (dayId, chanId, k) => {
   const d = day(dayId), c = S.chans.find(x => x.id === chanId), m = member(c.memberId), lt = lateOf(S, d, c, k) || {}; const p = phatOf(dayId, chanId, k);
   const hd = hanDong(d, k); const tien = p ? p.tien : (lt.phat || d.phatTre || 0);
@@ -174,7 +215,7 @@ window.moPhat = (dayId, chanId, k) => {
     <div class="pay-line"><span>Hạn đóng</span><b>${fdate(hd)} trước ${d.gioChot || '20:00'}</b></div>
     <div class="pay-line"><span>Tình trạng</span><b class="c-red">${lt.paid ? 'Đã đóng nhưng trễ giờ' : 'Chưa đóng – quá hạn'}</b></div>
     <div class="field mt"><label>Tiền phạt</label><input class="inp" id="ph_t" inputmode="numeric" data-money value="${money(tien)}" style="text-align:right" onfocus="this.select()"></div>
-    ${p ? `<div class="pill-note">${tt[p.tt]} · ${fdate(p.t)} ${ftime(p.t).slice(0, 5)}${p.ly ? ' · ' + esc(p.ly) : ''}</div>` : ''}
+    ${p ? `<div class="f-note" style="margin:4px 0">Tiền phạt chưa thu sẽ được <b>cộng vào phiếu đóng hụi</b> của hụi viên. Báo phạt gửi Zalo sau giờ chốt ${d.gioChot || '20:00'}.</div><div class="pill-note">${tt[p.tt]} · ${fdate(p.t)} ${ftime(p.t).slice(0, 5)}${p.ly ? ' · ' + esc(p.ly) : ''}</div>` : ''}
     <div class="grid mt" style="gap:8px">
       <button class="btn btn-pink" id="ph_bao">📣 Gửi báo phạt qua Zalo</button>
       <button class="btn btn-green" id="ph_thu">💵 Đã thu tiền phạt</button>
@@ -186,10 +227,7 @@ window.moPhat = (dayId, chanId, k) => {
   $('#ph_x', mm).onclick = () => mm.remove();
   $('#ph_thu', mm).onclick = () => { luu('thu'); toast('✔ Đã ghi nhận thu tiền phạt'); };
   $('#ph_mien', mm).onclick = () => { const ly = prompt('Lý do miễn phạt (có thể bỏ trống):', '') ; if (ly === null) return; luu('mien', ly); toast('🙏 Đã miễn phạt'); };
-  $('#ph_bao', mm).onclick = async () => { const r = luu('bao');
-    const t = `⏰ THÔNG BÁO PHẠT ĐÓNG TRỄ\nDây: ${d.ten} – kỳ ${k}\nHụi viên: ${m.name} (chân ${c.stt})\nHạn đóng: ${fdate(hd)} trước ${d.gioChot || '20:00'}\n${lt.paid ? 'Đã đóng nhưng trễ giờ' : 'Chưa đóng – đã quá hạn'}\nTiền phạt: ${money(r.tien)}\nVui lòng đóng tiền phạt cho ${S.owner.shop}. Cảm ơn!`;
-    try { if (navigator.share) { await navigator.share({ title: 'Báo phạt đóng trễ', text: t }); toast('📣 Đã báo phạt'); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(t); toast('📋 Đã chép tin báo phạt – mở Zalo và dán để gửi'); } catch (e) { toast('📣 Đã ghi báo phạt'); } };
+  $('#ph_bao', mm).onclick = async () => { luu('bao'); const r = await shareText('Báo phạt đóng trễ', tinPhat(c.memberId)); if (r === 'share') toast('📣 Đã gửi báo phạt'); };
 };
 function curKy(day) { if (day.loai !== 'hotky1') return Math.min(doneKy(S, day) + 1, day.soKy); const now = new Date(); for (let k = 1; k <= day.soKy; k++) if (hanDong(day, k) >= now) return k; return day.soKy; }
 function doneKy(s, day) { return s.kys.filter(x => x.dayId === day.id).length; }
@@ -695,6 +733,7 @@ R.collect = (id) => {
     </div>
   </div>
   <div class="grid mt" style="grid-template-columns:1.5fr 1fr">
+    ${coPhat(d) && new Date() > hanDong(d, k) && rows.some(r => { const l = lateOf(S, d, r.c, k); return l && l.tre; }) ? `<div class="card" style="background:#fff1f1;border-color:#f5a3a3"><div class="row between" style="gap:8px;flex-wrap:wrap"><b class="c-red">⏰ Đã qua giờ chốt ${d.gioChot || '20:00'} ngày ${fdate(hanDong(d, k))} – ${rows.filter(r => { const l = lateOf(S, d, r.c, k); return l && l.tre; }).length} chân trễ. Tiền phạt đã cộng vào phiếu đóng hụi.</b><button class="btn btn-pink btn-sm" onclick="dsPhat('${id}',${k})">📣 Gửi báo phạt Zalo</button></div></div>` : ''}
     <div class="card tbl-wrap">${cardH('👥', 'Danh sách hụi viên - Kỳ ' + k)}
       <table class="t"><tr><th><input type="checkbox" onchange="collectAll(this.checked)"></th><th>Chân</th><th>Tên hụi viên</th><th>SĐT</th><th>Phải đóng</th><th>Đã đóng</th><th>Trạng thái</th></tr>
       ${rows.map(r => { const m = member(r.c.memberId); const ok = !r.due || r.paid >= r.due; const lt = lateOf(S, d, r.c, k); const st = (!r.due ? '<span class="tag p">👑 Người hốt · Được trừ kỳ này – không phải đóng</span>' : ok ? '<span class="tag g">✔ Đã đóng</span>' : r.paid ? '<span class="tag o">Đóng thiếu</span>' : '<span class="tag r">✖ Chưa đóng</span>') + (lt && lt.tre ? ' ' + phatTag(d, r.c, k, lt) : '');
@@ -1183,18 +1222,8 @@ window.newMember = () => { modal(`${cardH('👤', 'Thêm hụi viên')}<div clas
 /* ---- Phiếu đóng hụi (bill) ---- */
 R.bill = (mid) => {
   const m = member(mid); if (!m) return R.members();
-  const lines = []; let tot = { song: 0, chet: 0, duong: 0, am: 0, dong: 0, hot: 0, tham: 0, chan: 0 };
-  S.days.forEach(d => {
-    const r = memberInDay(S, d, mid); if (!r.chans.length) return;
-    const k = doneKy(S, d); const ky = kyOf(S, d.id, k);
-    let dong = Math.max(0, r.debt), hot = 0; const cg = ky && choGiao(d, k); r.chans.forEach(c => { if (ky && ky.chanId === c.id && !cg) hot += receiveOf(S, d, k, c.id).net; });
-    const tham = d.loai === 'dau' && ky ? ky.tham : 0;
-    const thamSong = tham * r.chans.filter(c => !wonKy(S, c)).length;
-    lines.push({ d, k, ky, r, dong, hot, tham, thamSong, cg });
-    tot.song += r.song; tot.chet += r.chet; tot.duong += r.duong; tot.am += r.am; tot.dong += dong; tot.hot += hot; tot.tham += thamSong; tot.chan += r.chans.length;
-  });
+  const { lines, tot, phs, phT, net } = billData(mid);
   const bank = S.banks.find(b => b.def) || S.banks[0];
-  const net = tot.dong - tot.hot;
   const today = new Date();
   return `<div class="hdr" style="height:90px"><button class="back" onclick="history.back()">←</button><div class="titles"><div class="pill-title">🧾 Phiếu Đóng Hụi</div></div></div>
   <div class="wrap">
@@ -1215,6 +1244,7 @@ R.bill = (mid) => {
     </div>
     <div class="tbl-wrap"><table class="t mt"><tr><th>#</th><th>Dây hụi</th><th>Số tiền (kỳ đóng)</th><th>Kỳ (đã khui/tổng)</th><th>Ngày khui</th><th>Thăm</th><th>Chết</th><th>Sống</th><th>Tiền đóng</th><th>Tiền hốt</th><th>Ghi chú</th></tr>
       ${lines.map((l, i) => `<tr><td>${i + 1}</td><td class="l">👑 ${esc(l.d.ten)}</td><td>${money(l.d.gop)}<div style="font-size:11px">(K1: ${fdate(l.d.batDau)})</div></td><td>${l.k} / ${l.d.soKy}<div style="font-size:11px">(${l.r.chans.length}p)</div></td><td>${l.ky ? fdate(kyDate(l.d, l.k)) : '—'}</td><td>${l.tham ? money(l.thamSong) + `<div style="font-size:11px;color:var(--blue)">(${money(l.tham)})</div>` : ''}</td><td class="c-red">${l.r.chet || ''}</td><td class="c-green">${l.r.song || ''}</td><td class="c-red">${money(l.dong)}</td><td class="c-green">${l.hot ? money(l.hot) : l.cg && l.r.chans.some(c => c.id === l.ky.chanId) ? `<small>⏳ Giao ${fdate(ngayGiao(l.d, l.k))}</small>` : ''}</td><td style="font-size:12px">${l.ky && l.r.chans.some(c => c.id === l.ky.chanId) ? '<b class="c-red">👑 HỐT KỲ NÀY – ĐƯỢC TRỪ KỲ NÀY, KHÔNG PHẢI ĐÓNG</b>' : ''}</td></tr>`).join('') || '<tr><td colspan="11" class="empty">Hụi viên chưa tham gia dây nào</td></tr>'}
+      ${phs.map(x => `<tr style="background:#fff1f1"><td>⏰</td><td class="l" colspan="7"><b class="c-red">Phạt đóng trễ</b> – ${esc(x.d.ten)} · kỳ ${x.k} · chân ${x.c.stt} <small>(hạn ${fdate(hanDong(x.d, x.k))} trước ${x.d.gioChot || '20:00'})</small></td><td class="c-red">${money(x.tien)}</td><td></td><td style="font-size:12px">Cộng vào tiền đóng</td></tr>`).join('')}
       <tr><td colspan="5" style="font-family:'Baloo 2';font-size:24px;color:var(--p2);background:#fbeaff">CỘNG</td><td style="background:#fbeaff">${money(tot.tham)}</td><td colspan="2" style="background:#fbeaff"></td><td class="c-red" style="background:#fbeaff">${money(tot.dong)}</td><td class="c-green" style="background:#fbeaff">${money(tot.hot)}</td><td style="background:#fbeaff"></td></tr>
     </table></div>
     <div class="total"><div style="font-family:'Baloo 2';font-weight:800;font-size:26px;color:var(--p2)">🪙 ${net >= 0 ? 'TỔNG SỐ TIỀN HỤI VIÊN PHẢI ĐÓNG' : 'CHỦ HỤI TRẢ CHO HỤI VIÊN'}<br><span style="color:#c2185b">${esc(m.name.toUpperCase())}</span></div><div class="amt">${money(Math.abs(net))}</div></div>
