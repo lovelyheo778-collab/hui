@@ -523,6 +523,8 @@ R.create = (arg) => {
       ${R_('<span id="lb_soKy">Số chân</span>', stepper('soKy', d.soKy))}
       ${R_('Số phần', stepperZ('soPhan', d.soPhan || 1), 'cfg cfg-hotky1')}
       ${R_('Chu kỳ khui', sel('chuKy', CHUKY_OPTS.concat(CHUKY_OPTS.some(x => x[0] === d.chuKy) ? [] : [[d.chuKy, CHUKY_OLD[d.chuKy] || d.chuKy]]), d.chuKy))}
+      ${R_('Buổi', Object.entries(BUOI).map(([k, v]) => `<label class="chk"><input type="checkbox" name="buoi" value="${k}" ${d.buoi.includes(k) ? 'checked' : ''}>${v}</label>`).join(''))}
+      ${R_('Tài khoản nhận', `<select class="inp" id="f_bank">${S.banks.map(b => `<option value="${b.id}" ${d.bankId === b.id ? 'selected' : ''}>${esc(b.bank)} – ${esc(b.no)}${b.qr ? ' · có QR' : ''}</option>`).join('')}</select>`)}
       ${R_('Số ngày / 1 lần khui', stepper('soNgay', d.soNgay || 12), 'ck ck-tuychon')}
       ${R_('Ngày khui trong tháng', `<input class="inp" id="f_ngayKhui" value="${esc(d.ngayKhui || '5')}" placeholder="VD: 5 hoặc 5, 20" oninput="cfUpdate()">`, 'ck ck-ngaythang')}
       ${R_('Tháng thiếu ngày', sel('thieuNgay', [['cuoi', 'Khui ngày cuối tháng'], ['sau', 'Dời sang ngày 1 tháng sau']], d.thieuNgay || 'cuoi'), 'ck ck-ngaythang')}
@@ -569,9 +571,7 @@ R.create = (arg) => {
     <details class="card mt more"><summary>⚙️ Tùy chọn thêm</summary>
       ${R_('Mã dây', `<input class="inp" id="f_ma" value="${esc(d.ma)}" placeholder="Tự tạo nếu bỏ trống">`)}
       ${R_('Trạng thái', sel('tt', [['chay', 'Đang chạy'], ['tamdung', 'Tạm dừng'], ['ketthuc', 'Kết thúc']], d.trangThai || 'chay'))}
-      ${R_('Buổi', Object.entries(BUOI).map(([k, v]) => `<label class="chk"><input type="checkbox" name="buoi" value="${k}" ${d.buoi.includes(k) ? 'checked' : ''}>${v}</label>`).join(''))}
       ${R_('Tiền dằn', mInp('tienDan', d.tienDan || 0))}
-      ${R_('Tài khoản nhận', `<select class="inp" id="f_bank">${S.banks.map(b => `<option value="${b.id}" ${d.bankId === b.id ? 'selected' : ''}>${b.bank} – ${b.no}</option>`).join('')}</select>`)}
       ${R_('Góp trước khi được hốt (kỳ)', stepperZ('kyCho', d.kyCho ?? 0), 'cfg cfg-gop')}
       <label class="chk cfg cfg-gop"><input type="checkbox" id="f_billSau" ${d.billSau !== false ? 'checked' : ''}> Góp xong kỳ mới ra bill</label>
       <div class="frow" style="display:block"><label>Quy định dây</label><textarea class="inp mt" id="f_quyDinh" rows="3" style="width:100%">${esc(d.quyDinh)}</textarea></div>
@@ -862,6 +862,7 @@ R.collect = (id) => {
         <div class="field"><label>Mã GD / Ghi chú:</label><input class="inp" id="col_note" placeholder="Nhập ghi chú..."></div>
         <button class="btn btn-green btn-lg" style="width:100%;font-size:24px" onclick="confirmCollect('${id}',${k})">✔ Xác nhận đã thu<br>(${collectSel.set.size} chân)</button>
         <button class="btn btn-white mt" style="width:100%" onclick="partialPay('${id}',${k})">✏️ Ghi nhận đóng thiếu / đóng dư</button>
+        <button class="btn btn-pink mt" style="width:100%" onclick="moQR('${id}',${selAmt},'Tên + kỳ ${k} + ${esc(d.ten)}')">📱 Mã QR thu tiền</button>
       </div>
       <div class="card mt">${cardH('⚙️', 'Chức năng khác')}
         <div class="grid g2"><button class="btn btn-white btn-sm" onclick="soon('Nhắc đóng tiền')">🔔 Nhắc đóng tiền</button><button class="btn btn-white btn-sm" onclick="showPayHistory('${id}')">📜 Lịch sử thu tiền</button><button class="btn btn-white btn-sm" onclick="go('#/debt/${id}')">📒 Công nợ</button><button class="btn btn-white btn-sm" onclick="exportCSV('${id}')">📗 Xuất Excel</button></div>
@@ -1195,6 +1196,30 @@ window.guiSang = async (id, chiLuu) => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
   toast(chiLuu ? '🖼️ Đã lưu hình phiếu' : '🖼️ Đã lưu hình phiếu – mở Zalo, chọn hình vừa lưu để gửi');
 };
+/* ---- Mã QR thu hụi (chủ hụi tải hình QR từ app ngân hàng) ---- */
+const bankOf = d => (d && S.banks.find(b => b.id === d.bankId)) || S.banks.find(b => b.def) || S.banks[0];
+const qrHtml = (b, w = 200, caiDat) => caiDat && !(b && b.qr) ? '<div class="f-note">Chưa có mã QR</div>' : b && b.qr ? `<img src="${b.qr}" style="width:${w}px;max-width:100%;border-radius:14px;background:#fff;padding:6px">` : `<div class="f-note" style="max-width:${w}px;margin:auto">Chưa có mã QR – vào <a style="color:var(--p2);cursor:pointer" onclick="closeModal();go('#/settings')">Cài đặt</a> để tải hình QR ngân hàng.</div>`;
+window.moQR = (dayId, tien, noiDung) => {
+  const d = day(dayId), b = bankOf(d);
+  modal(`${cardH('📱', 'Mã QR thu hụi')}
+    <div style="text-align:center">${qrHtml(b, 240)}<div class="pill-note mt" style="font-size:17px">🏦 ${esc(b.bank)}<br>${esc(b.holder)}<br><b style="font-size:20px">${esc(b.no)}</b></div>
+    ${tien ? `<div class="mt" style="font-weight:800;font-size:20px">Số tiền: <span class="c-red">${money(tien)}</span></div>` : ''}<div class="f-note">Nội dung CK: <b>${esc(noiDung || 'Tên + kỳ + ' + d.ten)}</b></div></div>
+    <div class="grid g2 mt">${b.qr ? `<button class="btn btn-pink" onclick="guiQR('${b.id}',${tien || 0},'${esc((noiDung || d.ten).replace(/'/g, ''))}')">💬 Gửi Zalo</button>` : ''}<button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`);
+};
+window.guiQR = async (bid, tien, nd) => {
+  const b = S.banks.find(x => x.id === bid); const blob = await (await fetch(b.qr)).blob(); const file = new File([blob], 'ma-qr-thu-hui.' + (blob.type.includes('png') ? 'png' : 'jpg'), { type: blob.type });
+  const text = `🏦 ${b.bank} – ${b.holder} – STK ${b.no}${tien ? `\nSố tiền: ${money(tien)}` : ''}\nNội dung: ${nd}`;
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text, title: 'Mã QR thu hụi' }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  try { await navigator.clipboard.writeText(text); } catch (e) {} toast('🖼️ Đã lưu hình QR – mở Zalo, chọn hình để gửi');
+};
+function syncBanks() { S.banks.forEach((b, i) => { const g = k => $(`#bk_${k}_${i}`); if (!g('bank')) return; b.bank = g('bank').value; b.no = g('no').value; b.holder = g('holder').value; b.def = !!g('def').checked; }); }
+window.upQR = (i, inp) => { const f = inp.files && inp.files[0]; if (!f) return; const rd = new FileReader();
+  rd.onload = () => { const im = new Image(); im.onload = () => { const m = Math.min(1, 700 / Math.max(im.width, im.height)); const cv = document.createElement('canvas'); cv.width = Math.round(im.width * m); cv.height = Math.round(im.height * m); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height);
+    syncBanks(); S.banks[i].qr = cv.toDataURL('image/jpeg', 0.92); try { save(); toast('✔ Đã lưu mã QR'); } catch (e) { delete S.banks[i].qr; toast('⚠️ Hình quá lớn, thử hình khác'); } render(); }; im.src = rd.result; }; rd.readAsDataURL(f); };
+window.xoaQR = i => { syncBanks(); delete S.banks[i].qr; save(); render(); toast('Đã xóa mã QR'); };
+window.themBank = () => { syncBanks(); S.banks.push({ id: uid('b'), bank: '', no: '', holder: '', def: false }); render(); };
+window.xoaBank = i => { syncBanks(); if (S.banks.length < 2) return toast('Cần ít nhất 1 tài khoản'); const [b] = S.banks.splice(i, 1); if (b.def) S.banks[0].def = true; save(); render(); };
 window.guiZalo = async (bid, chiLuu) => {
   const b = S.bills.find(x => x.id === bid); toast('🖼️ Đang tạo hình phiếu...');
   const cv = await billCanvas(b); const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `phieu-giao-hui-${b.so}.png`, { type: 'image/png' });
@@ -1418,7 +1443,7 @@ R.bill = (mid) => {
     </table></div>
     <div class="total"><div style="font-family:'Baloo 2';font-weight:800;font-size:26px;color:var(--p2)">🪙 ${net >= 0 ? 'TỔNG SỐ TIỀN HỤI VIÊN PHẢI ĐÓNG' : 'CHỦ HỤI TRẢ CHO HỤI VIÊN'}<br><span style="color:#c2185b">${esc(m.name.toUpperCase())}</span></div><div class="amt">${money(Math.abs(net))}</div></div>
     <div class="row mt" style="justify-content:center;gap:20px">
-      <div style="text-align:center;font-weight:800;color:var(--p2)">Quét mã QR để chuyển khoản<br><canvas class="qr" id="qrCv" width="140" height="140"></canvas><div style="font-size:11px;color:#999">(QR minh họa – bản chính tạo VietQR thật)</div></div>
+      <div style="text-align:center;font-weight:800;color:var(--p2)">Quét mã QR để chuyển khoản<br>${bank.qr ? qrHtml(bank, 170) : `<canvas class="qr" id="qrCv" width="140" height="140"></canvas><div style="font-size:11px;color:#999">(QR minh họa – tải mã QR thật trong Cài đặt)</div>`}</div>
       <div class="pill-note" style="font-size:20px;text-align:center;padding:14px 26px">Ngân hàng ${esc(bank.bank)}<br>${esc(bank.holder)}<br><b>${esc(bank.no)}</b></div>
     </div>
     <div class="pill-note mt" style="text-align:center">📌 <b style="color:var(--red)">Lưu ý:</b> Vui lòng chuyển đúng số tiền và ghi nội dung: <b>${esc(m.name.toUpperCase())} + Kỳ + Tên dây</b><br>Cảm ơn bạn đã đồng hành cùng ${esc(S.owner.shop)} 💜</div>
@@ -1455,17 +1480,24 @@ R.settings = () => `${header('App Chủ Hụi', '⚙️ Cài Đặt Ứng Dụng
     <div class="field"><label>Tên tiệm hụi</label><input class="inp" id="s_shop" value="${esc(S.owner.shop)}"></div>
     <div class="field"><label>Điện thoại</label><input class="inp" id="s_phone" value="${esc(S.owner.phone)}"></div>
     <div class="field"><label>Địa chỉ</label><input class="inp" id="s_addr" value="${esc(S.owner.address)}"></div>
-    ${cardH('🏦', 'Tài khoản nhận tiền mặc định')}
-    <div class="field"><label>Ngân hàng</label><input class="inp" id="s_bank" value="${esc(S.banks[0].bank)}"></div>
-    <div class="field"><label>Số tài khoản</label><input class="inp" id="s_no" value="${esc(S.banks[0].no)}"></div>
-    <div class="field"><label>Chủ tài khoản</label><input class="inp" id="s_holder" value="${esc(S.banks[0].holder)}"></div>
+    ${cardH('🏦', 'Tài khoản & mã QR thu hụi')}
+    <div class="f-note" style="margin:0 0 6px">Chụp / lưu mã QR nhận tiền từ app ngân hàng rồi bấm <b>Tải mã QR</b>. Mã QR hiện trên phiếu đóng hụi và nút <b>📱 Mã QR thu tiền</b> ở màn Thu tiền.</div>
+    ${S.banks.map((bk, i) => `<div class="card mt" style="padding:12px;background:#fbf6ff">
+      <div class="row between"><label class="chk"><input type="radio" name="bkdef" id="bk_def_${i}" ${bk.def ? 'checked' : ''}> Mặc định</label>${S.banks.length > 1 ? `<button class="btn btn-white btn-sm" onclick="xoaBank(${i})">🗑️</button>` : ''}</div>
+      <div class="field"><label>Ngân hàng</label><input class="inp" id="bk_bank_${i}" value="${esc(bk.bank)}" placeholder="VD: MB, Vietcombank"></div>
+      <div class="field"><label>Số tài khoản</label><input class="inp" id="bk_no_${i}" value="${esc(bk.no)}" inputmode="numeric"></div>
+      <div class="field"><label>Chủ tài khoản</label><input class="inp" id="bk_holder_${i}" value="${esc(bk.holder)}"></div>
+      <div style="text-align:center">${qrHtml(bk, 180, 1)}</div>
+      <div class="grid g2 mt"><label class="btn btn-pink btn-sm" style="text-align:center">📷 ${bk.qr ? 'Đổi mã QR' : 'Tải mã QR'}<input type="file" accept="image/*" style="display:none" onchange="upQR(${i},this)"></label>${bk.qr ? `<button class="btn btn-white btn-sm" onclick="xoaQR(${i})">Xóa QR</button>` : ''}</div>
+    </div>`).join('')}
+    <button class="btn btn-white btn-sm mt" onclick="themBank()">＋ Thêm tài khoản</button>
     ${cardH('⏰', 'Phạt trễ & Pass hụi (áp dụng mọi dây)')}
     <div class="field"><label>Tiền phạt mặc định khi tạo dây mới (mỗi dây chủ hụi tự nhập lại được)</label><input class="inp" id="s_phat" inputmode="numeric" data-money value="${money(luat().phat)}" style="text-align:right" onfocus="this.select()"></div>
     <div class="field"><label>Trễ bao nhiêu lần thì bị pass hụi (0 = không pass)</label><input class="inp" id="s_passSau" type="number" min="0" value="${luat().passSau}"></div>
     <div class="field"><label>Pass hụi sống: trừ bao nhiêu % tiền đã góp</label><input class="inp" id="s_passPct" type="number" min="0" max="100" value="${luat().passPct}"></div>
     <div class="field"><label><input type="checkbox" id="s_matThao" ${luat().matThao ? 'checked' : ''}> Pass hụi sống bị mất tiền thảo</label></div>
     <div class="f-note">Hụi viên trễ đủ số lần quy định → chủ hụi bấm Pass hụi. Chân hụi sống được hoàn lại: tiền đã góp − thảo − % trên. Chân đã hốt (hụi chết) vẫn phải đóng đủ.</div>
-    <div class="bottom-bar"><button class="btn btn-pink" onclick="S.owner.luat={phat:parseMoney($('#s_phat').value),passSau:Math.max(0,parseInt($('#s_passSau').value)||0),passPct:Math.min(100,Math.max(0,parseFloat($('#s_passPct').value)||0)),matThao:$('#s_matThao').checked};Object.assign(S.owner,{shop:$('#s_shop').value,phone:$('#s_phone').value,address:$('#s_addr').value});Object.assign(S.banks[0],{bank:$('#s_bank').value,no:$('#s_no').value,holder:$('#s_holder').value});log('Sửa cài đặt','');save();toast('✔ Đã lưu cài đặt')">💾 Lưu cài đặt</button>
+    <div class="bottom-bar"><button class="btn btn-pink" onclick="S.owner.luat={phat:parseMoney($('#s_phat').value),passSau:Math.max(0,parseInt($('#s_passSau').value)||0),passPct:Math.min(100,Math.max(0,parseFloat($('#s_passPct').value)||0)),matThao:$('#s_matThao').checked};Object.assign(S.owner,{shop:$('#s_shop').value,phone:$('#s_phone').value,address:$('#s_addr').value});syncBanks();if(!S.banks.some(b=>b.def))S.banks[0].def=true;log('Sửa cài đặt','');save();toast('✔ Đã lưu cài đặt')">💾 Lưu cài đặt</button>
     <button class="btn btn-white" onclick="askConfirm('Xóa toàn bộ dữ liệu và nạp lại dữ liệu mẫu?',()=>{localStorage.removeItem('hui_demo_v1');load();toast('Đã nạp lại dữ liệu mẫu');go('#/home')})">♻️ Nạp lại dữ liệu mẫu</button></div>
   </div></div>`;
 
