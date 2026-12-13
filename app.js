@@ -138,17 +138,22 @@ const mucPhat = () => luat().phat;
 const phatDay = d => d.phatTre === 1 ? mucPhat() : (d.phatTre ?? (d.loai === 'hotky1' ? mucPhat() : 0)); // tiền phạt chủ hụi nhập cho dây (1 = dữ liệu cũ: theo mức chung)
 const coPhat = d => d.loai === 'hotky1' || (d.loai === 'gop' && phatDay(d) > 0);
 function paidOf(s, chanId, k) { return s.pays.filter(p => p.chanId === chanId && (k == null || p.k === k)).reduce((a, p) => a + p.amount, 0); }
+// Thảo: 'd' = số tiền chủ hụi quy định · 'pt' = % tổng tiền hụi · 'chan' = cố định trên mỗi chân
+function thaoOf(d, total, n) { const dv = d.thaoDV || 'd'; if (dv === 'pt') return Math.round(total * (d.thaoPt || 0) / 100); if (dv === 'chan') return (d.hoaHong || 0) * n; return d.hoaHong || 0; }
+const thaoDVTxt = d => d.thaoDV === 'pt' ? `${d.thaoPt || 0}% tổng tiền hụi` : d.thaoDV === 'chan' ? `${money(d.hoaHong)}/chân` : money(d.hoaHong);
+const hk1Tong = d => (d.soPhan || 1) * (d.gop * d.soKy - (d.thamCD || 0));
+const hk1Thao = d => thaoOf(d, hk1Tong(d), d.soPhan || 1);
 function receiveOf(s, day, k, chanId, thamOverride) {
   // tiền người hốt nhận ở kỳ k
   const chans = daysChans(s, day.id);
-  let total = 0;
+  let total = 0, nDong = 0;
   chans.forEach(c => {
-    if (c.id === chanId) return;
+    if (c.id === chanId) return; nDong++;
     const w = wonKy(s, c);
     if (w && w < k) total += day.gop;
     else total += day.gop - (thamOverride ?? (kyOf(s, day.id, k)?.tham ?? thamMD(day)));
   });
-  const hh = day.kieuThao === 'ky1' ? (k === 1 ? day.hoaHong : 0) : day.hoaHong;
+  const hh = day.kieuThao === 'ky1' && k !== 1 ? 0 : thaoOf(day, total, nDong);
   return { total, hoaHong: hh, dan: day.tienDan || 0, net: total - hh - (day.tienDan || 0) };
 }
 function hanDong(day, k) { const x = kyDate(day, k); const [h, m] = String(day.gioChot || '20:00').split(':').map(Number); x.setHours(h || 0, m || 0, 0, 0); return x; }
@@ -548,10 +553,11 @@ R.create = (arg) => {
       ${R_('Thăm cố định', mInp('thamCD4', d.thamCD || 0), 'cfg cfg-tuychinh')}
       ${SEC('3. Cấu hình tiền thảo')}
       ${R_('Cách thu thảo', sel('kieuThao', [['ky1', 'Thu thảo kỳ 1'], ['khihot', 'Thu thảo khi hốt']], d.kieuThao || 'khihot'), 'nocd nohk1')}
-      ${R_('<span id="lb_thao">Tiền thảo</span>', `<div class="row" style="gap:6px;flex-wrap:nowrap;width:100%">${mInp('hoaHong', d.hoaHong)}<input class="inp" id="f_thaoPt" inputmode="decimal" value="${d.thaoPt || 10}" style="text-align:right;display:none" oninput="cfUpdate()"><select class="inp" id="f_thaoDV" style="width:auto;flex:none" onchange="cfUpdate()"><option value="d">đ</option><option value="pt" ${d.thaoDV === 'pt' ? 'selected' : ''}>%</option></select></div>`, 'nocd')}
+      ${R_('<span id="lb_thao">Tiền thảo</span>', `<div style="display:flex;flex-direction:column;gap:6px;width:100%"><select class="inp" id="f_thaoDV" onchange="cfUpdate()"><option value="d">đ (chủ hụi quy định)</option><option value="chan" ${d.thaoDV === 'chan' ? 'selected' : ''}>đ / mỗi chân</option><option value="pt" ${d.thaoDV === 'pt' ? 'selected' : ''}>% tổng tiền hụi</option></select>${mInp('hoaHong', d.hoaHong)}<input class="inp" id="f_thaoPt" inputmode="decimal" value="${d.thaoPt || 10}" placeholder="% tổng tiền hụi" style="text-align:right;display:none" oninput="cfUpdate()"></div>`, 'nocd')}
       ${R_('Tiền thực nhận', `<b id="cf_tn" class="c-green" style="font-size:18px"></b>`, 'cfg cfg-hotky1')}
       ${SEC('4. Cấu hình tiền góp')}
       ${R_('Giờ chốt đóng hụi', `<input class="inp" id="f_gioChot" type="time" value="${d.gioChot || '20:00'}" onchange="cfUpdate()">`, 'cfg cfg-hotky1 cfg-gop')}
+      ${R_('Giao tiền sau khi hốt', `<div class="row" style="gap:6px;flex-wrap:nowrap"><input class="inp" id="f_giaoSau" type="number" min="0" value="${d.giaoSau || 0}" style="text-align:right" oninput="cfUpdate()"><span style="flex:none">ngày</span></div><small style="color:#8a6aaa">0 = ngày góp cuối của chu kỳ</small>`, 'cfg cfg-gop')}
       ${R_('Phạt đóng trễ / ngày', mInp('phatTre', id || src ? phatDay(d) : mucPhat(), '0 = không phạt'), 'cfg cfg-hotky1 cfg-gop')}
       ${R_('Trạng thái giao hụi', sel('giaoHui', [['chua', 'Chưa giao'], ['da', 'Đã giao']], d.giaoHui || 'chua'), 'cfg cfg-hotky1')}
       <div class="cfg cfg-gop"><div class="gbox" id="cf_gbox"></div></div>
@@ -604,24 +610,27 @@ window.cfUpdate = () => {
     $('#lb_lg').innerHTML = `Chu kỳ ${ckDays} ngày → ${lgv === ckDays ? `góp <b>${lgv} lần</b>, mỗi ngày 1 lần` : `<span class="c-red">đang để ${lgv} lần</span> · <a href="#" onclick="$('#f_lanGop').value=${ckDays};cfUpdate();return false">đổi thành ${ckDays}</a>`}`; }
   if (bd) $('#cf_man').textContent = `${fdate(kyDate(tmp, 1))} → ${fdate(kyDate(tmp, ky))} (${ky} kỳ)`;
   const gop = parseMoney($('#f_gop').value), san = parseMoney($('#f_giaSan').value);
-  const hh = pt ? Math.round(gop * (parseFloat(String($('#f_thaoPt').value).replace(',', '.')) || 0) / 100) : parseMoney($('#f_hoaHong').value);
+  const dvT = $('#f_thaoDV').value, ptV = parseFloat(String($('#f_thaoPt').value).replace(',', '.')) || 0, hhV = parseMoney($('#f_hoaHong').value);
+  const thaoF = (total, n) => dvT === 'pt' ? Math.round(total * ptV / 100) : dvT === 'chan' ? hhV * n : hhV;
+  const dvNote = (total, n) => dvT === 'pt' ? ` (${ptV}% × ${money(total)})` : dvT === 'chan' ? ` (${n} chân × ${money(hhV)})` : '';
+  let hh = thaoF((ky - 1) * gop, ky - 1);
   const ky1 = $('#f_kieuThao').value === 'ky1';
   const lanK = k => thang && bd ? Math.max(1, Math.round((kyDate(tmp, k + 1) - kyDate(tmp, k)) / 864e5)) : Math.max(1, parseInt($('#f_lanGop').value) || 1); const lan = lanK(1);
   const split = (n, t) => { const a = Math.floor(n / t), b = n - a * (t - 1); return a === b ? `mỗi lần ${money(a)}` : `${t - 1} lần đầu ${money(a)}, lần cuối ${money(b)}`; };
-  const thaoTxt = (pt ? `Thảo ${$('#f_thaoPt').value}% tiền hụi = <b>${money(hh)}</b>. ` : '') + (ky1 ? `Thu thảo kỳ 1: <b>${money(hh)}</b>${lan > 1 ? ` chia đều ${lan} lần góp kỳ 1 → <b>${split(hh, lan)}</b>` : ''}.` : 'Thu thảo khi hốt: người hốt đóng thảo tại kỳ hốt.');
+  const thaoTxt = (dvT !== 'd' ? `Thảo ${dvT === 'pt' ? ptV + '% tổng tiền hụi' : money(hhV) + '/chân'} ≈ <b>${money(hh)}</b>/kỳ. ` : '') + (ky1 ? `Thu thảo kỳ 1: <b>${money(hh)}</b>${lan > 1 ? ` chia đều ${lan} lần góp kỳ 1 → <b>${split(hh, lan)}</b>` : ''}.` : 'Thu thảo khi hốt: người hốt đóng thảo tại kỳ hốt.');
   let h = '';
   if (lo === 'codinh') h = 'Không đấu, không bỏ thăm. Chủ hụi xếp sẵn người hốt từng kỳ ở bên dưới. Tiền góp quản lý riêng ở loại Hụi góp.';
   else if (lo === 'gop') { const n = ky, th = gopX === 'thamcd' ? parseMoney($('#f_thamCD2').value) : gopX === 'xepky' ? parseMoney($('#f_thamXK').value) : 0, san = parseMoney($('#f_giaSan').value), gc = $('#f_gioChot').value || '20:00', ph = parseMoney($('#f_phatTre').value);
-    const tn1 = (n - 1) * (gop - th) - hh;
+    hh = thaoF((n - 1) * (gop - th), n - 1); const dan = parseMoney($('#f_tienDan').value); const tn1 = (n - 1) * (gop - th) - hh - dan; const gs = parseInt($('#f_giaoSau').value) || 0;
     const L = (a, b, c = '') => `<div class="gl"><span>${a}</span><b class="${c}">${b}</b></div>`;
     $('#cf_gbox').innerHTML = `<div class="gh">💰 Bảng tiền góp (tự tính)</div>` + L('Tiền hụi mỗi kỳ', money(gop)) + (thang && bd ? `<div class="gl" style="display:block"><span>📆 Góp theo tháng (mỗi ngày 1 lần)</span>${Array.from({ length: Math.min(n, 12) }, (_, i) => { const k = i + 1, l = lanK(k); return `<div class="gl"><span>Kỳ ${k}: ${fdate(kyDate(tmp, k))} → ${fdate(addDays(kyDate(tmp, k + 1), -1))} · <b>${l} ngày</b></span><b>${split(gop, l).replace('mỗi lần ', '')}/ngày</b></div>`; }).join('')}${n > 12 ? `<small>… và ${n - 12} kỳ sau, tự tính theo tháng</small>` : ''}</div>` : L('Số lần góp / kỳ', lan + ' lần') + L('Tiền mỗi lần góp', lan > 1 ? split(gop, lan).replace('mỗi lần ', '') : money(gop)))
-      + L(ky1 ? 'Tiền thảo (thu kỳ 1)' : 'Tiền thảo (khi hốt)', money(hh), 'c-red') + (ky1 && lan > 1 ? L(`Thảo chia ${lan} lần góp kỳ 1`, `${money(hh)} ÷ ${lan} = ${split(hh, lan).replace('mỗi lần ', '')}/lần`, 'c-red') : '') + (th ? L(gopX === 'xepky' ? 'Thăm mỗi kỳ' : 'Thăm cố định', money(th), 'c-red') + L('Chân sống đóng / chân chết đóng', `${money(gop - th)} / ${money(gop)}`) : '') + (gopX === 'dau' ? L('Mức đấu ban đầu', money(san), 'c-red') + L('Chân sống đóng', `${money(gop)} − thăm đấu`) : '')
+      + L('Tổng tiền góp tính cho kỳ hốt', `${n - 1} chân × ${money(gop - th)} = ${money((n - 1) * (gop - th))}`) + L(ky1 ? 'Tiền thảo (thu kỳ 1)' : 'Tiền thảo (khi hốt)', money(hh) + dvNote((n - 1) * (gop - th), n - 1), 'c-red') + (dan ? L('Khấu trừ khác (tiền dằn)', money(dan), 'c-red') : '') + (ky1 && lan > 1 ? L(`Thảo chia ${lan} lần góp kỳ 1`, `${money(hh)} ÷ ${lan} = ${split(hh, lan).replace('mỗi lần ', '')}/lần`, 'c-red') : '') + (th ? L(gopX === 'xepky' ? 'Thăm mỗi kỳ' : 'Thăm cố định', money(th), 'c-red') + L('Chân sống đóng / chân chết đóng', `${money(gop - th)} / ${money(gop)}`) : '') + (gopX === 'dau' ? L('Mức đấu ban đầu', money(san), 'c-red') + L('Chân sống đóng', `${money(gop)} − thăm đấu`) : '')
       + L(gopX === 'dau' ? 'Thực nhận kỳ 1 (chưa trừ tiền đấu)' : 'Tiền thực nhận kỳ 1', money(tn1), 'c-green') + (ky1 ? L('Thực nhận kỳ sau (không trừ thảo)', money((n - 1) * (gop - th)), 'c-green') : '')
-      + L('Ngày đến hạn kỳ 1', bd ? `${fdate(kyDate(tmp, 1))} trước ${gc}` : '—') + L('Phạt đóng trễ', ph ? money(ph) + ' / ngày trễ (tính trên tổng bill)' : 'Không phạt');
+      + L('Ngày đến hạn kỳ 1', bd ? `${fdate(kyDate(tmp, 1))} trước ${gc}` : '—') + L('Ngày giao tiền kỳ 1', bd ? `${fdate(gs > 0 ? addDays(kyDate(tmp, 1), gs) : addDays(kyDate(tmp, 2), -1))}${gs > 0 ? ` (sau ${gs} ngày)` : ' (ngày góp cuối chu kỳ)'}` : '—') + L('Phạt đóng trễ', ph ? money(ph) + ' / ngày trễ (tính trên tổng bill)' : 'Không phạt');
     h = `Người hốt chọn bằng: <b>${GOPHOT_NAME[gopX]}</b>${gopX === 'dau' ? ' (mỗi kỳ chủ hụi chốt thăm đấu & người hốt; chân sống đóng tiền hụi − thăm, chân chết đóng đủ)' : gopX === 'xepky' ? ' (thăm mỗi kỳ cố định; chân sống đóng tiền hụi − thăm, chân chết đóng đủ)' : ''}${gopX === 'thamcd' ? ' (1 người đăng ký hốt luôn; từ 2 người quay người đăng ký; không ai đăng ký quay tất cả chân sống, người Âm nhiều ít cơ hội trúng)' : ''}. ${thaoTxt}${bd ? `<br>📅 Lịch khui: ${[1, 2, 3].filter(i => i <= ky).map(i => fdate(kyDate(tmp, i)).slice(0, 5)).join(', ')}${ky > 3 ? ' …' : ''} (sửa từng kỳ trong dây → Lịch khui)` : ''}`; }
   else if (lo === 'botham') h = `Hụi viên còn sống đăng ký hốt trước giờ khui, chấp nhận thăm cố định <b>${money(parseMoney($('#f_thamCD2').value))}</b>, không đổi thăm. Đến kỳ khui: <b>1 người đăng ký thì hốt luôn</b>; từ 2 người quay những người đăng ký; không ai đăng ký thì quay tất cả chân sống, người Âm nhiều ít cơ hội trúng hơn. ${thaoTxt}`;
-  else if (lo === 'hotky1') { const sp = Math.max(1, parseInt($('#f_soPhan').value) || 1), th = parseMoney($('#f_thamCD3').value); const tn = sp * (gop * ky - th) - hh; $('#cf_tn').textContent = money(tn);
-    h = `Giao tiền hốt ngay kỳ 1, không xếp kỳ, không đấu, không quay. Thực nhận = ${sp} phần × (${money(gop)} × ${ky} ngày − thăm ${money(th)}) − thảo ${money(hh)}. Tự tạo ${ky} kỳ góp; đóng trước ${$('#f_gioChot').value}, trễ phạt ${money(parseMoney($('#f_phatTre').value))}/ngày (tính trên tổng bill).`; }
+  else if (lo === 'hotky1') { const sp = Math.max(1, parseInt($('#f_soPhan').value) || 1), th = parseMoney($('#f_thamCD3').value); const tong = sp * (gop * ky - th); hh = thaoF(tong, sp); const dan = parseMoney($('#f_tienDan').value); const tn = tong - hh - dan; $('#cf_tn').textContent = money(tn);
+    h = `Giao tiền hốt ngay kỳ 1, không xếp kỳ, không đấu, không quay. Tổng tiền hụi = ${sp} phần × (${money(gop)} × ${ky} ngày − thăm ${money(th)}) = <b>${money(tong)}</b>. Thực nhận = tổng − thảo <b>${money(hh)}</b>${dvNote(tong, sp)}${dan ? ` − khấu trừ khác ${money(dan)}` : ''} = <b>${money(tn)}</b>. Tự tạo ${ky} kỳ góp; đóng trước ${$('#f_gioChot').value}, trễ phạt ${money(parseMoney($('#f_phatTre').value))}/ngày (tính trên tổng bill).`; }
   else if (dau) h = `Mỗi kỳ chủ hụi chốt thăm & chọn người hốt. Chân sống đóng ${money(gop)} − thăm, chân chết đóng đủ. ${thaoTxt}`;
   else { const tcd = parseMoney($('#f_thamCD4').value); h = tcd && $('#f_congThuc').value !== 'khong' ? `Chân sống đóng ${money(gop - tcd)}, chân chết đóng đủ ${money(gop)}. ${thaoTxt}` : `Mỗi chân đóng ${money(gop)} mỗi kỳ. ${thaoTxt}`; }
   $('#cf_hint').innerHTML = h;
@@ -648,7 +657,7 @@ window.saveDay = (id) => {
   const v = k => ($('#f_' + k)?.value ?? '').trim();
   const ky = parseInt(v('soKy')); const lo = v('loai'); const pt = v('thaoDV') === 'pt';
   const o = { ten: v('ten'), ma: v('ma'), loai: v('loai'), trangThai: v('tt'), chuKy: v('chuKy'), gioKhui: [v('gio0') || '08:00'], soNgay: parseInt(v('soNgay')) || 1, ngayKhui: v('ngayKhui'), thieuNgay: v('thieuNgay'), batDau: v('batDau'), buoi: $$('input[name=buoi]:checked').map(x => x.value),
-    soChan: ky, soKy: ky, gop: parseMoney(v('gop')), giaSan: (v('loai') === 'dau' || v('congThuc') === 'dau' || (lo === 'gop' && cachHotV() === 'dau')) ? parseMoney(v('giaSan')) : 0, tienDan: parseMoney(v('tienDan')), hoaHong: lo === 'codinh' ? 0 : pt ? Math.round(parseMoney(v('gop')) * (parseFloat(v('thaoPt').replace(',', '.')) || 0) / 100) : parseMoney(v('hoaHong')), thaoDV: pt ? 'pt' : 'd', thaoPt: parseFloat(v('thaoPt').replace(',', '.')) || 0, kieuThao: lo === 'hotky1' ? 'ky1' : v('kieuThao'),
+    soChan: ky, soKy: ky, gop: parseMoney(v('gop')), giaSan: (v('loai') === 'dau' || v('congThuc') === 'dau' || (lo === 'gop' && cachHotV() === 'dau')) ? parseMoney(v('giaSan')) : 0, tienDan: parseMoney(v('tienDan')), hoaHong: lo === 'codinh' || pt ? 0 : parseMoney(v('hoaHong')), thaoDV: v('thaoDV') || 'd', giaoSau: lo === 'gop' ? Math.max(0, parseInt(v('giaoSau')) || 0) : 0, thaoPt: parseFloat(v('thaoPt').replace(',', '.')) || 0, kieuThao: lo === 'hotky1' ? 'ky1' : v('kieuThao'),
     kyCho: parseInt(v('kyCho')) || 0, cachHot: lo === 'gop' ? cachHotV() : (id ? day(id).cachHot : ''), billSau: !!$('#f_billSau')?.checked, thuTu: v('thuTu'), lanGop: lo === 'gop' && ckThang(v('chuKy')) ? 0 : parseInt(v('lanGop')) || 1,  amNguong: v('amNguong') ? parseMoney(v('amNguong')) : null, mucAm: parseInt(v('mucAm') || '30'), mauAm: v('mauAm') || MAU_AM[0], canBang: 'all', soPhan: parseInt(v('soPhan')) || 1, gioChot: v('gioChot'), phatTre: parseMoney(v('phatTre')), giaoHui: v('giaoHui'), xepKy: (window.__xk || []).slice(), tenLoai: v('tenLoai'), congThuc: v('congThuc'),
     thamCD: lo === 'gop' ? (cachHotV() === 'thamcd' ? parseMoney(v('thamCD2')) : cachHotV() === 'xepky' ? parseMoney(v('thamXK')) : 0) : parseMoney(v({ codinh: 'thamCD', botham: 'thamCD2', hotky1: 'thamCD3', tuychinh: 'thamCD4' }[v('loai')] || 'thamCD')),
     bankId: v('bank'), quyDinh: v('quyDinh'), ghiChu: v('ghiChu') };
@@ -657,7 +666,7 @@ window.saveDay = (id) => {
   if (lo === 'codinh') o.gop = (id && day(id).gop) || 0;
   else if (!o.gop) return toast('⚠️ Tiền hụi phải lớn hơn 0');
   if (lo !== 'gop' || o.cachHot !== 'dau') o.giaSan = o.giaSan || 0;
-  if (lo === 'hotky1') o.thucNhan = o.soPhan * (o.gop * ky - o.thamCD) - o.hoaHong;
+  if (lo === 'hotky1') o.thucNhan = hk1Tong(o) - hk1Thao(o) - (o.tienDan || 0);
   if (o.loai === 'tuychinh' && !o.tenLoai) return toast('⚠️ Đặt tên cho loại hụi tùy chỉnh');
   if ((o.loai === 'dau' || o.congThuc === 'dau') && !o.giaSan) return toast('⚠️ Nhập mức đấu ban đầu (thăm tối thiểu)');
   if (lo !== 'codinh' && lo !== 'hotky1' && o.thamCD >= o.gop) return toast('⚠️ Thăm cố định phải nhỏ hơn tiền hụi');
@@ -666,7 +675,7 @@ window.saveDay = (id) => {
   if ((o.loai === 'dau' || (lo === 'gop' && o.cachHot === 'dau')) && o.giaSan >= o.gop) return toast('⚠️ Mức đấu ban đầu phải nhỏ hơn tiền hụi');
   if (lo !== 'codinh' && o.hoaHong >= o.gop * ky) return toast('⚠️ Tiền thảo quá lớn');
   if (S.plan !== 'PRO' && S.days.length >= 3 && !id) return toast('🔒 Bản FREE tối đa 3 dây. Nâng cấp PRO để tạo thêm');
-  if (id) { const d = day(id); if (doneKy(S, d) && (d.gop !== o.gop || d.soKy !== o.soKy || d.loai !== o.loai || d.lanGop !== o.lanGop || d.cachHot !== o.cachHot || d.hoaHong !== o.hoaHong || d.kieuThao !== o.kieuThao || d.thamCD !== o.thamCD || (d.tienDan || 0) !== o.tienDan)) return toast('⚠️ Dây đã khui kỳ – không được đổi loại, tiền hụi, số kỳ, số lần góp, cách hốt, tiền thảo, thăm');
+  if (id) { const d = day(id); if (doneKy(S, d) && (d.gop !== o.gop || d.soKy !== o.soKy || d.loai !== o.loai || d.lanGop !== o.lanGop || d.cachHot !== o.cachHot || d.hoaHong !== o.hoaHong || d.thaoDV !== o.thaoDV || d.thaoPt !== o.thaoPt || (d.giaoSau || 0) !== (o.giaoSau || 0) || d.kieuThao !== o.kieuThao || d.thamCD !== o.thamCD || (d.tienDan || 0) !== o.tienDan)) return toast('⚠️ Dây đã khui kỳ – không được đổi loại, tiền hụi, số kỳ, số lần góp, cách hốt, tiền thảo, thăm');
     const df = diff(d, o); const keys = Object.keys(df).filter(k => FLABEL[k]);
     if (!keys.length) { toast('Không có thay đổi'); return go('#/day/' + id); }
     const fv = (k, x) => typeof x === 'number' && /gop|hoaHong|tham|phat|Dan|giaSan/i.test(k) ? money(x) : Array.isArray(x) ? x.join(', ') : esc(x ?? '');
@@ -695,7 +704,7 @@ R.day = (id) => {
   <div class="wrap narrow">
     <div class="card">
       <div class="row between"><b style="font-family:'Baloo 2';font-size:24px;color:var(--p2);line-height:1.1">${esc(d.ten)}</b><span class="row" style="gap:6px">${dayStatusTag(d)}<button class="icon-btn ib-p" title="Sửa" onclick="go('#/create/${d.id}')">✏️</button><button class="icon-btn ib-p" title="Sao chép dây" onclick="go('#/create/copy-${d.id}')">📑</button><button class="icon-btn ib-r" title="Xóa dây" onclick="xoaDay(['${d.id}'])">🗑️</button></span></div>
-      <div class="chips">${[LOAI_INFO[d.loai][0] + ' ' + loaiName(d), '💰 ' + money(d.gop), '👥 ' + chans.length + '/' + d.soChan + ' chân', '🎁 Thảo ' + money(d.hoaHong), '🔁 ' + (chuKyName(d))].map(t => `<span>${t}</span>`).join('')}</div>
+      <div class="chips">${[LOAI_INFO[d.loai][0] + ' ' + loaiName(d), '💰 ' + money(d.gop), '👥 ' + chans.length + '/' + d.soChan + ' chân', '🎁 Thảo ' + thaoDVTxt(d), '🔁 ' + (chuKyName(d))].map(t => `<span>${t}</span>`).join('')}</div>
       <div class="kv2">
         <div><small>${d.loai === 'hotky1' ? 'Kỳ góp' : 'Kỳ tới'}</small><b>${d.loai === 'hotky1' ? `${curKy(d)}/${d.soKy} · ${fdate(kyDate(d, curKy(d))).slice(0, 5)}` : done < d.soKy ? `${done + 1}/${d.soKy} · ${fdate(kyDate(d, done + 1)).slice(0, 5)}` : 'Đã mãn'}</b></div>
         <div><small>Đã thu</small><b class="c-green">${money(thu)}</b></div>
@@ -716,8 +725,8 @@ function cfgView(d, chans) {
   return `<div class="f-sec" style="margin-top:0">1. Thông tin cơ bản</div>${L('Tên dây / mã', `<b>${esc(d.ten)}</b> · ${esc(d.ma)}`)}${L('Loại hụi', loaiName(d))}${L('Số chân / số kỳ', `${d.soChan} chân · ${d.soKy} kỳ`)}${L('Chu kỳ khui', chuKyName(d))}${L(gopLabel(d), money(d.gop))}
     ${d.loai === 'gop' && !d.lanGop && ckThang(d.chuKy) ? L('Số lần góp / kỳ', `Theo số ngày của tháng (mỗi ngày 1 lần)<br>${Array.from({ length: Math.min(d.soKy, 6) }, (_, i) => `<small>Kỳ ${i + 1}: ${lanOf(d, i + 1)} ngày · ${money(Math.floor(d.gop / lanOf(d, i + 1)))}/ngày</small>`).join('<br>')}`) : d.loai === 'gop' ? L('Số lần góp / kỳ', `${lan} lần · ${money(pl)}${d.gop - pl * (lan - 1) !== pl ? ` (lần cuối ${money(d.gop - pl * (lan - 1))})` : ''}/lần`) : ''}${L('Ngày mở hụi / giờ khui', `${fdate(d.batDau)} · ${(d.gioKhui || ['08:00'])[0]}`)}
     ${d.loai === 'gop' ? `<div class="f-sec">2. Cách chọn người hốt</div>${L('Hình thức', `<b>${GOPHOT_NAME[d.cachHot] || GOPHOT_NAME.xepky}</b>`)}${d.cachHot === 'thamcd' ? L('Mức thăm cố định', money(d.thamCD || 0)) + L('Không ai đăng ký', giamTxt(d) + ' (cân bằng âm dương = tổng các dây của hụi viên)') : ''}${(d.cachHot || 'xepky') === 'xepky' ? L('Thăm mỗi kỳ', money(d.thamCD || 0)) + L('Đã xếp người hốt', `${(d.xepKy || []).filter(Boolean).length}/${d.soKy} kỳ`) : ''}${d.cachHot === 'dau' ? L('Mức đấu ban đầu (giá sàn)', money(d.giaSan || 0)) + L('Thăm từng kỳ', 'Chủ hụi chốt khi hốt') + L('Không ai đấu', `Quay chọn người hốt, thăm = giá sàn ${money(d.giaSan || 0)}`) : ''}` : ''}
-    <div class="f-sec">${d.loai === 'gop' ? '3. ' : ''}Tiền thảo</div>${L('Cách thu thảo', d.kieuThao === 'ky1' ? 'Thu thảo kỳ 1' + (lan > 1 && d.loai === 'gop' ? ` – chia ${lan} lần góp kỳ 1 (${money(Math.floor(d.hoaHong / lan))}/lần)` : '') : 'Thu thảo khi hốt')}${L('Tiền thảo', money(d.hoaHong) + (d.thaoDV === 'pt' ? ` (${d.thaoPt}%)` : ''))}
-    ${d.loai === 'gop' ? `<div class="f-sec">4. Tiền góp</div>${L('Thực nhận kỳ 1 (dự tính)', `<b class="c-green">${money((d.soChan - 1) * (d.gop - thamMD(d)) - (d.hoaHong || 0) - (d.tienDan || 0))}</b>`)}${L('Hạn đóng mỗi kỳ', `Ngày khui, trước ${d.gioChot || '20:00'}`)}${L('Ngày giao tiền', `Cuối chu kỳ góp (VD kỳ 1: khui ${fdate(kyDate(d, 1))} → giao ${fdate(ngayGiao(d, 1))})`)}${L('Phạt đóng trễ', phatDay(d) ? money(phatDay(d)) + '/ngày trễ (tổng bill)' : 'Không phạt')}` : ''}
+    <div class="f-sec">${d.loai === 'gop' ? '3. ' : ''}Tiền thảo</div>${L('Cách thu thảo', d.kieuThao === 'ky1' ? 'Thu thảo kỳ 1' + (lan > 1 && d.loai === 'gop' ? ` – chia ${lan} lần góp kỳ 1 (${money(Math.floor(d.hoaHong / lan))}/lần)` : '') : 'Thu thảo khi hốt')}${L('Tiền thảo', thaoDVTxt(d))}
+    ${d.loai === 'gop' ? `<div class="f-sec">4. Tiền góp</div>${L('Thực nhận kỳ 1 (dự tính)', `<b class="c-green">${(t => money(t - thaoOf(d, t, d.soChan - 1) - (d.tienDan || 0)))((d.soChan - 1) * (d.gop - thamMD(d)))}</b>`)}${L('Hạn đóng mỗi kỳ', `Ngày khui, trước ${d.gioChot || '20:00'}`)}${L('Ngày giao tiền', `${d.giaoSau > 0 ? `Sau ${d.giaoSau} ngày kể từ ngày hốt` : 'Cuối chu kỳ góp'} (VD kỳ 1: khui ${fdate(kyDate(d, 1))} → giao ${fdate(ngayGiao(d, 1))})`)}${L('Phạt đóng trễ', phatDay(d) ? money(phatDay(d)) + '/ngày trễ (tổng bill)' : 'Không phạt')}` : ''}
     <div class="f-sec">${d.loai === 'gop' ? '5. ' : ''}Ngày khui</div>${L('Kỳ 1 → kỳ cuối', `${fdate(kyDate(d, 1))} → ${fdate(kyDate(d, d.soKy))}`)}${L('Ngày đã sửa', Object.keys(d.lich || {}).length + ' kỳ')}
     <div class="f-sec">Nội quy dây</div>${(esc(d.quyDinh || '').split('\n').concat([luatQuay(d), luatGop(d)].filter(Boolean))).filter(Boolean).map(l => `<div style="font-weight:600;font-size:14px">⭐ ${l}</div>`).join('') || '—'}
     <div class="row mt" style="gap:8px;justify-content:center"><button class="btn btn-white btn-sm" onclick="go('#/create/${d.id}')">✏️ Sửa cấu hình</button><button class="btn btn-white btn-sm" onclick="go('#/create/copy-${d.id}')">📑 Sao chép dây</button><button class="btn btn-white btn-sm" onclick="showSchedule('${d.id}')">📅 Lịch khui</button></div>`;
@@ -837,7 +846,7 @@ R.collect = (id) => {
   <div class="wrap"><div class="grid" style="grid-template-columns:1fr 1.1fr">
     <div class="card">${cardH('👑', 'Thông tin dây hụi')}
       <div class="field"><label>Dây hụi:</label>${daySelect(id, '#/collect/')}</div>
-      <div class="grid g2" style="gap:4px;font-weight:700"><div>Loại dây: <b>${loaiName(d)}</b></div><div>${gopLabel(d)}: <b>${money(d.gop)}</b></div><div>Số chân: <b>${d.soChan}</b></div><div>Hoa hồng: <b>${money(d.hoaHong)}/kỳ</b></div>
+      <div class="grid g2" style="gap:4px;font-weight:700"><div>Loại dây: <b>${loaiName(d)}</b></div><div>${gopLabel(d)}: <b>${money(d.gop)}</b></div><div>Số chân: <b>${d.soChan}</b></div><div>Thảo: <b>${thaoDVTxt(d)}</b></div>
       <div>Kỳ: <select class="inp" style="padding:2px 6px" onchange="collectKy['${id}']=+this.value;render()">${Array.from({ length: d.loai === 'hotky1' ? d.soKy : Math.min(d.soKy, done + 1) }, (_, i) => `<option ${i + 1 === k ? 'selected' : ''}>${i + 1}</option>`).join('')}</select> / ${d.soKy}</div><div>Ngày đóng: <b>${fdate(kyDate(d, k))}</b>${coPhat(d) ? ` trước ${d.gioChot || '20:00'}` : ''}</div></div>${lanOf(d, k) > 1 ? `<div class="pill-note mt" style="font-size:14px">👛 Kỳ này góp <b>${lanOf(d, k)} lần</b>, mỗi lần khoảng <b>${money(Math.floor((rows.find(r => r.due && r.due !== d.gop) || rows.find(r => r.due) || { due: d.gop }).due / lanOf(d, k)))}</b>${d.kieuThao === 'ky1' && k === 1 && d.hoaHong ? `<br>Thảo kỳ 1 <b>${money(d.hoaHong)}</b> chia ${lanOf(d, k)} lần góp = <b>${money(Math.floor(d.hoaHong / lanOf(d, k)))}/lần</b>, đã trừ vào tiền hốt kỳ 1 – hụi viên <b>không đóng thêm</b>` : ''}<br>Thu: <label class="chk"><input type="radio" name="clan" ${collectLan ? '' : 'checked'} onchange="collectLan=0;render()">Cả kỳ</label><label class="chk"><input type="radio" name="clan" ${collectLan ? 'checked' : ''} onchange="collectLan=1;render()">1 lần góp</label></div>` : ''}${coPhat(d) ? `<div class="pill-note mt" style="font-size:14px">⏰ Đóng sau ${d.gioChot || '20:00'} là trễ, phạt <b>${money(phatDay(d))}</b>/ngày trên tổng bill hụi viên${luat().passSau ? `, trễ ${luat().passSau} lần bị pass hụi` : ''}. Trễ kỳ này: <b>${rows.filter(r => (lateOf(S, d, r.c, k) || {}).tre).length}</b> chân.</div>` : ''}
       ${hotMode(d) !== 'dau' && thamMD(d) ? `<div class="pill-note mt" style="font-size:14px">Thăm <b>${money(thamMD(d))}</b>/kỳ → chân sống đóng <b>${money(d.gop - thamMD(d))}</b>, chân chết đóng <b>${money(d.gop)}</b></div>` : ''}
       ${hotMode(d) === 'dau' ? `<div class="pill-note mt" style="font-size:14px">${ky ? `Kỳ ${k} thăm <b>${money(ky.tham)}</b>/chân → chân sống đóng <b>${money(d.gop - ky.tham)}</b>, chân chết đóng <b>${money(d.gop)}</b>` : `⚠️ Kỳ ${k} chưa khui – đang tạm tính chưa trừ thăm`}</div>` : ''}
@@ -910,10 +919,10 @@ R.hot = (id) => {
   <div class="wrap"><div class="grid" style="grid-template-columns:1fr 1.1fr">
     <div class="card">${cardH('👑', 'Thông tin dây hụi')}
       <div class="field"><label>Dây hụi:</label>${daySelect(id, '#/hot/')}</div>
-      <div class="grid g2" style="gap:4px;font-weight:700"><div>Loại dây: <b>${loaiName(d)}</b></div><div>${gopLabel(d)}: <b>${money(d.gop)}</b></div><div>Số chân: <b>${d.soChan}</b> (sống ${song.length})</div><div>Hoa hồng: <b>${money(d.hoaHong)}/kỳ</b></div><div>Kỳ hốt: <b>${finished ? 'Đã hết kỳ' : k + ' / ' + d.soKy}</b></div><div>Ngày hốt: <b>${finished ? '—' : fdate(kyDate(d, k))}</b></div></div>
+      <div class="grid g2" style="gap:4px;font-weight:700"><div>Loại dây: <b>${loaiName(d)}</b></div><div>${gopLabel(d)}: <b>${money(d.gop)}</b></div><div>Số chân: <b>${d.soChan}</b> (sống ${song.length})</div><div>Thảo: <b>${thaoDVTxt(d)}</b></div><div>Kỳ hốt: <b>${finished ? 'Đã hết kỳ' : k + ' / ' + d.soKy}</b></div><div>Ngày hốt: <b>${finished ? '—' : fdate(kyDate(d, k))}</b></div></div>
     </div>
     <div class="card">${cardH('📊', 'Tình trạng kỳ hốt')}
-      <div class="grid g4" style="gap:8px">${mini('👥', 'bg-green', 'Chân sống', song.length, 'c-green')}${mini('✖', 'bg-red', 'Chân chết', chans.length - song.length, 'c-red')}${mini('🎁', 'bg-orange', 'Hoa hồng', money(d.hoaHong), 'c-red')}${mini('🏷️', 'bg-purple', 'Thăm hiện tại', money(tham), 'c-red')}</div>
+      <div class="grid g4" style="gap:8px">${mini('👥', 'bg-green', 'Chân sống', song.length, 'c-green')}${mini('✖', 'bg-red', 'Chân chết', chans.length - song.length, 'c-red')}${mini('🎁', 'bg-orange', 'Thảo', thaoDVTxt(d), 'c-red')}${mini('🏷️', 'bg-purple', 'Thăm hiện tại', money(tham), 'c-red')}</div>
     </div>
   </div>
   ${finished ? '<div class="card mt empty">🎉 Dây đã hốt đủ tất cả các kỳ.</div>' : `
@@ -973,7 +982,7 @@ function bothamCard(d, id, k, song) {
 const giamTxt = d => `người âm trên ${money(d.amNguong ?? d.gop)} còn ${d.mucAm ?? 30}% cơ hội trúng`;
 const gopDau = d => hotMode(d) === 'dau';
 // Hụi góp: khui chốt người hốt → hụi viên còn lại góp hết chu kỳ → giao tiền vào ngày cuối chu kỳ (= ngày khui kỳ sau)
-const ngayGiao = (d, k) => addDays(kyDate(d, k + 1), -1); // ngày góp cuối của chu kỳ: khui ngày 1, chu kỳ 5 ngày → giao ngày 5
+const ngayGiao = (d, k) => d.giaoSau > 0 ? addDays(kyDate(d, k), d.giaoSau) : addDays(kyDate(d, k + 1), -1); // ngày góp cuối của chu kỳ: khui ngày 1, chu kỳ 5 ngày → giao ngày 5
 const d0 = x => { const t = new Date(x); t.setHours(0, 0, 0, 0); return t; };
 const choGiao = (d, k) => d.loai === 'gop' && d0(new Date()) < d0(ngayGiao(d, k));
 const luatGop = d => d.loai === 'gop' ? 'Kỳ hốt: người hốt được trừ kỳ này – không phải đóng; hụi viên còn lại góp bình thường. Ngày giao tiền (cuối chu kỳ góp) mới hiện số tiền thực nhận. Từ kỳ sau người hốt góp lại bình thường.' : '';
@@ -985,7 +994,7 @@ window.chotDK = (id) => { const d = day(id); const k = doneKy(S, d) + 1; const d
     log('Chốt người hốt (1 người đăng ký)', `${d.ten} – kỳ ${k} – ${memberName(c)} – nhận ${money(receiveOf(S, d, k, c.id).net)}`); makeBill(d, kr); delete hotState[id]; save(); toast(`🎉 Kỳ ${k}: ${memberName(c)} hốt`); render(); }); };
 function hk1Screen(d, chans) {
   const id = d.id; const recv = d.nguoiNhan && S.chans.find(c => c.id === d.nguoiNhan);
-  const tn = d.thucNhan ?? ((d.soPhan || 1) * (d.gop * d.soKy - (d.thamCD || 0)) - d.hoaHong);
+  const tn = d.thucNhan ?? (hk1Tong(d) - hk1Thao(d) - (d.tienDan || 0));
   return `${header('App Chủ Hụi', '👑 Giao Hụi Kỳ 1', esc(d.ten))}
   <div class="wrap narrow">
     <div class="card">
@@ -993,7 +1002,7 @@ function hk1Screen(d, chans) {
       <div class="frow"><label>Số phần</label><div><b>${d.soPhan || 1}</b></div></div>
       <div class="frow"><label>Mức thăm</label><div><b>${money(d.thamCD || 0)}</b></div></div>
       <div class="frow"><label>Góp mỗi ngày</label><div><b>${money(d.gop)} × ${d.soKy} ngày</b></div></div>
-      <div class="frow"><label>Tiền thảo</label><div><b class="c-red">-${money(d.hoaHong)}</b></div></div>
+      <div class="frow"><label>Tổng tiền hụi</label><div><b>${money(hk1Tong(d))}</b></div></div><div class="frow"><label>Tiền thảo <small>(${thaoDVTxt(d)})</small></label><div><b class="c-red">-${money(hk1Thao(d))}</b></div></div>${d.tienDan ? `<div class="frow"><label>Khấu trừ khác</label><div><b class="c-red">-${money(d.tienDan)}</b></div></div>` : ''}
       <div class="pay-total"><span>Tiền thực nhận:</span><span>${money(tn)}</span></div>
     </div>
     <div class="card mt">
