@@ -894,16 +894,22 @@ R.phieu = (bid) => {
       <div><b>Người nhận tiền</b><small>(ký, họ tên)</small>${b.xnNhan ? `<span class="pg-ok">✅ Đã nhận<br><small>${fdate(b.xnNhan)} ${ftime(b.xnNhan).slice(0, 5)}</small></span>` : b.huy || cho ? '<span class="pg-sp"></span>' : `<button class="btn btn-green btn-sm" onclick="xnBill('${b.id}','xnNhan')">✍️ Xác nhận nhận</button>`}<div class="pg-name">${esc(b.hv).toUpperCase()}</div></div>
       <div><b>Người giao tiền</b><small>(ký, họ tên)</small>${b.xnGiao ? `<span class="pg-ok">✅ Đã giao<br><small>${fdate(b.xnGiao)} ${ftime(b.xnGiao).slice(0, 5)}</small></span>` : b.huy || cho ? '<span class="pg-sp"></span>' : `<button class="btn btn-pink btn-sm" onclick="xnBill('${b.id}','xnGiao')">✍️ Xác nhận giao</button>`}<div class="pg-name">${esc(b.shop).toUpperCase()}</div></div>
     </div>
-    <div id="pgMore" style="display:${pgMore ? 'block' : 'none'}">
+    <div id="pgMore">
       ${b.quyDinh ? `<div class="pg-box"><b>📜 Nội quy dây hụi</b>${esc(b.quyDinh).split('\n').map(l => `<div style="font-size:13px;font-weight:600">• ${l}</div>`).join('')}</div>` : ''}
       <div class="pg-note">📲 Đã gửi đến App Hụi Viên của ${esc(b.hv)} · 🔒 Phiếu lưu cố định, sửa dây không làm thay đổi phiếu này</div>
     </div>
   </div>
   ${coTheNhuong(b) ? `<button class="btn btn-white mt" style="width:100%" onclick="nhuongHot('${b.id}')">🔁 Sửa người hốt (người trúng nhường)</button>` : ''}
-  <div class="row mt" style="gap:8px;justify-content:space-between"><span class="row" style="gap:8px"><button class="btn btn-white btn-sm" onclick="soon('Chia sẻ')">🔗 Chia sẻ</button><button class="btn btn-white btn-sm" onclick="soon('Gửi tin nhắn')">💬 Tin nhắn</button></span><button class="btn btn-white btn-sm" onclick="pgMore=!pgMore;render(true)">Ẩn/Hiện nội dung</button></div>
+  <div class="row mt" style="gap:8px;justify-content:center"><button class="btn btn-white btn-sm" onclick="soon('Gửi tin nhắn')">✉️ Tin nhắn</button><button class="btn btn-blue btn-sm" style="background:#0068ff;color:#fff" onclick="guiZalo('${b.id}')">💬 Gửi Zalo</button></div>
   <div class="bottom-bar footer-actions"><button class="btn btn-white" onclick="go('#/day/${b.dayId}')">↩ Về dây</button><button class="btn btn-white" onclick="soon('Lưu hình')">🖼️ Lưu hình</button></div></div>`;
 };
-let pgMore = false;
+// Gửi phiếu qua Zalo: mở bảng chia sẻ của điện thoại (chọn Zalo); máy không hỗ trợ thì chép nội dung để dán vào Zalo
+window.guiZalo = async (bid) => {
+  const b = S.bills.find(x => x.id === bid); const cho = b.ngayGiao && d0(new Date()) < d0(b.ngayGiao);
+  const t = `PHIẾU GIAO HỤI ${b.so}\n${b.ten}\nHụi viên: ${b.hv} (chân ${b.chan})\nKỳ hốt: ${b.k}` + (b.ngayGiao ? `\nNgày giao tiền: ${fdate(b.ngayGiao)}` : '') + `\nThăm: ${money(b.tham || 0)}\nTrừ thảo: ${money(b.thao || 0)}\nSố tiền cần giao: ${cho ? 'hiện vào ngày giao' : money(b.giao)}\n${b.shop}`;
+  try { if (navigator.share) { await navigator.share({ title: 'Phiếu giao hụi ' + b.so, text: t }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(t); toast('📋 Đã chép phiếu – mở Zalo và dán để gửi'); } catch (e) { toast('Không chép được – hãy chụp màn hình phiếu để gửi Zalo'); }
+};
 // Sửa người hốt / nhường hốt: áp dụng mọi loại dây, chỉ kỳ hốt gần nhất và khi phiếu chưa xác nhận giao/nhận
 const billOfKy = (dayId, k) => (S.bills || []).find(x => x.dayId === dayId && x.k === k);
 function coTheSua(dayId, k) { const d = day(dayId); if (!d || !k || k !== doneKy(S, d)) return false; const b = billOfKy(dayId, k); return !b || (!b.xnGiao && !b.xnNhan); }
