@@ -309,3 +309,25 @@ table.t.compact td,table.t.compact th{padding:6px 5px}
 .kyc-bar span{display:block;height:100%;background:linear-gradient(90deg,#4cc46b,#22a24a)}
 .chips button{background:#f4eaff;border:1.5px solid #e1ccf8;border-radius:20px;padding:4px 12px;font-size:14px;font-weight:800;color:var(--text)}
 .chips button.on{background:#a65cf0;color:#fff;border-color:#a65cf0}
+/* Phiếu giao hụi theo mẫu */
+.pg{background:linear-gradient(160deg,#f3e6ff 0%,#ffe3f1 45%,#e6f0ff 100%);border-radius:22px;padding:18px 14px 16px;box-shadow:0 6px 20px #7b3fb326;position:relative;overflow:hidden}
+.pg:before{content:"👑";position:absolute;right:-6px;top:-10px;font-size:84px;opacity:.12;transform:rotate(18deg)}
+.pg-title{text-align:center;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:34px;line-height:1.1;background:linear-gradient(90deg,#8e2de2,#e94fa1);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:1px}
+.pg-day{text-align:center;font-family:Georgia,'Times New Roman',serif;font-weight:800;font-size:20px;color:#2b1546;margin-top:4px}
+.pg-so{text-align:center;font-size:12.5px;font-weight:700;color:#8a6aaa;margin-bottom:10px}
+.pg-box{background:#ffffffd9;border-radius:14px;padding:10px 12px;margin-top:10px;font-family:Georgia,'Times New Roman',serif}
+.pg-info{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
+.pg-i{display:flex;gap:6px;align-items:baseline;padding:7px 0;border-bottom:1px solid #eee3f5;font-size:13.5px}
+.pg-i span{color:#3d2b55;white-space:nowrap}.pg-i b{color:#1d1030}.pg-i b.c-blue{color:#2a3cc7}.pg-i b.c-red{color:#d81b60}
+.pg-full{grid-column:1/-1}
+.pg-r{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #eee3f5;font-size:14px;color:#1d1030}
+.pg-r span{font-weight:700}.pg-r b{text-align:right}
+.pg-blue span,.pg-blue b{color:#2a3cc7}.pg-red span,.pg-red b{color:#d81b60}.pg-big b{font-size:19px}
+.pg-ll span{font-size:11px;font-weight:600;line-height:1.35}.pg-lo{color:#e0a020;font-size:16px}.pg-loi{color:#2e9e4f;font-size:16px}
+.pg-note{text-align:center;font-size:12px;font-weight:700;padding-top:7px;color:#3d2b55}
+.pg-txt{font-size:14.5px;line-height:1.5;color:#1d1030}.pg-wait{background:#fff8e6d9}
+.pg-date{text-align:right;font-family:Georgia,serif;font-size:13px;margin:14px 6px 4px;color:#3d2b55}
+.pg-sign{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;font-family:Georgia,serif}
+.pg-sign>div{display:flex;flex-direction:column;align-items:center;gap:4px}.pg-sign small{color:#6b5a80}
+.pg-ok{color:#2e9e4f;font-weight:800;font-size:13px}.pg-sp{height:30px}
+.pg-name{margin-top:6px;font-size:13px;color:#1d1030}
