@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demo App Chủ Hụi</title>
+<meta name="claude:search" content="Trang xem video demo App Chủ Hụi, ứng dụng quản lý dây hụi. Có video quay lại các thao tác tạo dây, đấu hụi, thu tiền, công nợ âm dương, vòng quay và phiếu đóng hụi, kèm nút mở bản demo để bấm thử. Giao diện tím hồng dễ thương.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;800&display=swap">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:17px/1.5 Nunito,sans-serif;color:#3b1260;background:linear-gradient(180deg,#f3e6ff,#ead6ff);overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:16px 14px 40px}
+.top{display:flex;align-items:center;gap:12px}
+.top img{width:88px;height:88px;border-radius:22px;object-fit:cover;border:3px solid #fff;flex:none}
+h1{font-family:'Baloo 2',sans-serif;font-weight:800;font-size:clamp(28px,7vw,42px);line-height:1.05;margin:0;color:#6c1fb5}
+.sub{margin:2px 0 0;font-weight:700}
+.card{background:#fff;border:2px solid #d9c2f5;border-radius:22px;padding:12px;margin-top:16px;box-shadow:0 6px 18px #9b4fe022}
+video{width:100%;border-radius:14px;background:#000;display:block}
+video.tall{max-width:420px;margin:0 auto;max-height:80vh}
+details{margin-top:16px}summary{font-weight:800;cursor:pointer;min-height:44px;display:flex;align-items:center;color:#6c1fb5}
+.tip{font-size:14px;color:#6e4f8e;margin:8px 4px 0}
+.btn{display:flex;align-items:center;justify-content:center;min-height:56px;margin-top:14px;border-radius:40px;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:22px;text-decoration:none;color:#fff;background:linear-gradient(180deg,#ff8ac6,#e8288a);border:3px solid #fff;box-shadow:0 4px 0 #b0156a}
+.btn:focus-visible{outline:3px solid #6c1fb5;outline-offset:3px}
+h2{font-family:'Baloo 2',sans-serif;font-size:24px;margin:0 0 6px;color:#6c1fb5}
+ol{margin:0;padding-left:0;list-style:none;counter-reset:s}
+li{counter-increment:s;display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px dashed #e3d0f7}
+li:first-child{border-top:0}
+li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:#7426c0;color:#fff;font-weight:800;font-size:14px;display:grid;place-items:center}
+.t{margin-left:auto;font-size:14px;color:#8a6aaa;flex:none}
+.note{font-size:14px;color:#6e4f8e}
+</style></head><body><main>
+<div class="top"><img src="assets/icon_chu.jpg" alt="Biểu tượng App Chủ Hụi"><div><h1>Demo App Chủ Hụi</h1><p class="sub">Phần 1 · video khoảng 2 phút</p></div></div>
+<div class="card">
+<h2>Video trên điện thoại</h2>
+<video class="tall" controls playsinline preload="metadata" poster="poster-dt.jpg"><source src="demo1-dt.mp4" type="video/mp4"></video>
+<p class="tip">Bấm ▶ để xem. Bấm nút phóng to ở góc video để xem toàn màn hình.</p>
+</div>
+<a class="btn" href="app.html">👆 Bấm thử bản demo</a>
+<div class="card">
+<h2>Trong video có gì</h2>
+<ol>
+<li>Đăng nhập và trang chủ</li>
+<li>Danh sách dây, lọc theo buổi, vuốt ngang bảng</li>
+<li>Tạo dây N300 và thêm hụi viên</li>
+<li>Hốt hụi kiểu đấu hụi, đồng hồ 60 giây</li>
+<li>Thu tiền kỳ 3</li>
+<li>Công nợ và cân bằng âm dương</li>
+<li>Vòng quay hốt hụi</li>
+<li>Phiếu đóng hụi của hụi viên</li>
+</ol>
+</div>
+<details class="card"><summary>Xem video bản máy tính</summary>
+<video controls playsinline preload="none" poster="poster.jpg"><source src="demo1.mp4" type="video/mp4"></video></details>
+<p class="note">Số liệu trong demo là dữ liệu mẫu. Bảng nào rộng thì vuốt ngang trong bảng để xem thêm cột. Dữ liệu bạn nhập chỉ lưu trên máy bạn; muốn làm lại từ đầu, vào Cài đặt ứng dụng → Nạp lại dữ liệu mẫu.</p>
+</main></body></html>
