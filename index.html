@@ -27,15 +27,23 @@ li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%
 .t{margin-left:auto;font-size:14px;color:#8a6aaa;flex:none}
 .note{font-size:14px;color:#6e4f8e}
 </style></head><body><main>
-<div class="top"><img src="assets/icon_chu.jpg" alt="Biểu tượng App Chủ Hụi"><div><h1>Demo App Chủ Hụi</h1><p class="sub">Phần 1 · video khoảng 2 phút</p></div></div>
+<div class="top"><img src="assets/icon_chu.jpg" alt="Biểu tượng App Chủ Hụi"><div><h1>Demo App Chủ Hụi</h1><p class="sub">Cập nhật: chọn loại hụi & hụi đấu</p></div></div>
 <div class="card">
-<h2>Video trên điện thoại</h2>
-<video class="tall" controls playsinline preload="metadata" poster="poster-dt.jpg"><source src="demo1-dt.mp4" type="video/mp4"></video>
-<p class="tip">Bấm ▶ để xem. Bấm nút phóng to ở góc video để xem toàn màn hình.</p>
+<h2>Mới: chọn loại hụi & hụi đấu</h2>
+<video class="tall" controls playsinline preload="metadata" poster="poster2-dt.jpg"><source src="demo2-dt.mp4" type="video/mp4"></video>
+<ol>
+<li>Bấm Tạo dây hụi, chọn loại hụi muốn tạo</li>
+<li>Bấm loại nào chỉ hiện cấu hình loại đó, có nút Đổi loại</li>
+<li>Cấu hình hụi đấu: kỳ hạn khui, tiền hụi, mức đấu ban đầu, hoa hồng, kiểu thu thảo, quy định người thắng</li>
+<li>Thêm hụi viên ngay khi tạo dây</li>
+<li>Khui kỳ bằng bỏ thăm kín: thăm cao nhất thắng</li>
+<li>Kỳ 2 đấu trực tiếp, lưu kết quả hốt hụi</li>
+</ol>
 </div>
 <a class="btn" href="app.html">👆 Bấm thử bản demo</a>
-<div class="card">
-<h2>Trong video có gì</h2>
+<details class="card"><summary>Xem lại video phần 1 (điện thoại)</summary>
+<video class="tall" controls playsinline preload="none" poster="poster-dt.jpg"><source src="demo1-dt.mp4" type="video/mp4"></video>
+<h2>Trong video phần 1 có gì</h2>
 <ol>
 <li>Đăng nhập và trang chủ</li>
 <li>Danh sách dây, lọc theo buổi, vuốt ngang bảng</li>
@@ -46,8 +54,8 @@ li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%
 <li>Vòng quay hốt hụi</li>
 <li>Phiếu đóng hụi của hụi viên</li>
 </ol>
-</div>
-<details class="card"><summary>Xem video bản máy tính</summary>
+</details>
+<details class="card"><summary>Xem video phần 1 bản máy tính</summary>
 <video controls playsinline preload="none" poster="poster.jpg"><source src="demo1.mp4" type="video/mp4"></video></details>
 <p class="note">Số liệu trong demo là dữ liệu mẫu. Bảng nào rộng thì vuốt ngang trong bảng để xem thêm cột. Dữ liệu bạn nhập chỉ lưu trên máy bạn; muốn làm lại từ đầu, vào Cài đặt ứng dụng → Nạp lại dữ liệu mẫu.</p>
 </main></body></html>

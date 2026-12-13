@@ -231,3 +231,6 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:15px;bord
   .modal-bg{align-items:flex-end;padding:0}.modal{max-height:85vh;border-radius:22px 22px 0 0}
   #toast{font-size:15px;max-width:92vw;text-align:center}
 }
+@media (max-width:700px){
+  .nm-row > select, .nm-row > input{max-width:none !important;width:100%;flex:1 1 100%}
+}
