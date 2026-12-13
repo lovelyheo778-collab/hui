@@ -848,7 +848,6 @@ R.wheel = (id) => {
     <div class="card" style="text-align:center">
       <div class="pill-sub" style="display:inline-flex;margin-bottom:30px">Vòng Quay Hốt Hụi</div>
       <div class="wheel-box"><div class="wheel-pin">📍</div><canvas id="wheelCv" width="840" height="840" style="transform:rotate(${ws.rot}deg)"></canvas><button class="wheel-center" onclick="spin('${id}')">Quay</button></div>
-      ${ws.mode === 2 && wp.some(x => x.w < 1) ? `<div class="wheel-legend"><span class="sw" style="background:${d.mauAm || MAU_AM[0]}"></span> Ô màu này: người Âm nhiều – còn ${d.mucAm ?? 30}% cơ hội trúng (theo nội quy dây)</div>` : ''}
       <div class="result-banner"><div class="pill-sub" style="display:inline-flex;font-size:22px">🎉 Kết quả hốt Kỳ ${k} 🎉</div><br><div class="name mt" id="wheelResult">${ws.result ? esc(memberName(S.chans.find(c => c.id === ws.result))) : '???'}</div></div>
     </div>
     <div>
