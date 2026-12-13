@@ -234,3 +234,39 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:15px;bord
 @media (max-width:700px){
   .nm-row > select, .nm-row > input{max-width:none !important;width:100%;flex:1 1 100%}
 }
+/* ---- Gọn ---- */
+.wrap.narrow{max-width:720px;margin-left:auto;margin-right:auto}
+.lrow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 6px;background:none;border:0;border-bottom:1px dashed #e3d0f7;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.lrow:last-child{border-bottom:0}
+.lrow:active{background:#f6ecff}
+.lr-em{font-size:30px;width:40px;text-align:center;flex:none}
+.lr-tx{flex:1;display:flex;flex-direction:column;line-height:1.25}
+.lr-tx b{font-family:'Baloo 2',sans-serif;font-size:20px;color:var(--p2)}
+.lr-tx small{font-size:13.5px;color:#7a5a9a;font-weight:700}
+.lr-go{font-size:28px;color:#c9a6ee;font-weight:800}
+.frow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed #eadcf7}
+.frow > label{font-weight:800;font-size:15px;flex:0 0 38%}
+.frow > div{flex:1;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:4px}
+.frow .inp{max-width:none !important;width:100%;padding:8px 10px}
+.frow .stepper .inp{width:60px}
+.frow .chk{margin:0 6px 0 0}
+.f-note{font-size:13.5px;font-weight:700;color:#7a5a9a;margin-top:8px;line-height:1.45}
+details.more summary{font-weight:800;cursor:pointer;min-height:36px;display:flex;align-items:center;color:var(--p2)}
+.nm-row{display:flex;flex-direction:column;gap:8px}
+.nm-row .inp{width:100%;max-width:none !important}
+.nm-row .stepper .inp{width:56px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips span{background:#f4eaff;border:1px solid #e1ccf8;border-radius:20px;padding:3px 10px;font-size:13.5px;font-weight:800}
+.kv2{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px}
+.kv2 > div{background:#fbf6ff;border:1px solid #eadcf7;border-radius:12px;padding:6px 8px;display:flex;flex-direction:column}
+.kv2 small{font-size:12px;font-weight:700;color:#8a6aaa}
+.kv2 b{font-size:14.5px}
+.acts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.acts .tile{font-size:14.5px;padding:8px 2px}
+.acts .tile .em{font-size:26px}
+table.t.compact{min-width:0 !important;font-size:14px}
+table.t.compact td,table.t.compact th{padding:6px 5px}
+@media (max-width:700px){
+  .acts{grid-template-columns:repeat(4,1fr) !important}
+  .frow > label{font-size:14px}
+}
