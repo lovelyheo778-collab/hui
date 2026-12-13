@@ -662,7 +662,7 @@ R.collect = (id) => {
     <div class="card tbl-wrap">${cardH('👥', 'Danh sách hụi viên - Kỳ ' + k)}
       <table class="t"><tr><th><input type="checkbox" onchange="collectAll(this.checked)"></th><th>Chân</th><th>Tên hụi viên</th><th>SĐT</th><th>Phải đóng</th><th>Đã đóng</th><th>Trạng thái</th></tr>
       ${rows.map(r => { const m = member(r.c.memberId); const ok = !r.due || r.paid >= r.due; const lt = lateOf(S, d, r.c, k); const st = (!r.due ? '<span class="tag p">👑 Người hốt · Được trừ kỳ này – không phải đóng</span>' : ok ? '<span class="tag g">✔ Đã đóng</span>' : r.paid ? '<span class="tag o">Đóng thiếu</span>' : '<span class="tag r">✖ Chưa đóng</span>') + (lt && lt.tre ? ` <span class="tag r">⏰ Trễ · phạt ${money(lt.phat)}</span>` : '');
-        return `<tr class="${ok ? '' : 'hl'}"><td><input type="checkbox" ${collectSel.set.has(r.c.id) ? 'checked' : ''} ${ok ? 'disabled' : ''} onchange="collectToggle('${r.c.id}',this.checked)"></td><td>${r.c.stt}</td><td class="l">${esc(m.name)}</td><td>${esc(m.phone)}</td><td>${money(r.due)}</td><td>${money(r.paid)}${lanOf(d, k) > 1 && r.due ? `<br><small>${lanDone(d, r.due, r.paid, k)}/${lanOf(d, k)} lần</small>` : ''}</td><td>${st}</td></tr>`; }).join('')}
+        return `<tr class="${ok ? '' : 'hl'}"><td><input type="checkbox" ${collectSel.set.has(r.c.id) ? 'checked' : ''} ${ok ? 'disabled' : ''} onchange="collectToggle('${r.c.id}',this.checked)"></td><td>${r.c.stt}</td><td class="l">${esc(m.name)}</td><td>${esc(m.phone)}</td><td>${money(r.due)}${lanOf(d, k) > 1 && r.due ? `<br><small style="color:#8a6aaa">${money(Math.floor(r.due / lanOf(d, k)))}/lần × ${lanOf(d, k)}</small>` : ''}</td><td>${money(r.paid)}${lanOf(d, k) > 1 && r.due ? `<br><small>${lanDone(d, r.due, r.paid, k)}/${lanOf(d, k)} lần</small>` : ''}</td><td>${st}</td></tr>`; }).join('')}
       </table>
       <div style="padding:8px;font-weight:800">☑ Đã chọn: ${collectSel.set.size} / ${chans.length} – Số tiền: <span class="c-red">${money(selAmt)}</span></div>
     </div>
@@ -783,7 +783,7 @@ function bothamCard(d, id, k, song) {
 const giamTxt = d => `người âm trên ${money(d.amNguong ?? d.gop)} còn ${d.mucAm ?? 30}% cơ hội trúng`;
 const gopDau = d => hotMode(d) === 'dau';
 // Hụi góp: khui chốt người hốt → hụi viên còn lại góp hết chu kỳ → giao tiền vào ngày cuối chu kỳ (= ngày khui kỳ sau)
-const ngayGiao = (d, k) => kyDate(d, k + 1);
+const ngayGiao = (d, k) => addDays(kyDate(d, k + 1), -1); // ngày góp cuối của chu kỳ: khui ngày 1, chu kỳ 5 ngày → giao ngày 5
 const d0 = x => { const t = new Date(x); t.setHours(0, 0, 0, 0); return t; };
 const choGiao = (d, k) => d.loai === 'gop' && d0(new Date()) < d0(ngayGiao(d, k));
 const luatGop = d => d.loai === 'gop' ? 'Kỳ hốt: người hốt được trừ kỳ này – không phải đóng; hụi viên còn lại góp bình thường. Ngày giao tiền (cuối chu kỳ góp) mới hiện số tiền thực nhận. Từ kỳ sau người hốt góp lại bình thường.' : '';
@@ -849,8 +849,8 @@ function makeBill(d, kr, extra) {
 }
 R.phieu = (bid) => {
   const b = (S.bills || []).find(x => x.id === bid); if (!b) return R.home();
-  const d = day(b.dayId);
-  const cho = b.ngayGiao && d0(new Date()) < d0(b.ngayGiao);
+  const d = day(b.dayId); const ngG = d && d.loai === 'gop' ? ngayGiao(d, b.k).toISOString() : b.ngayGiao;
+  const cho = ngG && d0(new Date()) < d0(ngG);
   // số liệu theo mẫu phiếu: chân chết đóng đủ, chân sống (trừ người hốt) đóng tiền hụi − thăm
   const songKhac = Math.max(0, (b.song || 0) - 1), chet = b.chet || 0, gop = b.gop || (d && d.gop) || 0, tham = b.tham || 0;
   const tienChet = chet * gop, tienSong = songKhac * (gop - tham), tong = tienChet + tienSong;
@@ -859,7 +859,7 @@ R.phieu = (bid) => {
   const ngayKhui = b.ngayKhui || (d ? kyDate(d, b.k) : b.ngayHot);
   const moHui = b.moHui || (d && d.batDau), gioMo = b.gioMo || (d && (d.gioKhui || ['08:00'])[0]) || '08:00';
   const soKy = b.soKy || (d && d.soKy) || 0, khui = b.khui || (d ? chuKyName(d) : '');
-  const ngayKy = b.xnGiao || b.ngayGiao || ngayKhui; const nk = new Date(ngayKy);
+  const ngayKy = b.xnGiao || ngG || ngayKhui; const nk = new Date(ngayKy);
   const I = (a, v, c = '') => `<div class="pg-i"><span>${a}</span><b class="${c}">${v}</b></div>`;
   const R2 = (a, v, c = '') => `<div class="pg-r ${c}"><span>${a}</span><b>${v}</b></div>`;
   const xong = b.xnGiao && b.xnNhan;
@@ -874,19 +874,19 @@ R.phieu = (bid) => {
       ${I('Ngày mở hụi:', `${moHui ? fdate(moHui) : '—'} - ${gioMo}`)}${I('Số tiền:', money(gop))}
       ${I('Số kỳ hụi:', soKy)}${I('Khui:', esc(khui))}
       ${I('Ngày hốt:', `${fdate(ngayKhui)} - ${ftime(b.t).slice(0, 5)}`, 'c-blue')}${I('Kỳ hốt số:', b.k, 'c-blue')}
-      ${I(/Đấu/.test(b.cach || '') ? 'Thăm đấu:' : 'Thăm kêu:', money(tham))}${b.ngayGiao ? I('Ngày giao tiền:', fdate(b.ngayGiao), 'c-red') : '<div></div>'}
-      <div class="pg-i pg-full"><span>Ghi chú:</span><b>${esc(b.ghiChu || '')}${b.nhuongTu ? ` 🔁 Nhận nhường từ ${esc(b.nhuongTu)}${b.nhuongLy ? ' – ' + esc(b.nhuongLy) : ''}` : ''}${b.ngayGiao ? `${b.ghiChu || b.nhuongTu ? '<br>' : ''}👑 Kỳ ${b.k}: người hốt được trừ kỳ này – không phải đóng` : ''}</b></div>
+      ${I(/Đấu/.test(b.cach || '') ? 'Thăm đấu:' : 'Thăm kêu:', money(tham))}${ngG ? I('Ngày giao tiền:', fdate(ngG), 'c-red') : '<div></div>'}
+      <div class="pg-i pg-full"><span>Ghi chú:</span><b>${esc(b.ghiChu || '')}${b.nhuongTu ? ` 🔁 Nhận nhường từ ${esc(b.nhuongTu)}${b.nhuongLy ? ' – ' + esc(b.nhuongLy) : ''}` : ''}${ngG ? `${b.ghiChu || b.nhuongTu ? '<br>' : ''}👑 Kỳ ${b.k}: người hốt được trừ kỳ này – không phải đóng` : ''}</b></div>
     </div>
     <div class="pg-box pg-calc">
       ${R2('SỐ CHÂN CHẾT', `${chet} x ${money(gop)} = ${money(tienChet)}`)}
       ${R2('SỐ CHÂN SỐNG', `${songKhac} x ${money(gop - tham)} = ${money(tienSong)}`)}
       ${cho ? '' : R2('TỔNG SỐ TIỀN HỤI', money(tong), 'pg-blue')}
       ${R2('TRỪ TIỀN ĐẦU THẢO', '- ' + money(thao))}${dan ? R2('TRỪ TIỀN DẰN', '- ' + money(dan)) : ''}
-      ${cho ? R2('SỐ TIỀN CẦN GIAO', `⏳ Hiện vào ngày giao ${fdate(b.ngayGiao)}`, 'pg-red') : R2('SỐ TIỀN CẦN GIAO', money(b.giao), 'pg-red pg-big')}
+      ${cho ? R2('SỐ TIỀN CẦN GIAO', `⏳ Hiện vào ngày giao ${fdate(ngG)}`, 'pg-red') : R2('SỐ TIỀN CẦN GIAO', money(b.giao), 'pg-red pg-big')}
       <div class="pg-note">(${soKy - b.k > 0 ? `Cần đóng thêm ${soKy - b.k} kỳ là Mãn hụi.` : 'Kỳ cuối – Mãn hụi.'})</div>
     </div>
     <div class="pg-box pg-txt${xong ? '' : ' pg-wait'}">
-      ${b.huy ? '<b>Phiếu đã hủy.</b>' : xong ? '<b>Đã giao đủ hụi.</b><br>Người nhận hụi đã nhận đủ tiền và có trách nhiệm đóng hụi đến mãn.' : cho ? `<b>⏳ Chờ giao tiền – ngày ${fdate(b.ngayGiao)}.</b><br>Hụi viên còn lại đang góp kỳ ${b.k}. Tới ngày giao mới hiện số tiền và xác nhận giao / nhận.` : '<b>Chưa giao hụi.</b><br>Chủ hụi bấm "Xác nhận giao", hụi viên bấm "Xác nhận nhận" khi đã nhận đủ tiền.'}
+      ${b.huy ? '<b>Phiếu đã hủy.</b>' : xong ? '<b>Đã giao đủ hụi.</b><br>Người nhận hụi đã nhận đủ tiền và có trách nhiệm đóng hụi đến mãn.' : cho ? `<b>⏳ Chờ giao tiền – ngày ${fdate(ngG)}.</b><br>Hụi viên còn lại đang góp kỳ ${b.k}. Tới ngày giao mới hiện số tiền và xác nhận giao / nhận.` : '<b>Chưa giao hụi.</b><br>Chủ hụi bấm "Xác nhận giao", hụi viên bấm "Xác nhận nhận" khi đã nhận đủ tiền.'}
       <br>Xác nhận đã nhận tiền trên nhóm hụi và zalo xem như thay chữ ký.
     </div>
     <div class="pg-date">Ngày ${nk.getDate()} tháng ${nk.getMonth() + 1} năm ${nk.getFullYear()}</div>
@@ -905,8 +905,8 @@ R.phieu = (bid) => {
 };
 // Gửi phiếu qua Zalo: mở bảng chia sẻ của điện thoại (chọn Zalo); máy không hỗ trợ thì chép nội dung để dán vào Zalo
 window.guiZalo = async (bid) => {
-  const b = S.bills.find(x => x.id === bid); const cho = b.ngayGiao && d0(new Date()) < d0(b.ngayGiao);
-  const t = `PHIẾU GIAO HỤI ${b.so}\n${b.ten}\nHụi viên: ${b.hv} (chân ${b.chan})\nKỳ hốt: ${b.k}` + (b.ngayGiao ? `\nNgày giao tiền: ${fdate(b.ngayGiao)}` : '') + `\nThăm: ${money(b.tham || 0)}\nTrừ thảo: ${money(b.thao || 0)}\nSố tiền cần giao: ${cho ? 'hiện vào ngày giao' : money(b.giao)}\n${b.shop}`;
+  const b = S.bills.find(x => x.id === bid); const dd = day(b.dayId); const ngG = dd && dd.loai === 'gop' ? ngayGiao(dd, b.k).toISOString() : b.ngayGiao; const cho = ngG && d0(new Date()) < d0(ngG);
+  const t = `PHIẾU GIAO HỤI ${b.so}\n${b.ten}\nHụi viên: ${b.hv} (chân ${b.chan})\nKỳ hốt: ${b.k}` + (ngG ? `\nNgày giao tiền: ${fdate(ngG)}` : '') + `\nThăm: ${money(b.tham || 0)}\nTrừ thảo: ${money(b.thao || 0)}\nSố tiền cần giao: ${cho ? 'hiện vào ngày giao' : money(b.giao)}\n${b.shop}`;
   try { if (navigator.share) { await navigator.share({ title: 'Phiếu giao hụi ' + b.so, text: t }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(t); toast('📋 Đã chép phiếu – mở Zalo và dán để gửi'); } catch (e) { toast('Không chép được – hãy chụp màn hình phiếu để gửi Zalo'); }
 };
