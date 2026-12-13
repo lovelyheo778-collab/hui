@@ -732,7 +732,7 @@ R.hot = (id) => {
       <div class="pill-note" style="text-align:left;font-size:14.5px">🎯 Hình thức hốt: <b>${{ dau: 'Chủ hụi chốt thăm', botham: 'Đăng ký & quay thăm', xepky: 'Theo lịch xếp kỳ', chidinh: 'Chủ hụi chỉ định' }[hs.mode]}</b> (theo cấu hình dây)</div>
       ${hs.mode === 'dau' ? `<div class="card mt">${cardH('⚖️', `Chốt thăm kỳ ${k}`)}
         <div class="field"><label>Người hốt <span class="req">*</span></label><select class="inp" id="chot_c" onchange="hotState['${id}'].chanId=this.value;render()"><option value="">— Chọn người trong dây —</option>${song.map(c => `<option value="${c.id}" ${hs.chanId === c.id ? 'selected' : ''}>Chân ${c.stt} – ${esc(memberName(c))}</option>`).join('')}</select></div>
-        <div class="field"><label>Thăm chốt <span class="req">*</span></label><input class="inp" id="chot_a" inputmode="numeric" data-money style="max-width:200px;text-align:right" value="${hs.tham ? money(hs.tham) : ''}" placeholder="VD: ${money(d.giaSan || 10000)}" onfocus="this.select()" onchange="chotTham('${id}',this.value)"></div>
+        <div class="field"><label>Thăm chốt <span class="req">*</span></label><input class="inp" id="chot_a" inputmode="numeric" data-money style="max-width:200px;text-align:right" value="${hs.tham ? money(hs.tham) : ''}" placeholder="VD: ${money(d.giaSan || 10000)}" onfocus="this.select()" oninput="hotState['${id}'].tham=parseMoney(this.value)" onchange="chotTham('${id}',this.value)"></div>
         <div class="chips" style="margin:-4px 0 8px">${[50000, 100000, 200000, 500000].filter(v => v < d.gop).map(v => `<button type="button" class="${hs.tham === v ? 'on' : ''}" onclick="chotTham('${id}','${v}')">${v / 1000}k</button>`).join('')}</div>
         <div style="font-size:13px;font-weight:700;color:#8a6aaa">Chủ hụi nhập số thăm đã chốt và chọn người hốt. Mức đấu ban đầu: ${money(d.giaSan)} • thăm phải nhỏ hơn ${money(d.gop)}.</div>
         ${gopDau(d) ? `<div class="kyc-wait mt" style="text-align:left;padding:10px 12px"><b>Không ai đấu?</b> Quay chọn người hốt trong tất cả chân sống, thăm = giá sàn <b>${money(d.giaSan || 0)}</b>. Theo nội quy: ${giamTxt(d)}.</div><button class="btn btn-pink mt" style="width:100%" onclick="go('#/wheel/${id}')">🎡 Không ai đấu – Quay chọn người hốt</button>` : ''}
@@ -820,7 +820,7 @@ window.chotTham = (id, val) => { const d = day(id), a = parseMoney(val); if (a &
 window.finishHot = (id) => {
   const d = day(id), hs = hotState[id]; const k = doneKy(S, d) + 1;
   let chanId, tham = 0;
-  if (hs.mode === 'dau') { chanId = hs.chanId; tham = hs.tham || 0; if (!chanId) return toast('⚠️ Chưa chọn người hốt'); if (!tham) return toast('⚠️ Chưa nhập thăm chốt'); if (tham < (d.giaSan || 0)) return toast(`⚠️ Thăm phải từ ${money(d.giaSan)} trở lên`); if (tham >= d.gop) return toast('⚠️ Thăm phải nhỏ hơn tiền hụi'); }
+  if (hs.mode === 'dau') { if ($('#chot_a') && $('#chot_a').value) hs.tham = parseMoney($('#chot_a').value); chanId = hs.chanId; tham = hs.tham || 0; if (!chanId) return toast('⚠️ Chưa chọn người hốt'); if (!tham) return toast('⚠️ Chưa nhập thăm chốt'); if (tham < (d.giaSan || 0)) return toast(`⚠️ Thăm phải từ ${money(d.giaSan)} trở lên`); if (tham >= d.gop) return toast('⚠️ Thăm phải nhỏ hơn tiền hụi'); }
   else { chanId = hs.chanId; if (!chanId) return toast('⚠️ Chưa chọn người hốt'); tham = thamMD(d); }
   if (d.loai === 'gop' && k <= (d.kyCho || 0)) return toast(`⚠️ Hụi góp: phải góp đủ ${d.kyCho} kỳ mới được hốt`);
   const rc = receiveOf(S, d, k, chanId, tham);
