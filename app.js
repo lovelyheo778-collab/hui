@@ -142,14 +142,15 @@ function paidOf(s, chanId, k) { return s.pays.filter(p => p.chanId === chanId &&
 function receiveOf(s, day, k, chanId, thamOverride) {
   // tiền người hốt nhận ở kỳ k
   const chans = daysChans(s, day.id);
-  let total = 0;
+  let total = 0, nThao = 0;
   chans.forEach(c => {
     if (c.id === chanId) return;
     const w = wonKy(s, c);
     if (w && w < k) total += day.gop;
-    else total += day.gop - (thamOverride ?? (kyOf(s, day.id, k)?.tham ?? thamMD(day)));
+    else { total += day.gop - (thamOverride ?? (kyOf(s, day.id, k)?.tham ?? thamMD(day))) + thaoK1(day, k); nThao++; }
   });
-  const hh = day.kieuThao === 'ky1' ? (k === 1 && day.loai !== 'gop' ? day.hoaHong : 0) : day.hoaHong; // hụi góp: thảo kỳ 1 do chân sống đóng thêm, không trừ tiền hốt
+  // hụi góp thu thảo kỳ 1: mỗi chân sống đóng thêm thảo → người hốt kỳ 1 thu hết thảo và trừ lại cho chủ hụi
+  const hh = thaoK1(day, k) ? thaoK1(day, k) * nThao : day.kieuThao === 'ky1' ? (k === 1 && day.loai !== 'gop' ? day.hoaHong : 0) : (day.loai === 'gop' && day.kieuThao === 'ky1' ? 0 : day.hoaHong);
   return { total, hoaHong: hh, dan: day.tienDan || 0, net: total - hh - (day.tienDan || 0) };
 }
 function hanDong(day, k) { const x = kyDate(day, k); const [h, m] = String(day.gioChot || '20:00').split(':').map(Number); x.setHours(h || 0, m || 0, 0, 0); return x; }
@@ -937,9 +938,9 @@ R.hot = (id) => {
         ${winChan ? `<div class="row"><span style="font-size:60px">👸</span><div style="font-size:20px;font-weight:800">Người hốt: <span style="color:var(--pink2);font-family:'Baloo 2';font-size:30px">${esc(memberName(S.chans.find(c => c.id === winChan)))}</span><br>Chân: <b>${S.chans.find(c => c.id === winChan).stt}</b> | Thăm: <b class="c-red">${money(tham)}</b></div></div>` : '<div class="empty">Chưa có người hốt</div>'}
       </div>
       <div class="card mt">${cardH('🧮', 'Chi tiết thanh toán kỳ hốt')}
-        ${!d.gop ? '<div class="empty">Hụi xếp kỳ không tính tiền góp – tiền góp quản lý riêng ở Hụi góp.</div>' : rc ? `<div class="pay-line"><span>🪙 Chân sống đóng (${song.length - 1} × ${money(d.gop - tham)})</span><span>${money((song.length - 1) * (d.gop - tham))}</span></div>
+        ${!d.gop ? '<div class="empty">Hụi xếp kỳ không tính tiền góp – tiền góp quản lý riêng ở Hụi góp.</div>' : rc ? `<div class="pay-line"><span>🪙 Chân sống đóng (${song.length - 1} × ${money(d.gop - tham + thaoK1(d, k))}${thaoK1(d, k) ? ` gồm thảo ${money(thaoK1(d, k))}` : ''})</span><span>${money((song.length - 1) * (d.gop - tham + thaoK1(d, k)))}</span></div>
         <div class="pay-line"><span>🪙 Chân chết đóng (${chans.length - song.length} × ${money(d.gop)})</span><span>${money((chans.length - song.length) * d.gop)}</span></div>
-        ${rc.hoaHong || !thaoK1(d, k) ? `<div class="pay-line"><span>➖ Trừ tiền thảo${d.kieuThao === 'ky1' ? ' (thu kỳ 1)' : ''}</span><span class="c-red">-${money(rc.hoaHong)}</span></div>` : `<div class="pay-line"><span>💜 Thảo kỳ 1: chân sống đóng thêm ${money(d.hoaHong)}/chân – không trừ tiền hốt</span><span></span></div>`}
+        <div class="pay-line"><span>➖ Trừ tiền thảo${thaoK1(d, k) ? ` (người hốt kỳ 1 thu hết thảo: ${song.length - 1} × ${money(thaoK1(d, k))})` : d.kieuThao === 'ky1' ? ' (thu kỳ 1)' : ''}</span><span class="c-red">-${money(rc.hoaHong)}</span></div>
         ${rc.dan ? `<div class="pay-line"><span>➖ Trừ tiền dằn</span><span class="c-red">-${money(rc.dan)}</span></div>` : ''}
         <div class="pay-line"><span>👑 Tiền góp kỳ này của người hốt</span><span class="c-green">Được trừ – không phải đóng</span></div>
         <div class="pay-total"><span>= Tiền thực nhận${d.loai === 'gop' ? ' (dự kiến)' : ''}:</span><span>${money(rc.net)}</span></div>${d.loai === 'gop' ? `<div class="f-note">💰 Giao tiền ngày <b>${fdate(ngayGiao(d, k))}</b> (sau khi hụi viên góp đủ). Phiếu và App Hụi Viên chỉ hiện số tiền thực nhận vào ngày giao.</div>` : ''}` : '<div class="empty">Chọn người hốt để xem trước số tiền</div>'}
@@ -1044,14 +1045,15 @@ function pgData(b) {
   const cho = ngG && d0(new Date()) < d0(ngG);
   // số liệu theo mẫu phiếu: chân chết đóng đủ, chân sống (trừ người hốt) đóng tiền hụi − thăm
   const songKhac = Math.max(0, (b.song || 0) - 1), chet = b.chet || 0, gop = b.gop || (d && d.gop) || 0, tham = b.tham || 0;
-  const tienChet = chet * gop, tienSong = songKhac * (gop - tham), tong = tienChet + tienSong;
+  const thaoSong = d && thaoK1(d, b.k) && songKhac && b.thao ? Math.round(b.thao / songKhac) : 0; // thảo kỳ 1 mỗi chân sống đóng thêm
+  const tienChet = chet * gop, tienSong = songKhac * (gop - tham + thaoSong), tong = tienChet + tienSong;
   const laiSong = b.laiSong || 0, loHot = tham * songKhac, thao = b.thao || 0, dan = b.dan || 0;
   const loiLo = laiSong - loHot - thao - dan;
   const ngayKhui = b.ngayKhui || (d ? kyDate(d, b.k) : b.ngayHot);
   const moHui = b.moHui || (d && d.batDau), gioMo = b.gioMo || (d && (d.gioKhui || ['08:00'])[0]) || '08:00';
   const soKy = b.soKy || (d && d.soKy) || 0, khui = b.khui || (d ? chuKyName(d) : '');
   const ngayKy = b.xnGiao || ngG || ngayKhui; const nk = new Date(ngayKy);
-  return { d, ngG, cho, songKhac, chet, gop, tham, tienChet, tienSong, tong, thao, dan, ngayKhui, moHui, gioMo, soKy, khui, nk };
+  return { d, ngG, cho, songKhac, chet, gop, tham, thaoSong, tienChet, tienSong, tong, thao, dan, ngayKhui, moHui, gioMo, soKy, khui, nk };
 }
 // Vẽ phiếu giao hụi thành hình (canvas) để gửi Zalo / lưu hình
 async function billCanvas(b) {
@@ -1075,7 +1077,7 @@ async function billCanvas(b) {
     for (let r = 0; r < 4; r++) { cell(90, info[1 + r * 2]); cell(W / 2 + 10, info[2 + r * 2]); g.strokeStyle = '#eee3f5'; g.lineWidth = 2; g.beginPath(); g.moveTo(90, yy - 62); g.lineTo(W - 90, yy - 62); g.stroke(); yy += 90; }
     g.font = `600 32px ${F}`; g.fillStyle = '#3d2b55'; g.fillText('Ghi chú:', 90, yy); wrap(note.trim(), 230, yy, W - 330, 42, `700 30px ${F}`, '#1d1030');
     // tính tiền
-    y = top + 120 + 4 * 90 + 120 + 30; const rows = [['SỐ CHÂN CHẾT', `${p.chet} x ${money(p.gop)} = ${money(p.tienChet)}`, '#1d1030'], ['SỐ CHÂN SỐNG', `${p.songKhac} x ${money(p.gop - p.tham)} = ${money(p.tienSong)}`, '#1d1030']];
+    y = top + 120 + 4 * 90 + 120 + 30; const rows = [['SỐ CHÂN CHẾT', `${p.chet} x ${money(p.gop)} = ${money(p.tienChet)}`, '#1d1030'], ['SỐ CHÂN SỐNG', `${p.songKhac} x ${money(p.gop - p.tham + p.thaoSong)} = ${money(p.tienSong)}`, '#1d1030']];
     if (!p.cho) rows.push(['TỔNG SỐ TIỀN HỤI', money(p.tong), '#2a3cc7']);
     rows.push(['TRỪ TIỀN ĐẦU THẢO', '- ' + money(p.thao), '#1d1030']); if (p.dan) rows.push(['TRỪ TIỀN DẰN', '- ' + money(p.dan), '#1d1030']);
     rows.push(['SỐ TIỀN CẦN GIAO', p.cho ? `Hiện vào ngày giao ${fdate(p.ngG)}` : money(b.giao), '#d81b60', !p.cho]);
@@ -1097,7 +1099,7 @@ async function billCanvas(b) {
 }
 R.phieu = (bid) => {
   const b = (S.bills || []).find(x => x.id === bid); if (!b) return R.home();
-  const { d, ngG, cho, songKhac, chet, gop, tham, tienChet, tienSong, tong, thao, dan, ngayKhui, moHui, gioMo, soKy, khui, nk } = pgData(b);
+  const { d, ngG, cho, songKhac, chet, gop, tham, thaoSong, tienChet, tienSong, tong, thao, dan, ngayKhui, moHui, gioMo, soKy, khui, nk } = pgData(b);
   const I = (a, v, c = '') => `<div class="pg-i"><span>${a}</span><b class="${c}">${v}</b></div>`;
   const R2 = (a, v, c = '') => `<div class="pg-r ${c}"><span>${a}</span><b>${v}</b></div>`;
   const xong = b.xnGiao && b.xnNhan;
@@ -1117,7 +1119,7 @@ R.phieu = (bid) => {
     </div>
     <div class="pg-box pg-calc">
       ${R2('SỐ CHÂN CHẾT', `${chet} x ${money(gop)} = ${money(tienChet)}`)}
-      ${R2('SỐ CHÂN SỐNG', `${songKhac} x ${money(gop - tham)} = ${money(tienSong)}`)}
+      ${R2('SỐ CHÂN SỐNG', `${songKhac} x ${money(gop - tham + thaoSong)} = ${money(tienSong)}${thaoSong ? `<br><small>(gồm thảo ${money(thaoSong)}/chân)</small>` : ''}`)}
       ${cho ? '' : R2('TỔNG SỐ TIỀN HỤI', money(tong), 'pg-blue')}
       ${R2('TRỪ TIỀN ĐẦU THẢO', '- ' + money(thao))}${dan ? R2('TRỪ TIỀN DẰN', '- ' + money(dan)) : ''}
       ${cho ? R2('SỐ TIỀN CẦN GIAO', `⏳ Hiện vào ngày giao ${fdate(ngG)}`, 'pg-red') : R2('SỐ TIỀN CẦN GIAO', money(b.giao), 'pg-red pg-big')}
