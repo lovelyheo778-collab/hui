@@ -287,3 +287,5 @@ table.t.compact td,table.t.compact th{padding:6px 5px}
 .lnk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .bill-pg .pay-line{font-size:15px}
 @media (max-width:700px){.opt4{grid-template-columns:1fr}.seg4 button{font-size:12.5px;padding:6px 2px}}
+.lg-note{flex-basis:100%;text-align:right;font-weight:700;color:#8a6aaa;font-size:12.5px}
+.lg-note a{color:var(--p2)}

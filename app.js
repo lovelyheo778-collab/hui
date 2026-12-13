@@ -311,7 +311,7 @@ R.create = (arg) => {
   <div class="wrap narrow"><div class="card" style="padding:6px 10px">${Object.entries(LOAI_INFO).map(([k, [e, t, ds]]) => `<button type="button" class="lrow" onclick="go('#/create/new-${k}')"><span class="lr-em">${e}</span><span class="lr-tx"><b>${t}</b><small>${ds}</small></span><span class="lr-go">›</span></button>`).join('')}</div></div>`;
   const newLoai = arg.startsWith('new-') ? arg.slice(4) : null; const id = newLoai ? '' : arg;
   const d = id ? day(id) : { ten: '', ma: '', loai: newLoai || 'dau', chuKy: 'ngay', soChan: 15, soKy: 15, gop: 50000, giaSan: 10000, buoc: 5000, tienDan: 0, hoaHong: 25000, kieuThao: 'khihot', phiThamGia: 0, buoi: ['sang'], batDau: new Date().toISOString().slice(0, 10), gioKhui: ['08:00', '14:00', '20:00', '21:00'], ghiChu: '', quyDinh: 'Đóng hụi đúng hạn, trước 20h mỗi ngày.\nĐấu 1 phút, không ngưng giữa chừng để canh giờ.\nNgưng 1 phút để canh giờ không được tính và phạt 200.000đ.\nKhông đóng tiền hoặc ck thiếu bill trên 500.000đ không được đấu hụi.', bankId: 'b1' };
-  if (!id) window.__nm = [];
+  if (!id) window.__nm = []; window.__ckPrev = undefined;
   window.__xk = (d.xepKy || []).slice(); window.__xkChans = id ? daysChans(S, id).map(c => ({ stt: c.stt, name: memberName(c) })) : null;
   const g = d.gioKhui || ['08:00'];
   const stepper = (k, v) => `<div class="stepper"><button type="button" onclick="stepF('${k}',-1)">−</button><input class="inp" id="f_${k}" value="${v}" inputmode="numeric" oninput="cfUpdate()"><button type="button" onclick="stepF('${k}',1)">＋</button></div>`;
@@ -337,7 +337,7 @@ R.create = (arg) => {
       ${R_('Ngày khui trong tháng', `<input class="inp" id="f_ngayKhui" value="${esc(d.ngayKhui || '5')}" placeholder="VD: 5 hoặc 5, 20" oninput="cfUpdate()">`, 'ck ck-ngaythang')}
       ${R_('Tháng thiếu ngày', sel('thieuNgay', [['cuoi', 'Khui ngày cuối tháng'], ['sau', 'Dời sang ngày 1 tháng sau']], d.thieuNgay || 'cuoi'), 'ck ck-ngaythang')}
       ${R_('<span id="lb_gop">Tiền hụi</span>', mInp('gop', d.gop), 'nocd')}
-      ${R_('Số lần góp / kỳ', stepper('lanGop', d.lanGop || 1), 'cfg cfg-gop')}
+      ${R_('Số lần góp / kỳ', stepper('lanGop', d.lanGop || 1) + '<small id="lb_lg" class="lg-note"></small>', 'cfg cfg-gop')}
       ${R_('<span id="lb_bd">Ngày mở</span>', `<input class="inp" id="f_batDau" type="date" value="${d.batDau}" onchange="cfUpdate()">`)}
       ${R_('Giờ khui', `<input class="inp gio" id="f_gio0" type="time" value="${g[0] || '08:00'}">`, 'nohk1')}
       ${SEC('2. Cách chọn người hốt')}
@@ -399,6 +399,11 @@ window.cfUpdate = () => {
   const pt = $('#f_thaoDV').value === 'pt'; $('#f_hoaHong').style.display = pt ? 'none' : ''; $('#f_thaoPt').style.display = pt ? '' : 'none';
   const ky = parseInt($('#f_soKy').value) || 1, bd = $('#f_batDau').value;
   const tmp = { batDau: bd, chuKy: ck, soNgay: parseInt($('#f_soNgay').value) || 1, ngayKhui: $('#f_ngayKhui').value, thieuNgay: $('#f_thieuNgay').value };
+  // Hụi góp: đổi chu kỳ khui → tự điền số lần góp = số ngày của 1 chu kỳ (góp mỗi ngày 1 lần)
+  if (lo === 'gop' && bd) { const ckDays = Math.max(1, Math.round((kyDate(tmp, 2) - kyDate(tmp, 1)) / 864e5)); const key = [ck, tmp.soNgay, tmp.ngayKhui, tmp.thieuNgay, bd].join('|');
+    if (window.__ckPrev !== undefined && window.__ckPrev !== key) $('#f_lanGop').value = ckDays;
+    window.__ckPrev = key; const lgv = parseInt($('#f_lanGop').value) || 1;
+    $('#lb_lg').innerHTML = `Chu kỳ ${ckDays} ngày → ${lgv === ckDays ? `góp <b>${lgv} lần</b>, mỗi ngày 1 lần` : `<span class="c-red">đang để ${lgv} lần</span> · <a href="#" onclick="$('#f_lanGop').value=${ckDays};cfUpdate();return false">đổi thành ${ckDays}</a>`}`; }
   if (bd) $('#cf_man').textContent = `${fdate(kyDate(tmp, 1))} → ${fdate(kyDate(tmp, ky))} (${ky} kỳ)`;
   const gop = parseMoney($('#f_gop').value), san = parseMoney($('#f_giaSan').value);
   const hh = pt ? Math.round(gop * (parseFloat(String($('#f_thaoPt').value).replace(',', '.')) || 0) / 100) : parseMoney($('#f_hoaHong').value);
