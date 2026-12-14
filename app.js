@@ -1653,7 +1653,27 @@ function billGroups(mid) { // chia bill hụi viên theo tài khoản nhận / b
   const order = { sang: 0, chieu: 1 }; if (mode === 'buoi') gs.sort((a, b) => order[a.key] - order[b.key]);
   return { gs, mode };
 }
+let billNgay = '', billNgayM = '';
+window.billDoiNgay = (mid, v, dd) => { if (dd) { const x = new Date((billNgay || ymd(new Date())) + 'T12:00:00'); x.setDate(x.getDate() + dd); v = ymd(x); } billNgay = v && v !== ymd(new Date()) ? v : ''; render(); };
 R.bill = (mid) => {
+  if (billNgayM !== mid) { billNgay = ''; billNgayM = mid; }
+  const nd = billNgay, hom = ymd(new Date());
+  let html;
+  if (!nd) html = R._bill(mid);
+  else {
+    const end = new Date(nd + 'T23:59:59'), endT = end.getTime(), S0 = S, RD = Date, sv = save;
+    const S1 = JSON.parse(JSON.stringify(S0));
+    S1.kys = (S1.kys || []).filter(k => new RD(k.date).getTime() <= endT);
+    S1.pays = (S1.pays || []).filter(p => !p.t || new RD(p.t).getTime() <= endT);
+    if (S1.tatToan) S1.tatToan = S1.tatToan.filter(x => !x.t || new RD(x.t).getTime() <= endT);
+    class FD extends RD { constructor(...a) { a.length ? super(...a) : super(endT); } static now() { return endT; } }
+    try { S = S1; window.Date = FD; save = () => {}; html = R._bill(mid); }
+    finally { S = S0; window.Date = RD; save = sv; }
+  }
+  const pk = `<div class="bill-ngay"><button class="btn-sm" onclick="billDoiNgay('${mid}','',-1)">◀</button><input type="date" value="${nd || hom}" onchange="billDoiNgay('${mid}',this.value)"><button class="btn-sm" onclick="billDoiNgay('${mid}','',1)">▶</button><button class="btn-sm ${nd ? 'pri' : ''}" onclick="billDoiNgay('${mid}','')">Hôm nay</button></div>${nd ? `<div class="f-note c-blue" style="margin:0 0 6px">📅 Đang xem bill ngày <b>${fdate(nd)}</b> (tính theo dữ liệu đến hết ngày này)</div>` : ''}`;
+  return html.replace('<div class="wrap">', '<div class="wrap">' + pk);
+};
+R._bill = (mid) => {
   const m = member(mid); if (!m) return R.members();
   const { gs, mode } = billGroups(mid); const g = gs.find(x => x.key === billSel[mid]) || gs[0]; const gi = gs.indexOf(g);
   const { lines, tot, phs, phT, net } = g;

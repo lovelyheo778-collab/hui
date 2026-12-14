@@ -638,3 +638,9 @@ table.t td .tag{white-space:normal;line-height:1.2}
 .bill2 tr.tto td .tto-no{text-decoration:none;display:inline-block;color:#c62828!important;font-weight:800}
 .bill2 tr.dtr td { background: #dcecff !important; }
 .bill2 tr.dtr td .dtr-lb { color: #1565c0 !important; font-weight: 700; }
+.bill-ngay{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px;align-items:center;margin:0 0 8px}
+.bill-ngay input{min-width:0;padding:6px 8px;border:1px solid #ddd;border-radius:8px;font:inherit}
+.bill-ngay .btn-sm{white-space:nowrap}
+.bill-ngay button{padding:6px 10px;border:1px solid #d9c8f0;border-radius:8px;background:#fff;color:#6a3fb5;font-weight:700;font-size:13px;cursor:pointer}
+.bill-ngay button.pri{background:#7b4fd6;color:#fff;border-color:#7b4fd6}
+.bill-ngay input{height:32px;box-sizing:border-box}
