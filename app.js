@@ -1472,38 +1472,35 @@ R.bill = (mid) => {
   const { lines, tot, phs, phT, net } = billData(mid);
   const bank = S.banks.find(b => b.def) || S.banks[0];
   const today = new Date();
+  const sm = (v, c) => `<td class="${c || ''}">${v}</td>`;
+  const row = (l, i) => { const hotNay = l.ky && l.r.chans.some(c => c.id === l.ky.chanId), xong = l.k >= l.d.soKy && !l.dong && !l.hot;
+    return `<tr class="${xong ? 'xong' : ''}"><td>${i}</td><td class="l" style="border-left:5px solid ${mauDay(l.d)}">${tenDay(l.d)}<div class="sub" style="color:${mauDay(l.d)}">${esc(loaiName(l.d))}</div></td>
+      <td><b>${money(l.d.gop)}</b><div class="sub">(K1: ${fdate(l.d.batDau)})</div></td><td><b>${l.k}</b> / ${l.d.soKy}<div class="sub">(${l.r.chans.length}p)</div></td><td>${l.ky ? fdate(kyDate(l.d, l.k)) : '—'}</td>
+      <td>${l.tham ? money(l.thamSong) + `<div class="sub c-blue">(${money(l.tham)})</div>` : ''}</td>${sm(l.r.chet || '', 'c-red')}${sm(l.r.song || '', 'c-green')}
+      <td class="${l.r.chet && !l.r.song ? 'c-red' : 'c-green'} b">${xong ? '<small>Đã mãn hụi</small>' : money(l.dong - l.thao)}</td><td class="c-green b">${l.hot ? money(l.hot) : l.cg && hotNay ? `<small>⏳ Giao ${fdate(ngayGiao(l.d, l.k))}</small>` : ''}</td>
+      <td class="note">${hotNay ? '<b class="c-red">👑 Hốt kỳ này</b>' : lanTxt(l)}</td></tr>${l.thao ? `<tr class="thao"><td></td><td class="l" style="border-left:5px solid ${mauDay(l.d)}">${tenDay(l.d)}</td><td colspan="6" class="note">🎁 Góp thảo kỳ 1 (${l.r.chans.filter(c => wonKy(S, c) !== 1).length} chân × ${money(thaoK1(l.d, 1))}${lanOf(l.d, 1) > 1 ? ` · ${money(Math.floor(thaoK1(l.d, 1) / lanOf(l.d, 1)))}/lần` : ''})</td><td class="c-red b">${money(l.thao)}</td><td></td><td class="note">Góp thảo${lanOf(l.d, 1) > 1 ? ` lần: ${lanOf(l.d, 1)}` : ''}</td></tr>` : ''}`; };
+  const hui = lines.filter(l => l.d.loai !== 'gop'), gop = lines.filter(l => l.d.loai === 'gop'); let n = 0;
   return `<div class="hdr" style="height:90px"><button class="back" onclick="history.back()">←</button><div class="titles"><div class="pill-title">🧾 Phiếu Đóng Hụi</div></div></div>
-  <div class="wrap">
-  <div class="bill" id="billBox">
-    <div class="row" style="align-items:flex-start">
-      <img src="assets/acct_girl.jpg" style="width:230px;border-radius:20px">
-      <div style="flex:1;text-align:center">
-        <div class="shop">👑 ${esc(S.owner.shop)} 💜</div>
-        <div style="font-weight:800">🏠 Địa chỉ: ${esc(S.owner.address)} &nbsp; 📞 Điện thoại: ${esc(S.owner.phone)}</div>
-        <h1 class="mt">💗 PHIẾU ĐÓNG HỤI</h1>
-        <div class="row mt" style="justify-content:center;gap:16px"><div class="pill-note" style="font-size:20px">👤 Hụi viên: <b style="color:#c2185b;font-size:26px">${esc(m.name.toUpperCase())}</b></div><div class="pill-note" style="font-size:18px">📅 Ngày ${today.getDate()} tháng ${today.getMonth() + 1} năm ${today.getFullYear()}</div></div>
-      </div>
-    </div>
-    <div class="grid mt" style="grid-template-columns:repeat(8,1fr);gap:6px">
-      ${mini('👑', 'bg-orange', 'Số dây', lines.length, 'c-red')}${mini('👥', 'bg-purple', 'Số chân', tot.chan, 'c-red')}${mini('✖', 'bg-red', 'Chết', tot.chet, 'c-red')}${mini('💜', 'bg-purple', 'Sống', tot.song, 'c-purple')}
-      ${mini('🪙', 'bg-orange', 'Hụi sống (Dương)', `<span style="font-size:16px">${money(tot.duong)}</span>`, 'c-green')}${mini('🪙', 'bg-orange', 'Hụi chết (Âm)', `<span style="font-size:16px">${money(tot.am)}</span>`, 'c-red')}
-      ${mini('⚖️', 'bg-purple', 'Cân bằng', `<span style="font-size:16px">${sMoney(tot.duong - tot.am)}</span>`, tot.duong - tot.am < 0 ? 'c-red' : 'c-green')}${mini('📈', 'bg-green', 'Thăm sống', `<span style="font-size:16px">${money(tot.tham)}</span>`, 'c-blue')}
-    </div>
-    <div class="tbl-wrap"><table class="t mt"><tr><th>#</th><th>Dây hụi</th><th>Số tiền (kỳ đóng)</th><th>Kỳ (đã khui/tổng)</th><th>Ngày khui</th><th>Thăm</th><th>Chết</th><th>Sống</th><th>Tiền đóng</th><th>Tiền hốt</th><th>Ghi chú</th></tr>
-      ${lines.map((l, i) => `<tr><td>${i + 1}</td><td class="l" style="box-shadow:inset 5px 0 0 ${mauDay(l.d)}">${tenDay(l.d)}<div style="font-size:11px;color:${mauDay(l.d)}">${loaiName(l.d)}</div></td><td>${money(l.d.gop)}<div style="font-size:11px">(K1: ${fdate(l.d.batDau)})</div></td><td>${l.k} / ${l.d.soKy}<div style="font-size:11px">(${l.r.chans.length}p)</div></td><td>${l.ky ? fdate(kyDate(l.d, l.k)) : '—'}</td><td>${l.tham ? money(l.thamSong) + `<div style="font-size:11px;color:var(--blue)">(${money(l.tham)})</div>` : ''}</td><td class="c-red">${l.r.chet || ''}</td><td class="c-green">${l.r.song || ''}</td><td class="c-red">${money(l.dong - l.thao)}</td><td class="c-green">${l.hot ? money(l.hot) : l.cg && l.r.chans.some(c => c.id === l.ky.chanId) ? `<small>⏳ Giao ${fdate(ngayGiao(l.d, l.k))}</small>` : ''}</td><td style="font-size:12px">${l.ky && l.r.chans.some(c => c.id === l.ky.chanId) ? '<b class="c-red">👑 HỐT KỲ NÀY – ĐƯỢC TRỪ KỲ NÀY, KHÔNG PHẢI ĐÓNG</b>' : lanTxt(l)}</td></tr>${l.thao ? `<tr style="background:#fff8e6"><td></td><td class="l" style="box-shadow:inset 5px 0 0 ${mauDay(l.d)}">🎁 ${tenDay(l.d)}</td><td colspan="6" style="font-size:12px">Góp thảo kỳ 1 (${l.r.chans.filter(c => wonKy(S, c) !== 1).length} chân × ${money(thaoK1(l.d, 1))}${lanOf(l.d, 1) > 1 ? ` · ${money(Math.floor(thaoK1(l.d, 1) / lanOf(l.d, 1)))}/lần` : ''})</td><td class="c-red">${money(l.thao)}</td><td></td><td style="font-size:12px">Góp thảo</td></tr>` : ''}`).join('') || '<tr><td colspan="11" class="empty">Hụi viên chưa tham gia dây nào</td></tr>'}
-      ${phs.map(x => `<tr style="background:#fff1f1"><td>⏰</td><td class="l" colspan="7"><b class="c-red">Phạt đóng trễ – bill ngày ${ngayTxt(x.ngay)}</b> <small>(chốt ${x.gio} · trễ: ${esc(dsDay(x))})</small></td><td class="c-red">${money(x.tien)}</td><td></td><td style="font-size:12px">Phạt 1 lần / tổng bill</td></tr>`).join('')}
-      <tr><td colspan="5" style="font-family:'Baloo 2';font-size:24px;color:#1a1a1a;background:#fbeaff">CỘNG</td><td style="background:#fbeaff">${money(tot.tham)}</td><td colspan="2" style="background:#fbeaff"></td><td class="c-red" style="background:#fbeaff">${money(tot.dong)}</td><td class="c-green" style="background:#fbeaff">${money(tot.hot)}</td><td style="background:#fbeaff"></td></tr>
-    </table></div>
-    <div class="total"><div style="font-family:'Baloo 2';font-weight:800;font-size:26px;color:#1a1a1a">🪙 ${net >= 0 ? 'TỔNG SỐ TIỀN HỤI VIÊN PHẢI ĐÓNG' : 'CHỦ HỤI TRẢ CHO HỤI VIÊN'}<br><span style="color:#c2185b">${esc(m.name.toUpperCase())}</span></div><div class="amt">${money(Math.abs(net))}</div></div>
-    <div class="row mt" style="justify-content:center;gap:20px">
-      <div style="text-align:center;font-weight:800;color:#1a1a1a">Quét mã QR để chuyển khoản<br>${bank.qr ? qrHtml(bank, 170) : `<canvas class="qr" id="qrCv" width="140" height="140"></canvas><div style="font-size:11px;color:#999">(QR minh họa – tải mã QR thật trong Cài đặt)</div>`}</div>
-      <div class="pill-note" style="font-size:20px;text-align:center;padding:14px 26px">Ngân hàng ${esc(bank.bank)}<br>${esc(bank.holder)}<br><b>${esc(bank.no)}</b></div>
-    </div>
-    <div class="pill-note mt" style="text-align:center">📌 <b style="color:var(--red)">Lưu ý:</b> Vui lòng chuyển đúng số tiền và ghi nội dung: <b>${esc(m.name.toUpperCase())} + Kỳ + Tên dây</b><br>Cảm ơn bạn đã đồng hành cùng ${esc(S.owner.shop)} 💜</div>
-  </div>
+  <div class="wrap"><div class="bill-fit"><div class="bill2" id="billBox">
+    <div class="b2-top"><div class="b2-shop"><b>👑 ${esc(S.owner.shop)}</b><div>Địa chỉ: ${esc(S.owner.address)}</div><div>Điện thoại: ${esc(S.owner.phone)}</div><div>STK: ${esc(bank.bank)} – ${esc(bank.no)}</div></div>
+      <div class="b2-title"><h1>💗 PHIẾU ĐÓNG HỤI 💗</h1><div class="b2-date">Ngày ${today.getDate()} tháng ${today.getMonth() + 1} năm ${today.getFullYear()}</div></div><div class="b2-shop" style="text-align:right"><img src="assets/acct_girl.jpg" class="b2-av"></div></div>
+    <table class="b2"><tr><td class="b2-name" colspan="11">${esc(m.name.toUpperCase())}${m.phone ? ` <small>· ${esc(m.phone)}</small>` : ''}</td></tr></table>
+    <table class="b2 b2-sum"><tr><th>Số dây</th><th>Số chân</th><th>Chết</th><th>Sống</th><th>Hụi sống<br><small>(Dương)</small></th><th>Hụi chết<br><small>(Âm)</small></th><th>Cân bằng<br><small>(Âm/Dương)</small></th><th>Thăm sống</th></tr>
+      <tr><td>${lines.length}</td><td>${tot.chan}</td><td class="c-red">${tot.chet}</td><td class="c-green">${tot.song}</td><td class="c-green">${money(tot.duong)}</td><td class="c-red">${money(tot.am)}</td><td class="${tot.duong - tot.am < 0 ? 'c-red' : 'c-blue'}">${sMoney(tot.duong - tot.am)}</td><td class="c-blue">${money(tot.tham)}</td></tr></table>
+    <table class="b2 b2-main"><tr><th>#</th><th>Dây hụi</th><th>Số tiền</th><th>Kỳ</th><th>Ngày khui</th><th>Thăm</th><th>Chết</th><th>Sống</th><th>Tiền đóng</th><th>Tiền hốt</th><th>Ghi chú</th></tr>
+      ${hui.map(l => row(l, ++n)).join('')}${gop.length ? `<tr class="sec"><td colspan="11">HỤI GÓP</td></tr>${gop.map(l => row(l, ++n)).join('')}` : ''}${lines.length ? '' : '<tr><td colspan="11" class="empty">Hụi viên chưa tham gia dây nào</td></tr>'}
+      ${phs.map(x => `<tr class="phat"><td>⏰</td><td class="l" colspan="7"><b class="c-red">Phạt đóng trễ – bill ngày ${ngayTxt(x.ngay)}</b> <small>(chốt ${x.gio} · trễ: ${esc(dsDay(x))})</small></td><td class="c-red b">${money(x.tien)}</td><td></td><td class="note">Phạt 1 lần / tổng bill</td></tr>`).join('')}
+      <tr class="cong"><td colspan="5">CỘNG</td><td class="c-blue">${money(tot.tham)}</td><td colspan="2"></td><td class="c-red">${money(tot.dong)}</td><td class="c-green">${money(tot.hot)}</td><td></td></tr>
+      <tr class="tong"><td colspan="8">${net >= 0 ? 'TỔNG SỐ TIỀN HỤI VIÊN PHẢI ĐÓNG' : 'CHỦ HỤI TRẢ CHO HỤI VIÊN'}<br><span>${esc(m.name.toUpperCase())}</span></td><td colspan="3" class="amt">${money(Math.abs(net))}</td></tr>
+    </table>
+    <div class="b2-foot"><div class="b2-note">📌 Vui lòng chuyển đúng số tiền, nội dung: <b>${esc(m.name.toUpperCase())} + Kỳ + Tên dây</b><br>Cảm ơn bạn đã đồng hành cùng ${esc(S.owner.shop)} 💜</div>
+      <div class="b2-qr">${bank.qr ? qrHtml(bank, 130) : `<canvas class="qr" id="qrCv" width="120" height="120"></canvas>`}<div>Ngân hàng ${esc(bank.bank)}<br>${esc(bank.holder)}<br><b>${esc(bank.no)}</b></div></div></div>
+  </div></div>
   <div class="bottom-bar footer-actions"><button class="btn btn-pink" onclick="soon('In / Lưu PDF')">🖨️ In / Lưu PDF</button><button class="btn btn-white" onclick="soon('Lưu hình')">🖼️ Lưu hình</button><button class="btn btn-white" onclick="soon('Gửi qua Zalo')">💬 Gửi qua Zalo</button><button class="btn btn-white" onclick="soon('Link xem bill có mã xác minh')">🔗 Tạo link xem bill</button></div>
   </div>`;
 };
+function fitBill() { const b = $('.bill2'); if (!b) return; const w = b.parentElement.clientWidth; b.style.zoom = Math.min(1, w / 1000); }
+window.addEventListener('resize', fitBill);
 function drawFakeQR() { const cv = $('#qrCv'); if (!cv) return; const g = cv.getContext('2d'); const n = 25, s = cv.width / n; let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.width); g.fillStyle = '#222';
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (rnd() > .52) g.fillRect(x * s, y * s, s, s);
@@ -1576,7 +1573,7 @@ function render(keepFocus) {
   $('#app').innerHTML = fn(arg) + (name === 'home' ? `<div style="text-align:center;color:#666;font-size:12px;margin:10px 0 24px">${CLOUD && fbUser ? `<span id="fbState">${fbState}</span> · ${esc(fbUser.email || '')}<br>` : ''}Phiên bản ${window.APP_VER || ''}</div>` : '') + (name !== 'home' && name !== 'login' ? `<div class="go-home"><button class="btn btn-white" onclick="go('#/home')">🏠 Về trang chủ</button></div>` : '');
   if (ph) { const el = $$('input').find(i => i.placeholder === ph); if (el) { el.focus(); el.setSelectionRange(pos, pos); } }
   $$('table.t').forEach(t => { if (!t.parentElement.classList.contains('scroll')) { const w = document.createElement('div'); w.className = 'scroll'; t.before(w); w.appendChild(t); } });
-  drawFakeQR();
+  drawFakeQR(); fitBill();
 }
 // Ô nhập tiền: tự thêm dấu chấm ngăn cách hàng nghìn khi gõ
 // Máy tính (chuột): không sửa ô khi đang gõ để bộ gõ tiếng Việt không bị lỗi – hiện dòng nhắc có dấu chấm, rời ô mới định dạng. Điện thoại: định dạng ngay trong ô.
