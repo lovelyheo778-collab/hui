@@ -1537,7 +1537,7 @@ function render(keepFocus) {
 // Ô nhập tiền: tự thêm dấu chấm ngăn cách hàng nghìn khi gõ
 // Máy tính (chuột): không sửa ô khi đang gõ để bộ gõ tiếng Việt không bị lỗi – hiện dòng nhắc có dấu chấm, rời ô mới định dạng. Điện thoại: định dạng ngay trong ô.
 const COARSE = matchMedia('(pointer: coarse)').matches;
-window.selMoney = t => { if (COARSE) t.select(); };
+window.selMoney = t => { t.select(); setTimeout(() => { try { if (document.activeElement === t) t.select(); } catch (_) {} }, 0); }; // bấm vào ô là chọn xanh hết số, gõ số mới thay luôn
 function fmtMoneyInput(t) {
   const after = t.value.slice(t.selectionEnd || t.value.length).replace(/\D/g, '').length;
   const dg = t.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
