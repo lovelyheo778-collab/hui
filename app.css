@@ -489,3 +489,18 @@ body[class*="al-"] .stat{position:relative}
 .bill-tabs button{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:2px solid var(--pb);background:#fff;border-radius:14px;padding:6px 12px;font-size:13px;text-align:left}
 .bill-tabs button.on{border-color:var(--pink2);background:#fff0f7;box-shadow:0 3px 0 var(--pink2)}
 .b2-sub{font-family:Nunito,sans-serif;font-size:15px;color:#333;letter-spacing:0;margin-top:2px}
+/* Nhắc việc – gọn */
+.nh-home{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#fff;border:2px solid #f5a3a3;border-radius:16px;padding:8px 10px;margin-bottom:12px;font-size:14px}
+.nh-home>b{margin-right:4px}
+.nh-home button{border:1px solid #f2c2c2;background:#fff5f5;border-radius:20px;padding:4px 10px;font-size:13px;font-weight:700;color:#1a1a1a}
+.nh-home button b{color:#d32f2f}
+.nh-tabs{display:flex;gap:4px;margin:4px 0 6px}.nh-tabs button{flex:1;border:1px solid var(--pb);background:#fff;border-radius:12px;padding:6px 4px;font-size:13px;font-weight:800}
+.nh-tabs button.on{background:var(--pink2);color:#fff;border-color:var(--pink2)}.nh-tabs i{font-style:normal;background:#e5304f;color:#fff;border-radius:10px;padding:0 6px;font-size:11px}
+.nh-tabs button.on i{background:#fff;color:var(--pink2)}
+.nh-list{max-height:55vh;overflow:auto}
+.nh-note{font-size:12.5px;color:#555;margin:2px 0 6px}
+.nh-row{display:flex;align-items:center;gap:6px;padding:6px 2px;border-bottom:1px solid #eee;font-size:13.5px;line-height:1.3}
+.nh-row:last-child{border-bottom:none}.nh-t{flex:1;min-width:0}.nh-t small{font-size:12px;color:#555}
+.nh-b{flex:0 0 auto;border:1px solid var(--pb);background:#fff;border-radius:14px;padding:4px 10px;font-size:12.5px;font-weight:800;color:#1a1a1a;white-space:nowrap}
+.nh-b.pk{background:var(--pink2);border-color:var(--pink2);color:#fff}
+.nh-foot{display:flex;gap:6px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
