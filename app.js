@@ -554,7 +554,7 @@ R.home = () => {
   const thu = S.pays.reduce((a, p) => a + p.amount, 0);
   const chi = S.kys.reduce((a, k) => { const d = day(k.dayId); return a + receiveOf(S, d, k.k, k.chanId).net; }, 0);
   const tiles = [['📝', 'Tạo dây hụi', '#/create'], ['📋', 'Danh sách<br>dây hụi', '#/days'], ['👭', 'Hụi viên', '#/members'], ['👛', 'Thu chi', '#/collect/' + (running[0]?.id || S.days[0]?.id)], ['📒', 'Công nợ', '#/debt/' + S.days[0]?.id],
-    ['🎡', 'Vòng quay<br>Bốc thăm', '#/wheel/' + (S.days[1] || S.days[0])?.id], ['👑', 'Hốt hụi<br>& Trúng thăm', '#/hot/' + S.days[0]?.id], ['🧾', 'Phiếu<br>giao hụi', '#/giaohui'], ['🗓️', 'Lịch đóng hụi', '!Lịch đóng hụi'], ['📣', 'Gửi thông báo', '!Gửi thông báo'], ['📊', 'Xuất Excel<br>Thống kê', '!Xuất Excel']];
+    ['🎡', 'Vòng quay<br>Bốc thăm', '#/wheel/' + (S.days[1] || S.days[0])?.id], ['👑', 'Hốt hụi<br>& Trúng thăm', '#/hot/' + S.days[0]?.id], ['🧾', 'Phiếu<br>giao hụi', '#/giaohui'], ['🗓️', 'Lịch khui<br>& đóng hụi', '#/lich'], ['📣', 'Gửi thông báo', '!Gửi thông báo'], ['📊', 'Xuất Excel<br>Thống kê', '!Xuất Excel']];
   return `
   <div class="hdr home-hdr" style="height:120px">
     <div class="hdr-right" style="left:14px;right:auto"><button class="circle-btn" onclick="moMenu()">☰</button></div>
@@ -638,7 +638,7 @@ R.days = () => {
       <div style="padding:8px;font-weight:700">Hiển thị ${list.length} / ${all.length} dây hụi</div>
     </div>
     <div class="tiles mt" style="grid-template-columns:repeat(6,1fr)">
-      ${[['📊', 'Thống kê<br>dây hụi'], ['👥', 'Quản lý<br>hụi viên', "go('#/members')"], ['📅', 'Lịch đóng hụi<br>tất cả dây'], ['📣', 'Gửi thông báo<br>hụi viên'], ['📗', 'Xuất Excel<br>danh sách', 'exportCSV()'], ['⚙️', 'Quản lý<br>loại dây']].map(([e, t, f]) => `<button class="tile sm" onclick="${f || `soon('${t.replace('<br>', ' ')}')`}"><span class="em">${e}</span>${t}</button>`).join('')}
+      ${[['📊', 'Thống kê<br>dây hụi'], ['👥', 'Quản lý<br>hụi viên', "go('#/members')"], ['📅', 'Lịch khui<br>& đóng hụi', "go('#/lich')"], ['📣', 'Gửi thông báo<br>hụi viên'], ['📗', 'Xuất Excel<br>danh sách', 'exportCSV()'], ['⚙️', 'Quản lý<br>loại dây']].map(([e, t, f]) => `<button class="tile sm" onclick="${f || `soon('${t.replace('<br>', ' ')}')`}"><span class="em">${e}</span>${t}</button>`).join('')}
     </div>
   </div>`;
 };
@@ -1790,6 +1790,52 @@ window.ttTin = id => { const d = day(id), G = ttGroups(d), done = doneKy(S, d);
   const val = () => $('textarea', mm).value;
   $('#tt_cp', mm).onclick = async () => { try { await navigator.clipboard.writeText(val()); toast('📋 Đã sao chép – dán vào Zalo'); } catch (e) { $('textarea', mm).select(); document.execCommand('copy'); toast('📋 Đã sao chép'); } };
   $('#tt_sh', mm).onclick = async () => { if (navigator.share) { try { await navigator.share({ text: val() }); } catch (e) {} } else $('#tt_cp', mm).onclick(); }; };
+window.guiSheet = async (title, fname) => { toast('⏳ Đang tạo hình…'); let cv; try { cv = await billHinh(); } catch (e) { return toast('⚠️ Không tạo được hình'); }
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], fname + '.png', { type: 'image/png' }), url = URL.createObjectURL(blob);
+  window.__billFile = file; window.__billUrl = url; window.__billWhy = 'tt'; window.__billMid = '';
+  modal(`${cardH('📋', esc(title))}<img src="${url}" style="width:100%;border-radius:10px;border:1px solid #ddd"><div class="grid g2 mt"><button class="btn btn-pink" onclick="shareBill()">💬 Gửi Zalo</button><button class="btn btn-white" onclick="taiBill()">🖼️ Lưu hình</button></div><div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`); };
+/* ---- Lịch khui hụi & Lịch đóng hụi (theo ngày, tất cả dây) ---- */
+let lichTab = 'khui';
+const ymd = t => `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+const THU = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+function lichKys(ds) { const out = [];
+  S.days.filter(d => d.trangThai !== 'tamdung').forEach(d => { for (let k = 1; k <= d.soKy; k++) { const t = kyDate(d, k); const y = ymd(t); if (y > ds) break; if (y === ds) {
+    const g = d.gioKhui && d.gioKhui.length ? d.gioKhui : ['08:00']; out.push({ d, k, gio: g[perLan(d.chuKy) > 1 ? (k - 1) % perLan(d.chuKy) % g.length : 0] || g[0], xong: !!kyOf(S, d.id, k) }); } } });
+  return out.sort((a, b) => a.gio.localeCompare(b.gio) || a.d.gop - b.d.gop || (a.d.ma || a.d.ten).localeCompare(b.d.ma || b.d.ten)); }
+function lichWrap(title, ds, inner) { const key = ttThKey(), th = BILL_TH[key] || BILL_LE[key], le = BILL_LE[key], t = new Date(ds + 'T00:00'), bay = le ? (LE_BAY[key] || le[8].join(' ')).split(' ') : [];
+  return `<div class="tt-in${le ? ' tt-le' : ''}" style="--ta:${th[1]};--tb:${th[2]};--tl:${th[3]};--tbg:${th[4]};--ts:${th[5]};--tn:${th[6]};${le ? `background:${le[7]}` : ''}">
+    ${le ? `<div class="tt-st">${[[96, 4], [4, 96], [96, 96], [50, 96]].map(([x, y], i) => `<span style="left:${x}%;top:${y}%">${bay[i % bay.length]}</span>`).join('')}</div>` : ''}
+    <div class="tt-top"><div class="tt-shop"><b>${esc(S.owner.shop || '')}</b>${S.owner.address ? `<div>Địa chỉ: ${esc(S.owner.address)}</div>` : ''}<div>Điện thoại: ${esc(S.owner.phone || '')}</div></div>
+      <div class="tt-ttl"><h2>${title}</h2><div class="tt-dn">${THU[t.getDay()]}, Ngày ${fdate(t)}</div></div><div class="tt-shop" style="visibility:hidden"></div></div>
+    ${inner}<div class="tt-foot">${esc(S.owner.shop || '')}</div></div>`; }
+function lichKhuiSheet(ds) { const L = lichKys(ds), a = L.filter(x => !x.xong), b = L.filter(x => x.xong), m = n => n.toLocaleString('en-US');
+  const row = (x, i) => `<tr class="${x.k === x.d.soKy ? 'tt-man' : ''}"><td>${i}</td><td class="rd">${esc(x.gio)}</td><td class="l">${esc(x.d.ma ? x.d.ma + ' - ' + x.d.ten : x.d.ten)}</td><td class="r">${m(x.d.gop)}</td><td>${esc(chuKyName(x.d).replace(' khui 1 lần', ''))}</td><td>${fdate(x.d.batDau)}</td><td>${fdate(kyDate(x.d, x.d.soKy))}</td><td>${x.k}/${x.d.soKy}</td></tr>`;
+  return `<table class="tt-tb tt-g"><tr><th>#</th><th>Giờ hốt</th><th>Mã số</th><th>Số tiền</th><th>Khui / lần</th><th>Ngày mở</th><th>Ngày mãn<br>(dự kiến)</th><th>Kỳ hụi /<br>số chân</th></tr>
+    ${a.map((x, i) => row(x, i + 1)).join('')}${b.length ? `<tr><td></td><td></td><td class="l gr" colspan="6">Đã hốt ${b.length} dây</td></tr>${b.map((x, i) => row(x, a.length + i + 1)).join('')}` : ''}
+    ${L.length ? '' : '<tr><td colspan="8" style="padding:14px;color:#888">Không có dây nào khui ngày này</td></tr>'}</table>`; }
+function lichDongData(ds) { const g = new Map();
+  lichKys(ds).forEach(({ d, k }) => daysChans(S, d.id).forEach(c => { const due = dueOf(S, d, c, k); if (!due) return; const x = g.get(c.memberId) || { c, it: [], due: 0, paid: 0 }; g.set(c.memberId, x);
+    const p = Math.min(due, paidOf(S, c.id, k)); x.it.push(`${d.ma || d.ten}${daysChans(S, d.id).filter(y => y.memberId === c.memberId).length > 1 ? ' c' + c.stt : ''}`); x.due += due; x.paid += p; }));
+  return [...g.values()].sort((a, b) => (b.due - b.paid) - (a.due - a.paid) || memberName(a.c).localeCompare(memberName(b.c))); }
+function lichDongSheet(ds) { const G = lichDongData(ds), m = n => n ? n.toLocaleString('en-US') : '', tot = G.reduce((a, x) => (a.due += x.due, a.paid += x.paid, a), { due: 0, paid: 0 });
+  return `<table class="tt-tb tt-g"><tr><th>#</th><th>Hụi viên</th><th>SĐT</th><th>Dây đóng</th><th>Phải đóng</th><th>Đã đóng</th><th>Còn lại</th></tr>
+    ${G.map((x, i) => { const mb = member(x.c.memberId) || {}; return `<tr class="${x.paid >= x.due ? 'dc' : ''}"><td>${i + 1}</td><td class="l">${esc(memberName(x.c))}</td><td>${esc(mb.phone || '')}</td><td class="l" style="white-space:normal;font-size:11px">${esc(x.it.join(', '))}</td><td class="r">${m(x.due)}</td><td class="r gr">${m(x.paid)}</td><td class="r rd">${x.paid >= x.due ? '✓' : m(x.due - x.paid)}</td></tr>`; }).join('')}
+    ${G.length ? `<tr class="tt-tong"><td></td><td colspan="3">TỔNG CỘNG (${G.length} người)</td><td class="r">${m(tot.due)}</td><td class="r gr">${m(tot.paid)}</td><td class="r rd">${m(tot.due - tot.paid)}</td></tr>` : '<tr><td colspan="7" style="padding:14px;color:#888">Không có ai phải đóng ngày này</td></tr>'}</table>`; }
+R.lich = (arg) => { const ds = /^\d{4}-\d\d-\d\d$/.test(arg || '') ? arg : ymd(new Date()), sh = n => { const t = new Date(ds + 'T00:00'); t.setDate(t.getDate() + n); return ymd(t); };
+  const b = (t, f, on) => `<button class="${on ? 'on' : ''}" onclick="${f}">${t}</button>`;
+  return `${header('App Chủ Hụi', lichTab === 'khui' ? '📅 Lịch Khui Hụi' : '💰 Lịch Đóng Hụi', 'Tất cả dây hụi theo ngày')}
+  <div class="wrap"><div class="card" style="padding:10px 8px">
+    <div class="seg seg4" style="margin-bottom:8px">${b('📅 Lịch khui hụi', "lichTab='khui';render()", lichTab === 'khui')}${b('💰 Lịch đóng hụi', "lichTab='dong';render()", lichTab === 'dong')}</div>
+    <div class="row" style="gap:6px;justify-content:center;margin-bottom:8px"><div class="seg"><button onclick="go('#/lich/${sh(-1)}')">◀</button></div><input type="date" class="inp" style="max-width:170px" value="${ds}" onchange="this.value&&go('#/lich/'+this.value)"><div class="seg"><button onclick="go('#/lich/${sh(1)}')">▶</button></div><div class="seg"><button onclick="go('#/lich/${ymd(new Date())}')">Hôm nay</button></div></div>
+    <div class="bill-fit"><div class="tt-sheet tt-v2" id="billBox">${lichWrap(lichTab === 'khui' ? 'LỊCH KHUI HỤI' : 'LỊCH ĐÓNG HỤI', ds, lichTab === 'khui' ? lichKhuiSheet(ds) : lichDongSheet(ds))}</div></div>
+    <div class="seg seg4 mt">${b('📄 PDF / In', 'inBill()')}${b('💬 Zalo', `guiSheet('${lichTab === 'khui' ? 'Lịch khui hụi' : 'Lịch đóng hụi'} ${fdate(new Date(ds + 'T00:00'))}','lich-${lichTab}-${ds}')`)}${lichTab === 'dong' ? b('🔔 Nhắc đóng', `lichNhac('${ds}')`) : ''}${b('📗 Excel', `lichCSV('${ds}')`)}</div>
+  </div></div>`; };
+window.lichNhac = ds => { const G = lichDongData(ds).filter(x => x.paid < x.due); if (!G.length) return toast('✅ Mọi người đã đóng đủ');
+  modal(`${cardH('🔔', 'Nhắc đóng hụi ' + fdate(new Date(ds + 'T00:00')))}<div style="max-height:55vh;overflow:auto">${G.map(x => `<div class="pay-line"><span><b>${esc(memberName(x.c))}</b><br><small>${esc(x.it.join(', '))} · còn ${money(x.due - x.paid)}</small></span><button class="btn btn-pink btn-sm" onclick="closeModal();nhacDongHV('${x.c.memberId}')">💬 Gửi bill</button></div>`).join('')}</div><div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`); };
+window.lichCSV = ds => { const q = v => `"${String(v).replace(/"/g, '""')}"`; let out;
+  if (lichTab === 'khui') out = [['LỊCH KHUI HỤI', fdate(new Date(ds + 'T00:00'))], ['#', 'Giờ hốt', 'Mã số', 'Số tiền', 'Khui / lần', 'Ngày mở', 'Ngày mãn (dự kiến)', 'Kỳ / số chân', 'Trạng thái'], ...lichKys(ds).map((x, i) => [i + 1, x.gio, x.d.ma ? x.d.ma + ' - ' + x.d.ten : x.d.ten, x.d.gop, chuKyName(x.d), fdate(x.d.batDau), fdate(kyDate(x.d, x.d.soKy)), x.k + '/' + x.d.soKy, x.xong ? 'Đã hốt' : 'Chưa hốt'])];
+  else out = [['LỊCH ĐÓNG HỤI', fdate(new Date(ds + 'T00:00'))], ['#', 'Hụi viên', 'SĐT', 'Dây đóng', 'Phải đóng', 'Đã đóng', 'Còn lại'], ...lichDongData(ds).map((x, i) => [i + 1, memberName(x.c), (member(x.c.memberId) || {}).phone || '', x.it.join(', '), x.due, x.paid, x.due - x.paid])];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + out.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); a.download = `lich-${lichTab}-${ds}.csv`; a.click(); toast('📗 Đã xuất file Excel'); };
 window.guiTT = async id => { const d = day(id); toast('⏳ Đang tạo hình…'); let cv; try { cv = await billHinh(); } catch (e) { return toast('⚠️ Không tạo được hình'); }
   const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `thong-tin-day-${(d.ma || d.ten).replace(/\s+/g, '-')}.png`, { type: 'image/png' }), url = URL.createObjectURL(blob);
   window.__billFile = file; window.__billUrl = url; window.__billWhy = 'tt'; window.__billMid = '';
