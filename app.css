@@ -644,3 +644,18 @@ table.t td .tag{white-space:normal;line-height:1.2}
 .bill-ngay button{padding:6px 10px;border:1px solid #d9c8f0;border-radius:8px;background:#fff;color:#6a3fb5;font-weight:700;font-size:13px;cursor:pointer}
 .bill-ngay button.pri{background:#7b4fd6;color:#fff;border-color:#7b4fd6}
 .bill-ngay input{height:32px;box-sizing:border-box}
+/* v1512b: biểu tượng to hơn, chữ nhỏ hơn */
+@media (max-width:700px){
+  .tile,.acts .tile{font-size:9.5px;line-height:1.12}
+  .tile .em,.tile.sm .em,.acts .tile .em{font-size:27px;margin-bottom:2px}
+  .stat .bub,.stat.mini .bub{width:32px;height:32px;font-size:17px}
+  .stat .lb,.stat.mini .lb{font-size:9.5px}
+  .stat .v,.stat.mini .v{font-size:12px}
+}
+@media (min-width:701px){
+  .tile,.acts .tile{font-size:11.5px}
+  .tile .em,.tile.sm .em,.acts .tile .em{font-size:34px}
+  .stat .bub{width:46px;height:46px;font-size:23px}
+  .stat .lb{font-size:11.5px}
+  .stat.mini .bub{width:36px;height:36px;font-size:19px}.stat.mini .lb{font-size:11px}
+}

@@ -112,3 +112,10 @@ html { background: #ffe9a8; } body.hvapp { min-height: 100vh; }
 .hv-card.bill .wrap { padding: 0; max-width: 100%; } .hv-card.bill .pg { max-width: 100%; box-sizing: border-box; }
 .hv-col > * { max-width: 100%; box-sizing: border-box; } .hv-card.bill { overflow: hidden; } .hv-card.bill .bill-fit { max-width: 100%; }
 .hv-kv select.inp { width: auto !important; flex: none; }
+/* v1512b: biểu tượng to hơn, chữ nhỏ hơn */
+.hv-tabs button{font-size:11px}
+.hv-tabs button i{font-size:30px;line-height:34px}
+.hv-st > div{font-size:11px}
+.hv-st > div i{font-size:30px}
+.hv-qk button{font-size:11px}
+.hv-qk button i{font-size:34px;line-height:40px}
