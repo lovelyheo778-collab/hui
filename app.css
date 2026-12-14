@@ -440,3 +440,48 @@ body[class*="al-"] .wrap>.card,body[class*="al-"] .tile,body[class*="al-"] .stat
 /* Vé răng cưa */
 .ad-tem .card,.ad-tem .tile,.ad-tem .stat{border:2px dashed var(--k9b4fe0);border-radius:6px;background-image:radial-gradient(circle at 0 50%,transparent 9px,#fff 10px),radial-gradient(circle at 100% 50%,transparent 9px,#fff 10px);background-size:51% 100%;background-position:left,right;background-repeat:no-repeat}
 .app{z-index:1}#leDeco span{z-index:0;font-size:38px;opacity:.5}
+/* Trang trí lễ / chủ đề dễ thương: hình bay nhẹ, dây cờ, sticker */
+#leDeco{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+#leDeco span{position:absolute;opacity:.8;z-index:0;filter:drop-shadow(0 3px 3px #0002);animation:leBay 6s ease-in-out infinite alternate}
+@keyframes leBay{0%{transform:translateY(-10px) rotate(-10deg)}100%{transform:translateY(14px) rotate(10deg)}}
+@media (prefers-reduced-motion:reduce){#leDeco span{animation:none}}
+.le-bunting{position:absolute;top:0;left:0;right:0;white-space:nowrap;font-size:17px;letter-spacing:5px;text-align:center;padding:2px 0;background:linear-gradient(#ffffffcc,#ffffff55);border-bottom:2px dashed #ffffffaa}
+body[class*="al-"] .wrap>.card{position:relative}
+body[class*="al-"] .wrap>.card::after{content:var(--stk);position:absolute;right:12px;top:-16px;font-size:28px;transform:rotate(12deg);filter:drop-shadow(0 2px 2px #0003)}
+body[class*="al-"] .tile{position:relative}
+body[class*="al-"] .tile:nth-child(3n+1)::after{content:var(--stk2);position:absolute;right:-4px;top:-10px;font-size:20px;transform:rotate(-12deg)}
+body[class*="al-"] .stat{position:relative}
+/* Kiểu mới – xem trước */
+.dcp-bong{background:radial-gradient(circle at 30% 40%,#fff 0 6px,#b3e5fc 7px 10px,transparent 11px),radial-gradient(circle at 70% 60%,#fff 0 4px,#f8bbd0 5px 8px,transparent 9px),#f3faff}
+.dcp-sticker{background:#fff;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 5px #ddd}.dcp-chambi{background:radial-gradient(circle,#f48fb1 0 4px,transparent 5px) 0 0/14px 14px,#fff}
+.dcp-neon{background:#1a1030;box-shadow:inset 0 0 8px #e040fb}.dcp-kinh{background:linear-gradient(135deg,#ffffff,#e3e7ff)}.dcp-ren{background:radial-gradient(circle at 50% 0,#fff 5px,#f8bbd0 6px) 0 0/12px 10px}
+.dcp-washi{background:linear-gradient(90deg,transparent 30%,#ffcc80aa 30% 70%,transparent 70%),#fff}
+/* Bong bóng */
+.ad-bong .card,.ad-bong .tile,.ad-bong .stat{border-radius:40px;border-width:3px;box-shadow:inset 0 -6px 0 #0000000d,0 6px 16px #0002}
+.ad-bong .tile{background-color:#fff;background-image:radial-gradient(circle at 18% 22%,#ffffffcc 0 8px,transparent 9px),radial-gradient(circle at 84% 78%,#ffffff99 0 5px,transparent 6px)}
+.ad-bong .btn{border-radius:60px}
+/* Nhãn dán */
+.ad-sticker .card,.ad-sticker .tile,.ad-sticker .stat{border:5px solid #fff;outline:2px solid var(--kd9c2f5);border-radius:18px;box-shadow:0 8px 14px #0003}
+.ad-sticker .tile:nth-child(odd){transform:rotate(-1.5deg)}.ad-sticker .tile:nth-child(even){transform:rotate(1.5deg)}
+/* Chấm bi */
+.ad-chambi .card,.ad-chambi .tile,.ad-chambi .stat{border:3px dotted var(--k9b4fe0);border-radius:20px}
+.ad-chambi .tile,.ad-chambi .stat{background-color:#fff;background-image:radial-gradient(circle,var(--kefe3ff) 0 4px,transparent 5px);background-size:18px 18px}
+/* Đèn neon */
+.ad-neon .card,.ad-neon .tile,.ad-neon .stat{border:2px solid var(--k9b4fe0);box-shadow:0 0 6px var(--k9b4fe0),0 0 16px var(--kc05cf0),inset 0 0 8px var(--kefe3ff)}
+.ad-neon .pill-title{box-shadow:0 0 10px var(--k9b4fe0),0 0 24px var(--kc05cf0)}
+/* Kính mờ */
+.ad-kinh .card,.ad-kinh .tile,.ad-kinh .stat{background:#ffffff99!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1.5px solid #ffffffcc;box-shadow:0 8px 24px #0002}
+/* Viền ren */
+.ad-ren .card,.ad-ren .tile,.ad-ren .stat{border:none;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--kd9c2f5);border-radius:16px;outline:3px dotted var(--kd9c2f5);outline-offset:5px}
+/* Băng dính */
+.ad-washi .card,.ad-washi .tile,.ad-washi .stat{position:relative;border-radius:6px;box-shadow:2px 4px 10px #0002}
+.ad-washi .wrap>.card::before,.ad-washi .tile::before{content:'';position:absolute;top:-9px;left:50%;width:70px;height:20px;transform:translateX(-50%) rotate(-3deg);background:repeating-linear-gradient(45deg,var(--kefe3ff) 0 6px,var(--kd9c2f5) 6px 12px);opacity:.85;z-index:2}
+/* Phiếu với kiểu mới */
+.dc-bong{border-radius:40px;padding:22px}.dc-bong table.b2{border-radius:18px;overflow:hidden}.dc-bong .b2-top{border-radius:30px}
+.dc-sticker{border:8px solid #fff;outline:3px solid var(--b2line);box-shadow:0 10px 20px #0003}
+.dc-chambi{border:5px dotted var(--b2a);background-image:radial-gradient(circle,var(--b2s) 0 5px,transparent 6px);background-size:22px 22px}
+.dc-neon{border:3px solid var(--b2a);box-shadow:0 0 10px var(--b2a),0 0 26px var(--b2b)}
+.dc-kinh{background:linear-gradient(135deg,#ffffffee,var(--b2l));border:2px solid #fff;box-shadow:0 10px 30px #0002}
+.dc-ren{border:none;box-shadow:0 0 0 4px #fff,0 0 0 7px var(--b2line);outline:4px dotted var(--b2line);outline-offset:8px;margin:12px auto}
+.dc-washi::before{content:'';position:absolute;top:2px;left:40px;width:120px;height:26px;transform:rotate(-6deg);background:repeating-linear-gradient(45deg,var(--b2s) 0 8px,#fff 8px 16px);opacity:.9;z-index:3}
+.dc-washi::after{content:'';position:absolute;top:2px;right:40px;width:120px;height:26px;transform:rotate(6deg);background:repeating-linear-gradient(45deg,var(--b2s) 0 8px,#fff 8px 16px);opacity:.9;z-index:3}
