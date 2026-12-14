@@ -612,3 +612,4 @@ table.t td .tag{white-space:normal;line-height:1.2}
 .tt-chu-y span { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 3px; border: 1px solid #0002; }
 .cy-moi { background: #ffe066; } .cy-man { background: #d8f0ff; }
 .tt-chu-y i{font-style:normal}
+.tt-v2 .tt-g td span.cy-moi,.tt-v2 .tt-g td span.cy-man{padding:0 4px;border-radius:4px}
