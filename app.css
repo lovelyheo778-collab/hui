@@ -605,3 +605,10 @@ body[class*="al-"] .stat{position:relative}
 }
 .tbl-wrap{overflow-x:auto}
 table.t td .tag{white-space:normal;line-height:1.2}
+.tt-v2 .tt-g tr.tt-moi td { background: #ffe066 !important; }
+.tt-v2 .tt-g tr.tt-man td { background: #d8f0ff !important; }
+.tt-v2 .tt-chu-y { display: flex; gap: 14px; justify-content: center; font-size: 11px; font-weight: 700; margin-top: 5px; position: relative; }
+.tt-v2 .tt-le .tt-chu-y { color: #fff; }
+.tt-chu-y span { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 3px; border: 1px solid #0002; }
+.cy-moi { background: #ffe066; } .cy-man { background: #d8f0ff; }
+.tt-chu-y i{font-style:normal}

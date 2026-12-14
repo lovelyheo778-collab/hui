@@ -1809,10 +1809,11 @@ function lichWrap(title, ds, inner) { const key = ttThKey(), th = BILL_TH[key] |
       <div class="tt-ttl"><h2>${title}</h2><div class="tt-dn">${THU[t.getDay()]}, Ngày ${fdate(t)}</div></div><div class="tt-shop" style="visibility:hidden"></div></div>
     ${inner}<div class="tt-foot">${esc(S.owner.shop || '')}</div></div>`; }
 function lichKhuiSheet(ds) { const L = lichKys(ds), a = L.filter(x => !x.xong), b = L.filter(x => x.xong), m = n => n.toLocaleString('en-US');
-  const row = (x, i) => `<tr class="${x.k === x.d.soKy ? 'tt-man' : ''}"><td>${i}</td><td class="rd">${esc(x.gio)}</td><td class="l">${esc(x.d.ma ? x.d.ma + ' - ' + x.d.ten : x.d.ten)}</td><td class="r">${m(x.d.gop)}</td><td>${esc(chuKyName(x.d).replace(' khui 1 lần', ''))}</td><td>${fdate(x.d.batDau)}</td><td>${fdate(kyDate(x.d, x.d.soKy))}</td><td>${x.k}/${x.d.soKy}</td></tr>`;
+  const row = (x, i) => `<tr class="${x.k === 1 ? 'tt-moi' : x.k === x.d.soKy ? 'tt-man' : ''}"><td>${i}</td><td class="rd">${esc(x.gio)}</td><td class="l" style="color:${mauDay(x.d)}">${esc(x.d.ma ? x.d.ma + ' - ' + x.d.ten : x.d.ten)}</td><td class="r">${m(x.d.gop)}</td><td>${esc(chuKyName(x.d).replace(' khui 1 lần', ''))}</td><td>${fdate(x.d.batDau)}</td><td>${fdate(kyDate(x.d, x.d.soKy))}</td><td>${x.k}/${x.d.soKy}</td></tr>`;
   return `<table class="tt-tb tt-g"><tr><th>#</th><th>Giờ hốt</th><th>Mã số</th><th>Số tiền</th><th>Khui / lần</th><th>Ngày mở</th><th>Ngày mãn<br>(dự kiến)</th><th>Kỳ hụi /<br>số chân</th></tr>
     ${a.map((x, i) => row(x, i + 1)).join('')}${b.length ? `<tr><td></td><td></td><td class="l gr" colspan="6">Đã hốt ${b.length} dây</td></tr>${b.map((x, i) => row(x, a.length + i + 1)).join('')}` : ''}
-    ${L.length ? '' : '<tr><td colspan="8" style="padding:14px;color:#888">Không có dây nào khui ngày này</td></tr>'}</table>`; }
+    ${L.length ? '' : '<tr><td colspan="8" style="padding:14px;color:#888">Không có dây nào khui ngày này</td></tr>'}</table>
+    ${L.some(x => x.k === 1 || x.k === x.d.soKy) ? `<div class="tt-chu-y">${L.some(x => x.k === 1) ? '<i><span class="cy-moi"></span>Dây bắt đầu khui hôm nay</i>' : ''}${L.some(x => x.k === x.d.soKy && x.k !== 1) ? '<i><span class="cy-man"></span>Dây mãn hôm nay</i>' : ''}</div>` : ''}`; }
 function lichDongData(ds) { const g = new Map();
   lichKys(ds).forEach(({ d, k }) => daysChans(S, d.id).forEach(c => { const due = dueOf(S, d, c, k); if (!due) return; const x = g.get(c.memberId) || { c, it: [], due: 0, paid: 0 }; g.set(c.memberId, x);
     const p = Math.min(due, paidOf(S, c.id, k)); x.it.push(`${d.ma || d.ten}${daysChans(S, d.id).filter(y => y.memberId === c.memberId).length > 1 ? ' c' + c.stt : ''}`); x.due += due; x.paid += p; }));
