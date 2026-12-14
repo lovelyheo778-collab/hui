@@ -332,7 +332,7 @@ table.t.compact td,table.t.compact th{padding:6px 5px}
 .pg-sign>div{display:flex;flex-direction:column;align-items:center;gap:4px}.pg-sign small{color:var(--k6b5a80)}
 .pg-ok{color:#2e9e4f;font-weight:800;font-size:13px}.pg-sp{height:30px}
 .pg-name{margin-top:6px;font-size:13px;color:var(--k1d1030)}
-.go-home{display:flex;justify-content:center;margin:18px 0 28px}.go-home .btn{min-width:220px}
+.go-home{display:flex;justify-content:center;margin:14px auto 24px;max-width:1100px;padding:0 12px;box-sizing:border-box}.go-home .seg{max-width:420px}
 /* phiếu giao hụi: phông chữ thường của app */
 .pg-box,.pg-day,.pg-date,.pg-sign{font-family:Nunito,sans-serif}
 .pg-day{font-family:'Baloo 2',Nunito,sans-serif}

@@ -862,7 +862,7 @@ R.day = (id) => {
     <div class="acts mt">${[['💲', 'Thu tiền', `go('#/collect/${id}')`], ['👑', d.loai === 'hotky1' ? 'Giao hụi' : 'Hốt hụi', `go('#/hot/${id}')`], ['📒', 'Công nợ', `go('#/debt/${id}')`], ['👥', 'Thêm HV', `addMemberToDay('${id}')`], ['🔁', 'Sang chân', `dsSang('${id}')`]].map(([e, t, f]) => `<button class="tile sm" onclick="${f}"><span class="em">${e}</span>${t}</button>`).join('')}</div>
     <div class="seg seg4 mt">${[['cfg', '⚙️ Cấu hình'], ['hv', '👥 Hụi viên'], ['ky', '💰 Góp & hốt'], ['log', '🧾 Bill']].map(([k, t]) => `<button class="${dayTab === k ? 'on' : ''}" onclick="dayTab='${k}';render()">${t}</button>`).join('')}</div>
     ${dayTab === 'tt' ? `<div class="card mt" id="ttCard" style="padding:10px 8px"><div class="row between" style="margin-bottom:6px"><b>📋 Thông tin dây hụi</b><div class="seg"><button onclick="dayTab='ky';render()" style="padding:5px 14px">✕ Đóng</button></div></div>${ttBlock(id)}</div>` : `<div class="card mt tbl-wrap">${dayTabContent(d, chans, done)}</div>`}
-    <div class="seg seg4 mt">${[['📑 Sao chép dây', `go('#/create/copy-${id}')`], ['📗 Xuất Excel', `exportCSV('${id}')`]].map(([t, f]) => `<button onclick="${f}">${t}</button>`).join('')}</div>
+    <div class="seg seg4 mt">${[['📑 Sao chép dây', `go('#/create/copy-${id}')`], ['📗 Xuất Excel', `exportCSV('${id}')`], ['🏠 Trang chủ', `go('#/home')`]].map(([t, f]) => `<button onclick="${f}">${t}</button>`).join('')}</div>
   </div>`;
 };
 function cfgView(d, chans) {
@@ -1818,7 +1818,7 @@ function render(keepFocus) {
   const fn = ['collect', 'debt', 'hot', 'wheel', 'day', 'ttday'].includes(name) && !day(arg) ? () => `${header('App Chủ Hụi', '📋 Chưa có dây hụi')}<div class="wrap narrow"><div class="card" style="text-align:center"><div class="empty">Chưa có dây hụi nào (hoặc dây đã bị xóa).</div><button class="btn btn-pink mt" onclick="go('#/create')">＋ Tạo dây hụi</button></div></div>` : R[name] || R.home;
   const focusId = keepFocus && document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement : null;
   const pos = focusId ? focusId.selectionStart : 0; const ph = focusId && focusId.placeholder;
-  $('#app').innerHTML = fn(arg) + (name === 'home' ? `<div style="text-align:center;color:#666;font-size:12px;margin:10px 0 24px">${CLOUD && fbUser ? `<span id="fbState">${fbState}</span> · ${esc(fbUser.email || '')}<br>` : ''}Phiên bản ${window.APP_VER || ''}</div>` : '') + (name !== 'home' && name !== 'login' ? `<div class="go-home"><button class="btn btn-white" onclick="go('#/home')">🏠 Về trang chủ</button></div>` : '');
+  $('#app').innerHTML = fn(arg) + (name === 'home' ? `<div style="text-align:center;color:#666;font-size:12px;margin:10px 0 24px">${CLOUD && fbUser ? `<span id="fbState">${fbState}</span> · ${esc(fbUser.email || '')}<br>` : ''}Phiên bản ${window.APP_VER || ''}</div>` : '') + (name !== 'home' && name !== 'login' && name !== 'day' && name !== 'ttday' ? `<div class="go-home"><div class="seg seg4"><button onclick="go('#/home')">🏠 Về trang chủ</button></div></div>` : '');
   if (ph) { const el = $$('input').find(i => i.placeholder === ph); if (el) { el.focus(); el.setSelectionRange(pos, pos); } }
   $$('table.t').forEach(t => { if (!t.parentElement.classList.contains('scroll')) { const w = document.createElement('div'); w.className = 'scroll'; t.before(w); w.appendChild(t); } });
   drawFakeQR(); fitBill(); setTimeout(fitBill, 300);
