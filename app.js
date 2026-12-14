@@ -1544,8 +1544,27 @@ function render(keepFocus) {
 }
 // Ô nhập tiền: tự thêm dấu chấm ngăn cách hàng nghìn khi gõ
 // Máy tính (chuột): không sửa ô khi đang gõ để bộ gõ tiếng Việt không bị lỗi – hiện dòng nhắc có dấu chấm, rời ô mới định dạng. Điện thoại: định dạng ngay trong ô.
-const COARSE = matchMedia('(pointer: coarse)').matches;
-window.selMoney = t => { t.select(); setTimeout(() => { try { if (document.activeElement === t) t.select(); } catch (_) {} }, 0); }; // bấm vào ô là chọn xanh hết số, gõ số mới thay luôn
+const COARSE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // chỉ điện thoại / máy tính bảng
+// Máy tính: bàn phím số trên màn hình cho ô tiền (bấm chuột vẫn nhập được dù bàn phím / bộ gõ có trục trặc)
+let kpT = null;
+function kpShow(t) {
+  if (COARSE) return; kpT = t; let k = $('#kpad');
+  if (!k) { k = document.createElement('div'); k.id = 'kpad'; k.style.cssText = 'position:absolute;z-index:9999;background:#fff;border:2px solid #b98be0;border-radius:14px;padding:8px;box-shadow:0 8px 24px rgba(90,40,140,.25);display:grid;grid-template-columns:repeat(4,52px);gap:6px';
+    k.innerHTML = ['7', '8', '9', '⌫', '4', '5', '6', 'C', '1', '2', '3', '000', '0', '00', '✔ Xong'].map(x => `<button type="button" data-k="${x}" style="height:44px;border-radius:10px;border:1.5px solid #d9c2f0;background:${x === '✔ Xong' ? '#e91e8c;color:#fff;grid-column:span 2' : '#faf5ff;color:#4a1d7a'};font-weight:800;font-size:18px;cursor:pointer">${x}</button>`).join('');
+    k.addEventListener('mousedown', e => e.preventDefault());
+    k.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !kpT) return; const x = b.dataset.k; let dg = kpT.value.replace(/\D/g, '');
+      if (x === '✔ Xong') { kpT.blur(); return; }
+      const sel = kpT.selectionStart === 0 && kpT.selectionEnd >= kpT.value.length && kpT.value.length; if (sel) dg = '';
+      dg = x === '⌫' ? dg.slice(0, -1) : x === 'C' ? '' : (dg + x).replace(/^0+(?=\d)/, '');
+      kpT.value = dg ? dg.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : ''; kpT.setSelectionRange(kpT.value.length, kpT.value.length);
+      kpT.dispatchEvent(new Event('input', { bubbles: true })); if (kpT.getAttribute('oninput') === null && kpT.id && kpT.id.startsWith('f_') && $('#f_loai')) try { cfUpdate(); } catch (_) {} });
+    document.body.appendChild(k); }
+  const r = t.getBoundingClientRect(); k.style.display = 'grid'; k.style.top = (r.bottom + window.scrollY + 6) + 'px'; k.style.left = Math.max(8, r.right + window.scrollX - 244) + 'px';
+}
+document.addEventListener('focusin', e => { const t = e.target; if (t.matches && t.matches('input[data-money]')) kpShow(t); else if ($('#kpad')) $('#kpad').style.display = 'none'; });
+document.addEventListener('focusout', e => { if (e.target === kpT) setTimeout(() => { if (document.activeElement !== kpT && $('#kpad')) $('#kpad').style.display = 'none'; }, 0); });
+window.addEventListener('hashchange', () => { if ($('#kpad')) $('#kpad').style.display = 'none'; });
+window.selMoney = t => { t.select(); const v0 = t.value; setTimeout(() => { try { if (document.activeElement === t && t.value === v0) t.select(); } catch (_) {} }, 0); }; // bấm vào ô là chọn xanh hết số, gõ số mới thay luôn
 function fmtMoneyInput(t) {
   const after = t.value.slice(t.selectionEnd || t.value.length).replace(/\D/g, '').length;
   const dg = t.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
