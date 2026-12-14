@@ -473,7 +473,7 @@ R.home = () => {
       </div>
     </div>
     <div class="tiles mt" style="grid-template-columns:repeat(5,1fr)">
-      ${[['☁️', 'Sao lưu<br>dữ liệu', "exportData()"], ['📥', 'Khôi phục<br>dữ liệu', "soon('Khôi phục dữ liệu')"], ['⚙️', 'Cài đặt<br>ứng dụng', "go('#/settings')"], ['👑', 'Bản quyền<br>(FREE / PRO)', "go('#/license')"], ['🎧', 'Hỗ trợ<br>& Hướng dẫn', "soon('Hỗ trợ & Hướng dẫn')"]].map(([e, t, f]) => `<button class="tile sm" onclick="${f}"><span class="em">${e}</span>${t}</button>`).join('')}
+      ${[['☁️', 'Sao lưu<br>dữ liệu', "exportData()"], ['📥', 'Khôi phục<br>dữ liệu', "soon('Khôi phục dữ liệu')"], ['⚙️', 'Cài đặt<br>ứng dụng', "go('#/settings')"], ['🎨', 'Giao diện<br>màu & trang trí', "doiNenBill()"], ['👑', 'Bản quyền<br>(FREE / PRO)', "go('#/license')"], ['🎧', 'Hỗ trợ<br>& Hướng dẫn', "soon('Hỗ trợ & Hướng dẫn')"]].map(([e, t, f]) => `<button class="tile sm" onclick="${f}"><span class="em">${e}</span>${t}</button>`).join('')}
     </div>
   </div>`;
 };
@@ -1480,7 +1480,22 @@ const BILL_DC = { hiendai: ['✨', 'Hiện đại'], codien: ['📜', 'Cổ đi�
 const billDc = () => BILL_DC[S.owner.billDecor] ? S.owner.billDecor : 'hiendai';
 const billTh = () => BILL_LE[S.owner.billTheme] || BILL_TH[S.owner.billTheme] || BILL_TH.tim;
 const billStyle = () => { const o = S.owner, t = billTh(); return `--b2a:${t[1]};--b2b:${t[2]};--b2line:${t[3]};--b2l:${t[4]};--b2s:${t[5]};--b2n:${t[6]};--b2t:${t[11] || t[2]};${o.billBg ? `background-image:url(${o.billBg})` : t[7] ? `background:${t[7]}` : ''}`; };
-window.doiNenBill = () => { const o = S.owner; modal(`${cardH('🎨', 'Đổi nền phiếu đóng hụi')}<div class="f-note" style="margin:0 0 6px">Chọn kiểu trang trí, màu hoặc chủ đề lễ. Có thể tải ảnh nền và logo riêng của tiệm.</div>
+const KCOL_A = '9b4fe0 6c1fb5 4a1185 efe3ff d9c2f5 f3e6ff ead6ff f6e8ff a95ef0 6d22b8 4d1189 9a4ee3 6a20b3 a65cf0 6a1fb3 a359ec 6c22b6 f4e9ff d6bdf3 f6eeff dcc6f6 b06cf2 7426c0 9a4fe2 6d23b7 eadcf9 fbf6ff f3eaff cdb2ef f1e6ff fbe6ff 8c2ad6 e3d0f7 f6ecff c9a6ee eadcf7 f4eaff e1ccf8 f3e4ff a03be0 c05cf0 fbf2ff e2c4fa f4f2f8 cfcad8 c9b6e0 fbf7ff efe4fb 8e2de2 2b1546 eee3f5 1d1030 6b5a80'.split(' '), KCOL_B = 'ff7fc0 e8288a ff73b4 e0287f ffe9f4 ffe3ef ff8ac6 b0156a ffe6f2 a3125e fff0fa f5bde0 f5a8d6 c2185b fff0f7 ffe3f1 e94fa1 d81b60'.split(' ');
+const hex2hsl = h => { const r = parseInt(h.slice(0, 2), 16) / 255, g = parseInt(h.slice(2, 4), 16) / 255, b = parseInt(h.slice(4, 6), 16) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; let hh = 0, ss = 0;
+  if (d) { ss = d / (1 - Math.abs(2 * l - 1)); hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hh *= 60; if (hh < 0) hh += 360; } return [hh, ss, l]; };
+let appThKey = '';
+function applyAppTheme() { // đổi màu + kiểu trang trí cho cả app (theo lựa chọn của chủ hụi)
+  const o = S && S.owner || {}, key = (o.billTheme || 'tim') + '|' + billDc(); document.body.className = document.body.className.replace(/\b(ad|al)-\S+/g, '').trim() + ' ad-' + billDc() + (BILL_LE[o.billTheme] ? ' al-' + o.billTheme : '');
+  if (key === appThKey) return; appThKey = key;
+  let st = document.getElementById('appTheme'); if (!st) { st = document.createElement('style'); st.id = 'appTheme'; document.head.appendChild(st); }
+  const t = billTh(), le = BILL_LE[o.billTheme]; let deco = document.getElementById('leDeco');
+  if (le) { if (!deco) { deco = document.createElement('div'); deco.id = 'leDeco'; document.body.appendChild(deco); } deco.innerHTML = `<span class="d1">${le[8][0]}</span><span class="d2">${le[8][1]}</span><span class="d3">${le[8][1]}</span><span class="d4">${le[8][0]}</span>`; } else if (deco) deco.remove();
+  if (!o.billTheme || o.billTheme === 'tim') { st.textContent = ''; return; }
+  const [hA, sA] = hex2hsl(t[1].slice(1)), [hB, sB] = hex2hsl(t[2].slice(1)), gray = sA < 0.15;
+  const cv = (h, hue, sat) => { const [, ss, l] = hex2hsl(h); const s2 = gray ? ss * 0.06 : Math.min(1, ss * Math.max(0.6, sat)); return `hsl(${Math.round(hue)},${Math.round(s2 * 100)}%,${Math.round(l * 100)}%)`; };
+  st.textContent = ':root{' + KCOL_A.map(h => `--k${h}:${cv(h, hA, sA)}`).concat(KCOL_B.map(h => `--k${h}:${cv(h, hB, sB)}`)).join(';') + '}' + (le ? `body{background:${le[7]} fixed!important}` : '');
+}
+window.doiNenBill = () => { const o = S.owner; modal(`${cardH('🎨', 'Giao diện app & phiếu')}<div class="f-note" style="margin:0 0 6px">Chọn kiểu trang trí, màu hoặc chủ đề lễ – áp dụng cho <b>cả app và phiếu đóng hụi</b>. Ảnh nền và logo tải lên dùng cho phiếu.</div>
   <b>🎨 Màu trơn</b><div class="th-sw mt">${Object.entries(BILL_TH).map(([k, t]) => `<button class="${(o.billTheme || 'tim') === k ? 'on' : ''}" onclick="S.owner.billTheme='${k}';save();closeModal();render();doiNenBill()"><i style="background:linear-gradient(90deg,${t[1]},${t[2]})"></i>${t[0]}</button>`).join('')}</div>
   <b class="mt" style="display:block;margin-top:12px">🖼️ Kiểu trang trí</b><div class="th-sw mt">${Object.entries(BILL_DC).map(([k, t]) => `<button class="${billDc() === k ? 'on' : ''}" onclick="S.owner.billDecor='${k}';save();closeModal();render();doiNenBill()"><i class="dcp dcp-${k}">${t[0]}</i>${t[1]}</button>`).join('')}</div>
   <b class="mt" style="display:block;margin-top:12px">🎉 Chủ đề lễ, Tết</b><div class="th-sw mt">${Object.entries(BILL_LE).map(([k, t]) => `<button class="${o.billTheme === k ? 'on' : ''}" onclick="S.owner.billTheme='${k}';save();closeModal();render();doiNenBill()"><i style="background:${t[7]};font-size:20px;line-height:34px">${t[8].join('')}</i>${t[0]}</button>`).join('')}</div>
@@ -1505,7 +1520,7 @@ R.bill = (mid) => {
       <td class="note">${hotNay ? '<b class="c-red">👑 Hốt kỳ này</b>' : lanTxt(l)}</td></tr>${l.thao ? `<tr class="thao"><td></td><td class="l" style="border-left:5px solid ${mauDay(l.d)}">${tenDay(l.d)}</td><td colspan="6" class="note">🎁 Góp thảo kỳ 1 (${l.r.chans.filter(c => wonKy(S, c) !== 1).length} chân × ${money(thaoK1(l.d, 1))}${lanOf(l.d, 1) > 1 ? ` · ${money(Math.floor(thaoK1(l.d, 1) / lanOf(l.d, 1)))}/lần` : ''})</td><td class="c-red b">${money(l.thao)}</td><td></td><td class="note">Góp thảo${lanOf(l.d, 1) > 1 ? ` lần: ${lanOf(l.d, 1)}` : ''}</td></tr>` : ''}`; };
   const hui = lines.filter(l => l.d.loai !== 'gop'), gop = lines.filter(l => l.d.loai === 'gop'); let n = 0;
   return `<div class="hdr" style="height:90px"><button class="back" onclick="history.back()">←</button><div class="titles"><div class="pill-title">🧾 Phiếu Đóng Hụi</div></div></div>
-  <div class="wrap"><div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="btn btn-white btn-sm" onclick="doiNenBill()">🎨 Đổi nền phiếu</button></div><div class="bill-fit"><div class="bill2 dc-${billDc()} ${S.owner.billBg ? 'has-bg' : ''}" id="billBox" style="${billStyle()}">
+  <div class="wrap"><div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="btn btn-white btn-sm" onclick="doiNenBill()">🎨 Đổi giao diện</button></div><div class="bill-fit"><div class="bill2 dc-${billDc()} ${S.owner.billBg ? 'has-bg' : ''}" id="billBox" style="${billStyle()}">
     <span class="b2-c c1">${(billTh()[8] || ['🌸'])[0]}</span><span class="b2-c c2">${(billTh()[8] || [, '🌸'])[1]}</span><span class="b2-c c3">${(billTh()[8] || [, '🌸'])[1]}</span><span class="b2-c c4">${(billTh()[8] || ['🌸'])[0]}</span>
     <div class="b2-top"><div class="b2-shop"><b>👑 ${esc(S.owner.shop)}</b><div>Địa chỉ: ${esc(S.owner.address)}</div><div>Điện thoại: ${esc(S.owner.phone)}</div><div>STK: ${esc(bank.bank)} – ${esc(bank.no)}</div></div>
       <div class="b2-title"><h1>${(billTh()[8] || ['💗'])[0]} PHIẾU ĐÓNG HỤI ${(billTh()[8] || [, '💗'])[1]}</h1><div class="b2-date">Ngày ${today.getDate()} tháng ${today.getMonth() + 1} năm ${today.getFullYear()}</div></div><div class="b2-shop" style="text-align:right"><img src="${S.owner.billLogo || 'assets/acct_girl.jpg'}" class="b2-av"></div></div>
@@ -1552,7 +1567,7 @@ R.license = () => `${header('Bản quyền ứng dụng', '', 'Một số điệ
   </div>
   <div class="card mt"><b>ℹ️ Lưu ý:</b> 1 số điện thoại dùng cả 2 app • Bản quyền 2 app riêng biệt • Mua PRO app nào chỉ mở khóa app đó. (Bản demo: bản quyền chỉ mô phỏng – bản chính kiểm tra tại máy chủ.)</div></div>`;
 R.settings = () => `${header('App Chủ Hụi', '⚙️ Cài Đặt Ứng Dụng')}
-  <div class="wrap"><div class="card">${cardH('🏠', 'Thông tin chủ hụi (hiện trên bill)')}
+  <div class="wrap"><div class="card mt row between" style="gap:8px"><b>🎨 Giao diện: ${esc((billTh() || [])[0] || '')} · ${esc(BILL_DC[billDc()][1])}</b><button class="btn btn-pink btn-sm" onclick="doiNenBill()">Đổi màu & trang trí</button></div><div class="card mt">${cardH('🏠', 'Thông tin chủ hụi (hiện trên bill)')}
     <div class="field"><label>Tên tiệm hụi</label><input class="inp" id="s_shop" value="${esc(S.owner.shop)}"></div>
     <div class="field"><label>Điện thoại</label><input class="inp" id="s_phone" value="${esc(S.owner.phone)}"></div>
     <div class="field"><label>Địa chỉ</label><input class="inp" id="s_addr" value="${esc(S.owner.address)}"></div>
@@ -1589,7 +1604,7 @@ window.exportData = () => { const a = document.createElement('a'); a.href = URL.
 /* ---------------- ROUTER ---------------- */
 function render(keepFocus) {
   const h = location.hash.replace(/^#\/?/, '') || 'home';
-  const [name, arg] = h.split('/');
+  const [name, arg] = h.split('/'); if (S) applyAppTheme();
   if (CLOUD && !fbReady) { $('#app').innerHTML = `<div class="wrap narrow"><div class="card" style="text-align:center;margin-top:80px"><div style="font-size:40px">☁️</div><b>Đang kết nối máy chủ…</b></div></div>`; return; }
   if (!(CLOUD ? fbUser : localStorage.getItem('hui_login')) && name !== 'login') { location.hash = '#/login'; return; }
   if (CLOUD && fbUser && name === 'login') { location.hash = '#/home'; return; }
