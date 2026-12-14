@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>App Hụi Viên</title><meta name="theme-color" content="#e91e8c"><link rel="stylesheet" id="appcss" href="app.css"></head>
+<title>App Hụi Viên</title><meta name="theme-color" content="#e91e8c"><link rel="stylesheet" id="appcss" href="app.css"><link rel="stylesheet" id="hvcss" href="hv.css"></head>
 <body><div class="app" id="app"></div><div id="recap"></div>
 <div class="roses"><img src="assets/rose_l.jpg" alt=""><img src="assets/rose_r.jpg" alt=""></div>
 <div id="toast"></div>
@@ -8,7 +8,7 @@
 // Luôn nạp bản mới nhất: đọc số phiên bản (không lấy bộ nhớ đệm) rồi nạp app.js / app.css theo phiên bản đó
 (function () {
   function js(src, cb) { var s = document.createElement('script'); s.src = src; s.onload = cb; s.onerror = cb; document.body.appendChild(s); }
-  function start(v) { window.APP_VER = v; document.getElementById('appcss').href = 'app.css?v=' + v;
+  function start(v) { window.APP_VER = v; document.getElementById('appcss').href = 'app.css?v=' + v;document.getElementById("hvcss").href = "hv.css?v=" + v;
     js('firebase-config.js?v=' + v, function () { if (window.FB_CONFIG) js('fb.js?v=' + v, function () { js("app.js?v=" + v, function () { js("hv.js?v=" + v); }); }); else js("app.js?v=" + v, function () { js("hv.js?v=" + v); }); }); }
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { start((t || '').trim() || Date.now()); }).catch(function () { start(Date.now()); });
 })();
