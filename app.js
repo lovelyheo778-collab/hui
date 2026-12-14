@@ -33,10 +33,13 @@ const BUOI = { sang: '☀️ Sáng', chieu: '🌤️ Chiều' };
 
 /* ---------------- STORE ---------------- */
 let S;
-function save() { localStorage.setItem('hui_demo_v1', JSON.stringify(S)); }
+function save() { localStorage.setItem('hui_demo_v1', JSON.stringify(S)); cloudPush(); }
 function load() {
   try { S = JSON.parse(localStorage.getItem('hui_demo_v1')); } catch (e) { S = null; }
-  if (!S || !S.v) { S = seed(); save(); }
+  if (!S || !S.v) { S = seed(); localStorage.setItem('hui_demo_v1', JSON.stringify(S)); }
+  fixS();
+}
+function fixS() {
   S.days.forEach(d => { d.buoi = [...new Set((d.buoi || []).map(b => b === 'toi' ? 'chieu' : b))]; if (!d.buoi.length) d.buoi = ['sang']; }); // chỉ còn buổi sáng / chiều
 }
 function log(action, detail) { S.logs.unshift({ t: Date.now(), who: S.owner.name, action, detail }); }
@@ -394,7 +397,7 @@ function daySelect(cur, route) {
 /* ---------------- SCREENS ---------------- */
 const R = {};
 
-R.login = () => `
+R.login = () => CLOUD ? loginCloud() : `
   ${header('App Chủ Hụi', '', 'Quản lý dây hụi chuyên nghiệp – Dễ dàng – Minh bạch', { noBack: true })}
   <div class="wrap"><div class="card login">
     ${cardH('🔐', 'Đăng ký / Đăng nhập')}
@@ -406,6 +409,22 @@ R.login = () => `
     <p style="text-align:center;font-weight:700;color:#8a6aaa;font-size:14px">Bản demo: bấm Đăng nhập là vào. Gói FREE dùng thử 5 ngày – PRO mua riêng.</p>
   </div></div>`;
 window.doLogin = () => { localStorage.setItem('hui_login', '1'); toast('🎉 Đăng nhập thành công'); go('#/home'); };
+const loginCloud = () => `
+  ${header('App Chủ Hụi', '', 'Quản lý dây hụi chuyên nghiệp – Dễ dàng – Minh bạch', { noBack: true })}
+  <div class="wrap"><div class="card login">
+    ${cardH('🔐', 'Đăng nhập')}
+    <div class="field"><label>📧 Email</label><input class="inp" id="lgEmail" type="email" autocomplete="username" placeholder="VD: chuhui@gmail.com"></div>
+    <div class="field"><label>🔒 Mật khẩu</label><input class="inp" id="lgPass" type="password" autocomplete="current-password" placeholder="Ít nhất 6 ký tự" onkeydown="if(event.key==='Enter')fbLogin()"></div>
+    <div style="text-align:center;margin-top:14px"><button class="btn btn-purple btn-lg" style="width:100%" onclick="fbLogin()">Đăng Nhập</button></div>
+    <div class="grid g2 mt"><button class="btn btn-white" onclick="fbRegister()">👤 Tạo tài khoản mới</button><button class="btn btn-white" onclick="fbForgot()">🔑 Quên mật khẩu</button></div>
+    <p style="text-align:center;font-weight:700;color:#8a6aaa;font-size:14px">☁️ Dữ liệu lưu trên máy chủ – đăng nhập cùng tài khoản trên điện thoại và máy tính sẽ thấy giống nhau.</p>
+  </div></div>`;
+const fbErr = e => ({ 'auth/invalid-credential': 'Sai email hoặc mật khẩu', 'auth/wrong-password': 'Sai mật khẩu', 'auth/user-not-found': 'Chưa có tài khoản với email này', 'auth/email-already-in-use': 'Email này đã có tài khoản – bấm Đăng nhập', 'auth/weak-password': 'Mật khẩu phải từ 6 ký tự', 'auth/invalid-email': 'Email không đúng', 'auth/missing-password': 'Chưa nhập mật khẩu', 'auth/network-request-failed': 'Không có mạng', 'auth/too-many-requests': 'Thử sai nhiều lần – đợi một lát' })[e && e.code] || 'Lỗi: ' + ((e && e.code) || e);
+const lgVal = () => [($('#lgEmail').value || '').trim(), $('#lgPass').value];
+window.fbLogin = async () => { const [em, pw] = lgVal(); if (!em) return toast('⚠️ Nhập email'); try { await FB.signInWithEmailAndPassword(fbAuth, em, pw); toast('🎉 Đăng nhập thành công'); } catch (e) { toast('⚠️ ' + fbErr(e)); } };
+window.fbRegister = async () => { const [em, pw] = lgVal(); if (!em) return toast('⚠️ Nhập email và mật khẩu rồi bấm Tạo tài khoản'); try { await FB.createUserWithEmailAndPassword(fbAuth, em, pw); toast('🎉 Đã tạo tài khoản – dữ liệu trên máy này được đưa lên máy chủ'); } catch (e) { toast('⚠️ ' + fbErr(e)); } };
+window.fbForgot = async () => { const [em] = lgVal(); if (!em) return toast('⚠️ Nhập email trước'); try { await FB.sendPasswordResetEmail(fbAuth, em); toast('📧 Đã gửi email đặt lại mật khẩu'); } catch (e) { toast('⚠️ ' + fbErr(e)); } };
+window.logout = async () => { if (CLOUD) { try { await FB.signOut(fbAuth); } catch (_) {} localStorage.removeItem('hui_demo_v1'); load(); } localStorage.removeItem('hui_login'); go('#/login'); };
 
 R.home = () => {
   const running = S.days.filter(d => d.trangThai === 'chay' && doneKy(S, d) < d.soKy);
@@ -1481,7 +1500,7 @@ R.account = () => `<div style="position:relative"><img src="assets/acct_girl.jpg
   <div style="position:absolute;right:30px;top:60px" class="card"><div style="font-family:'Baloo 2';font-weight:800;font-size:34px;color:var(--p2)">Xin chào bạn!</div><div style="font-weight:800">📱 Số điện thoại: ${esc(S.owner.phone)}</div></div></div>
   <div class="wrap">${[['👤', 'bg-pink', 'Thông tin cá nhân', 'Tên hiển thị, ảnh đại diện'], ['📱', 'bg-blue', 'Đổi số điện thoại', 'Xác minh số mới bằng OTP'], ['🔒', 'bg-orange', 'Đổi mật khẩu', 'Cập nhật mật khẩu đăng nhập'], ['🛡️', 'bg-green', 'Bảo mật tài khoản', 'OTP và xác minh thiết bị'], ['💻', 'bg-blue', 'Thiết bị đã đăng nhập', 'Xem và đăng xuất thiết bị khác'], ['👑', 'bg-purple', 'Bản quyền ứng dụng', 'Xem trạng thái FREE / PRO', "go('#/license')"]]
     .map(([e, bg, t, s, f]) => `<div class="card mt row" style="cursor:pointer" onclick="${f || `soon('${t}')`}"><div class="stat" style="border:none;box-shadow:none;background:none;padding:0"><div class="bub ${bg}">${e}</div></div><div style="flex:1"><div style="font-family:'Baloo 2';font-weight:800;font-size:24px">${t}</div><div style="font-weight:700">${s}</div></div><span style="font-size:30px;color:var(--p2)">›</span></div>`).join('')}
-  <div class="bottom-bar"><button class="btn btn-pink btn-lg" onclick="localStorage.removeItem('hui_login');go('#/login')">⇥ ĐĂNG XUẤT</button></div></div>`;
+  <div class="bottom-bar"><button class="btn btn-pink btn-lg" onclick="logout()">⇥ ĐĂNG XUẤT</button></div></div>`;
 R.license = () => `${header('Bản quyền ứng dụng', '', 'Một số điện thoại – Sử dụng được cả 2 ứng dụng')}
   <div class="wrap"><div class="grid g2">
     <div class="card"><div class="row"><img src="assets/icon_chu.jpg" style="width:110px;border-radius:24px"><div><div style="font-family:'Baloo 2';font-weight:800;font-size:32px;color:var(--p2)">App Chủ Hụi</div><div style="font-weight:700">Quản lý dây hụi, hụi viên, thu chi và bill</div></div></div>
@@ -1533,11 +1552,13 @@ window.exportData = () => { const a = document.createElement('a'); a.href = URL.
 function render(keepFocus) {
   const h = location.hash.replace(/^#\/?/, '') || 'home';
   const [name, arg] = h.split('/');
-  if (!localStorage.getItem('hui_login') && name !== 'login') { location.hash = '#/login'; return; }
+  if (CLOUD && !fbReady) { $('#app').innerHTML = `<div class="wrap narrow"><div class="card" style="text-align:center;margin-top:80px"><div style="font-size:40px">☁️</div><b>Đang kết nối máy chủ…</b></div></div>`; return; }
+  if (!(CLOUD ? fbUser : localStorage.getItem('hui_login')) && name !== 'login') { location.hash = '#/login'; return; }
+  if (CLOUD && fbUser && name === 'login') { location.hash = '#/home'; return; }
   const fn = ['collect', 'debt', 'hot', 'wheel', 'day'].includes(name) && !day(arg) ? () => `${header('App Chủ Hụi', '📋 Chưa có dây hụi')}<div class="wrap narrow"><div class="card" style="text-align:center"><div class="empty">Chưa có dây hụi nào (hoặc dây đã bị xóa).</div><button class="btn btn-pink mt" onclick="go('#/create')">＋ Tạo dây hụi</button></div></div>` : R[name] || R.home;
   const focusId = keepFocus && document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement : null;
   const pos = focusId ? focusId.selectionStart : 0; const ph = focusId && focusId.placeholder;
-  $('#app').innerHTML = fn(arg) + (name === 'home' ? `<div style="text-align:center;color:#a58cc0;font-size:12px;margin:10px 0 24px">Phiên bản ${window.APP_VER || ''}</div>` : '') + (name !== 'home' && name !== 'login' ? `<div class="go-home"><button class="btn btn-white" onclick="go('#/home')">🏠 Về trang chủ</button></div>` : '');
+  $('#app').innerHTML = fn(arg) + (name === 'home' ? `<div style="text-align:center;color:#a58cc0;font-size:12px;margin:10px 0 24px">${CLOUD && fbUser ? `<span id="fbState">${fbState}</span> · ${esc(fbUser.email || '')}<br>` : ''}Phiên bản ${window.APP_VER || ''}</div>` : '') + (name !== 'home' && name !== 'login' ? `<div class="go-home"><button class="btn btn-white" onclick="go('#/home')">🏠 Về trang chủ</button></div>` : '');
   if (ph) { const el = $$('input').find(i => i.placeholder === ph); if (el) { el.focus(); el.setSelectionRange(pos, pos); } }
   $$('table.t').forEach(t => { if (!t.parentElement.classList.contains('scroll')) { const w = document.createElement('div'); w.className = 'scroll'; t.before(w); w.appendChild(t); } });
   drawFakeQR();
@@ -1589,4 +1610,35 @@ document.addEventListener('compositionend', e => { const t = e.target; if (t.mat
 document.addEventListener('focusout', e => { const t = e.target; if (!COARSE && t.matches && t.matches('input[data-money]') && t.value.trim() && !t.matches('#f_amNguong')) { const v = parseMoney(t.value); t.value = t.value.includes('đ') || t.matches('[id^=f_]') ? money(v) : String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); } });
 document.addEventListener('focusout', e => { const t = e.target; if (t.matches && t.matches('input[data-money]')) setTimeout(() => moneyHint(t), 0); });
 window.addEventListener('hashchange', () => { $$('.modal-bg').forEach(m => m.remove()); render(); window.scrollTo(0, 0); });
+/* ---- ĐỒNG BỘ ĐIỆN THOẠI ↔ MÁY TÍNH (Firebase) ---- */
+var CLOUD = !!(window.FB && window.FB_CONFIG);
+var fbAuth, fbDb, fbUser = null, fbReady = !CLOUD, fbUnsub = null, fbTimer = null, fbState = '', fbLastT = 0, fbDefer = false;
+const DEV_ID = localStorage.getItem('hui_dev') || (() => { const x = Math.random().toString(36).slice(2); localStorage.setItem('hui_dev', x); return x; })();
+function fbSet(x) { fbState = x; const el = $('#fbState'); if (el) el.textContent = x; }
+function cloudPush() {
+  if (!CLOUD || !fbUser) return; clearTimeout(fbTimer); fbSet('⏳ Đang lưu…');
+  fbTimer = setTimeout(async () => { const data = JSON.stringify(S), t = Date.now();
+    if (data.length > 950000) return fbSet('⚠️ Dữ liệu quá lớn (ảnh QR) – chưa đồng bộ được');
+    try { await FB.setDoc(FB.doc(fbDb, 'owners', fbUser.uid), { data, t, dev: DEV_ID }); fbLastT = t; fbSet('☁️ Đã đồng bộ'); } catch (e) { fbSet('⚠️ Chưa lưu lên máy chủ – kiểm tra mạng'); } }, 600);
+}
+function fbApply(x) { // nhận dữ liệu từ máy chủ
+  if (localStorage.getItem('hui_demo_v1') && !localStorage.getItem('hui_truoc_dong_bo')) localStorage.setItem('hui_truoc_dong_bo', localStorage.getItem('hui_demo_v1')); // giữ bản cũ của máy này phòng khi cần
+  S = JSON.parse(x.data); fixS(); localStorage.setItem('hui_demo_v1', x.data); fbLastT = x.t || 0;
+}
+const fbBusy = () => /^#\/create/.test(location.hash) || ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement && document.activeElement.tagName) || $('.modal-bg');
+if (CLOUD) {
+  const app = FB.initializeApp(FB_CONFIG); fbAuth = FB.getAuth(app); fbDb = FB.initializeFirestore(app, {});
+  if (FB_CONFIG.emulator) { FB.connectAuthEmulator(fbAuth, 'http://127.0.0.1:9099', { disableWarnings: true }); FB.connectFirestoreEmulator(fbDb, '127.0.0.1', 8080); }
+  FB.onAuthStateChanged(fbAuth, async u => {
+    if (fbUnsub) { fbUnsub(); fbUnsub = null; } fbUser = u;
+    if (u) { fbSet('⏳ Đang tải dữ liệu…'); const ref = FB.doc(fbDb, 'owners', u.uid);
+      try { const sn = await FB.getDoc(ref); if (sn.exists() && sn.data().data) { fbApply(sn.data()); fbSet('☁️ Đã đồng bộ'); } else cloudPush(); } catch (e) { fbSet('⚠️ Không tải được dữ liệu – kiểm tra mạng'); }
+      fbUnsub = FB.onSnapshot(ref, sn => { const x = sn.data(); if (!x || !x.data || x.dev === DEV_ID || (x.t || 0) <= fbLastT) return; fbApply(x); fbSet('☁️ Đã đồng bộ');
+        if (fbBusy()) { fbDefer = true; toast('🔄 Có dữ liệu mới từ máy khác – sẽ hiện khi bạn xong thao tác'); } else { render(); toast('🔄 Đã cập nhật dữ liệu từ máy khác'); } });
+    }
+    fbReady = true; render();
+  });
+  window.addEventListener('hashchange', () => { fbDefer = false; });
+  document.addEventListener('focusout', () => setTimeout(() => { if (fbDefer && !fbBusy()) { fbDefer = false; render(); } }, 300));
+}
 load(); render();
