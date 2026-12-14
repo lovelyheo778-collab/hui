@@ -448,23 +448,53 @@ function nhacChot() { // dây đã qua giờ khui mà chủ hụi chưa chốt n
 }
 const treTxt = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 60 ? `${m} phút` : m < 1440 ? `${Math.floor(m / 60)} giờ` : `${Math.floor(m / 1440)} ngày`; };
 const nhacItem = x => `<div class="list-item" style="gap:8px"><span style="flex:1;line-height:1.35">${tenDay(x.d)} <small style="color:${mauDay(x.d)}">${esc(loaiName(x.d))}</small><br><small>${x.hk1 ? 'HK1 chưa giao hụi' : `Kỳ <b>${x.k}</b>/${x.d.soKy} · khui ${x.t.toTimeString().slice(0, 5)} ${fdate(x.t)}`} · <b class="c-red">trễ ${treTxt(x.t)}</b></small></span><button class="btn btn-pink btn-sm" onclick="closeModal();go('#/hot/${x.d.id}')">${x.hk1 ? 'Giao' : 'Chốt'} ›</button></div>`;
-window.xemNhac = () => { const ds = nhacChot(); modal(`${cardH('🔔', 'Nhắc chốt dây hụi')}${ds.length ? `<div class="f-note" style="margin:0 0 6px">Các dây đã <b>qua giờ khui</b> nhưng chưa chốt người hốt – chưa có phiếu giao hụi, bill hụi viên chưa tính kỳ này.</div>${ds.map(nhacItem).join('')}` : '<div class="empty">✔ Không có dây nào trễ chốt</div>'}<div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`); };
-setInterval(() => { const b = document.getElementById('bellBadge'); if (!b || !window.S) return; const n = nhacChot().length; b.textContent = n; b.style.display = n ? '' : 'none'; }, 60000);
+// Phiếu giao hụi: trạng thái đã giao / chưa giao / chờ tới ngày giao
+const pgTT = b => { if (b.huy) return 'huy'; if (b.xnGiao) return 'da'; const d = day(b.dayId), ng = d && d.loai === 'gop' ? ngayGiao(d, b.k) : b.ngayGiao; return ng && d0(new Date()) < d0(ng) ? 'cho' : 'chua'; };
+const pgNgayGiao = b => { const d = day(b.dayId); return d && d.loai === 'gop' ? ngayGiao(d, b.k) : b.ngayGiao ? new Date(b.ngayGiao) : new Date(b.t); };
+const chuaGiao = () => (S.bills || []).filter(b => pgTT(b) === 'chua' && day(b.dayId)).sort((a, b) => pgNgayGiao(a) - pgNgayGiao(b));
+const soNhac = () => nhacChot().length + chuaGiao().length;
+const pgItem = b => { const tt = pgTT(b), d = day(b.dayId); return `<div class="list-item" style="gap:8px"><span style="flex:1;line-height:1.35">${d ? tenDay(d) : esc(b.ten)} · kỳ ${b.k} <small>(${b.so})</small><br><small>👑 <b>${esc(b.hv)}</b> · giao <b class="c-green">${money(b.giao)}</b> · ${tt === 'da' ? `<span class="tag g">✔ Đã giao ${fdate(b.xnGiao)}</span>` : tt === 'cho' ? `<span class="tag o">⏳ Giao ngày ${fdate(pgNgayGiao(b))}</span>` : `<span class="tag r">Chưa giao</span>${pgNgayGiao(b) < d0(new Date()) ? ` <b class="c-red">trễ ${treTxt(pgNgayGiao(b))}</b>` : ''}`}</small></span><div style="display:flex;flex-direction:column;gap:6px"><button class="btn btn-white btn-sm" onclick="closeModal();go('#/phieu/${b.id}')">Phiếu ›</button>${tt === 'chua' ? `<button class="btn btn-pink btn-sm" onclick="xnBill('${b.id}','xnGiao')">✔ Đã giao</button>` : ''}</div></div>`; };
+window.xemNhac = () => { const ds = nhacChot(), cg = chuaGiao(); modal(`${cardH('🔔', 'Nhắc việc chủ hụi')}
+  <div class="f-sec" style="margin-top:0">⏰ Chưa chốt người hốt (${ds.length})</div>${ds.length ? `<div class="f-note" style="margin:0 0 6px">Đã qua giờ khui nhưng chưa chốt – chưa có phiếu giao hụi, bill hụi viên chưa tính kỳ này.</div>${ds.map(nhacItem).join('')}` : '<div class="f-note">✔ Không có dây nào trễ chốt</div>'}
+  <div class="f-sec">🧾 Phiếu giao hụi chưa giao (${cg.length})</div>${cg.length ? cg.map(pgItem).join('') : '<div class="f-note">✔ Đã giao hết</div>'}
+  <div class="grid g2 mt"><button class="btn btn-white btn-sm" onclick="closeModal();go('#/giaohui')">📋 Tất cả phiếu giao</button><button class="btn btn-white btn-sm" onclick="nhacLich()">📅 Nhắc trên lịch ĐT/máy tính</button></div>
+  <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`); };
+setInterval(() => { const b = document.getElementById('bellBadge'); if (!b || !window.S) return; const n = soNhac(); b.textContent = n; b.style.display = n ? '' : 'none'; }, 60000);
+let giaoTab = 'chua';
+R.giaohui = () => { const all = (S.bills || []).filter(b => day(b.dayId)); const by = t => all.filter(b => pgTT(b) === t);
+  const tabs = [['chua', '🔴 Chưa giao'], ['cho', '⏳ Chờ ngày giao'], ['da', '✔ Đã giao'], ['huy', '✖ Đã hủy']];
+  const ds = by(giaoTab).sort((a, b) => giaoTab === 'da' ? new Date(b.xnGiao) - new Date(a.xnGiao) : pgNgayGiao(a) - pgNgayGiao(b));
+  return `${header('App Chủ Hụi', '🧾 Phiếu Giao Hụi', 'Theo dõi phiếu nào đã giao, chưa giao')}<div class="wrap narrow"><div class="card">
+    <div class="seg" style="display:flex;gap:6px;flex-wrap:wrap">${tabs.map(([k, t]) => `<button class="btn btn-sm ${giaoTab === k ? 'btn-pink' : 'btn-white'}" onclick="giaoTab='${k}';render()">${t} (${by(k).length})</button>`).join('')}</div>
+    ${giaoTab === 'chua' && ds.length ? `<div class="f-note mt">Tổng chưa giao: <b class="c-red">${money(ds.reduce((a, b) => a + (b.giao || 0), 0))}</b> – ${ds.length} phiếu</div>` : ''}
+    <div class="mt">${ds.map(pgItem).join('') || '<div class="empty">Không có phiếu</div>'}</div></div></div>`; };
+// Lịch nhắc (.ics): thêm vào lịch điện thoại / máy tính – lịch tự báo cả khi không mở app
+window.nhacLich = () => { const now = new Date(), end = addDays(now, 31), ev = [], z = n => String(n).padStart(2, '0'), f = t => `${t.getFullYear()}${z(t.getMonth() + 1)}${z(t.getDate())}T${z(t.getHours())}${z(t.getMinutes())}00`;
+  const add = (t, sum, desc, uid) => ev.push(['BEGIN:VEVENT', `UID:${uid}@hui-demo`, `DTSTAMP:${f(now)}`, `DTSTART:${f(t)}`, `DTEND:${f(new Date(+t + 15 * 60000))}`, `SUMMARY:${sum}`, `DESCRIPTION:${desc}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${sum}`, 'TRIGGER:-PT10M', 'END:VALARM', 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${sum}`, 'TRIGGER:PT30M', 'END:VALARM', 'END:VEVENT'].join('\r\n'));
+  S.days.filter(d => d.trangThai === 'chay' && d.loai !== 'hotky1').forEach(d => { for (let k = doneKy(S, d) + 1; k <= d.soKy; k++) { const t = kyDate(d, k); const [h, mi] = String((d.gioKhui || ['08:00'])[0]).split(':').map(Number); t.setHours(h || 0, mi || 0, 0, 0); if (t > end) break; if (t < now) continue;
+    add(t, `Khui & chốt ${d.ten} – kỳ ${k}`, `Nhớ chốt người hốt dây ${d.ten} kỳ ${k}/${d.soKy} rồi gửi bill cho hụi viên.`, `${d.id}-k${k}`);
+    if (d.loai === 'gop') { const g = ngayGiao(d, k); g.setHours(9, 0, 0, 0); if (g >= now && g <= end) add(g, `Giao hụi ${d.ten} – kỳ ${k}`, `Hôm nay giao tiền hụi góp dây ${d.ten} kỳ ${k}.`, `${d.id}-g${k}`); } } });
+  chuaGiao().forEach(b => { const t = new Date(Math.max(+now + 5 * 60000, +pgNgayGiao(b))); t.setSeconds(0); add(t, `Chưa giao hụi ${b.ten} – kỳ ${b.k}`, `${b.hv} chưa nhận ${money(b.giao)} (${b.so}).`, `${b.id}-pg`); });
+  if (!ev.length) return toast('Không có lịch khui nào trong 31 ngày tới');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//App Chu Hui//VI', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Nhắc việc chủ hụi', ...ev, 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' })); a.download = 'nhac-chot-hui.ics'; document.body.appendChild(a); a.click(); a.remove();
+  toast(`📅 Đã tạo ${ev.length} lịch nhắc – mở file để thêm vào Lịch`); };
 R.home = () => {
   const running = S.days.filter(d => d.trangThai === 'chay' && doneKy(S, d) < d.soKy);
   const mems = new Set(S.chans.map(c => c.memberId)).size;
   const thu = S.pays.reduce((a, p) => a + p.amount, 0);
   const chi = S.kys.reduce((a, k) => { const d = day(k.dayId); return a + receiveOf(S, d, k.k, k.chanId).net; }, 0);
   const tiles = [['📝', 'Tạo dây hụi', '#/create'], ['📋', 'Danh sách<br>dây hụi', '#/days'], ['👭', 'Hụi viên', '#/members'], ['👛', 'Thu chi', '#/collect/' + (running[0]?.id || S.days[0]?.id)], ['📒', 'Công nợ', '#/debt/' + S.days[0]?.id],
-    ['🎡', 'Vòng quay<br>Bốc thăm', '#/wheel/' + (S.days[1] || S.days[0])?.id], ['👑', 'Hốt hụi<br>& Trúng thăm', '#/hot/' + S.days[0]?.id], ['🗓️', 'Lịch đóng hụi', '!Lịch đóng hụi'], ['📣', 'Gửi thông báo', '!Gửi thông báo'], ['📊', 'Xuất Excel<br>Thống kê', '!Xuất Excel']];
+    ['🎡', 'Vòng quay<br>Bốc thăm', '#/wheel/' + (S.days[1] || S.days[0])?.id], ['👑', 'Hốt hụi<br>& Trúng thăm', '#/hot/' + S.days[0]?.id], ['🧾', 'Phiếu<br>giao hụi', '#/giaohui'], ['🗓️', 'Lịch đóng hụi', '!Lịch đóng hụi'], ['📣', 'Gửi thông báo', '!Gửi thông báo'], ['📊', 'Xuất Excel<br>Thống kê', '!Xuất Excel']];
   return `
   <div class="hdr home-hdr" style="height:120px">
     <div class="hdr-right" style="left:14px;right:auto"><button class="circle-btn" onclick="soon('Menu')">☰</button></div>
     <div class="titles"><div class="pill-title">👑 App Chủ Hụi</div><div class="pill-note">Quản lý dây hụi chuyên nghiệp – Dễ dàng – Minh bạch</div></div>
-    <div class="hdr-right"><button class="circle-btn" onclick="xemNhac()">🔔<span class="badge" id="bellBadge" style="${nhacChot().length ? '' : 'display:none'}">${nhacChot().length}</span></button><button class="circle-btn" onclick="go('#/account')">👤</button></div>
+    <div class="hdr-right"><button class="circle-btn" onclick="xemNhac()">🔔<span class="badge" id="bellBadge" style="${soNhac() ? '' : 'display:none'}">${soNhac()}</span></button><button class="circle-btn" onclick="go('#/account')">👤</button></div>
   </div>
   <div class="wrap">
     ${(ds => ds.length ? `<div class="card" style="background:#fff4f4;border-color:#f5a3a3;margin-bottom:12px"><div class="row between" style="gap:8px;flex-wrap:wrap"><b class="c-red" style="font-size:17px">⏰ ${ds.length} dây quá giờ khui chưa chốt người hốt</b><button class="btn btn-white btn-sm" onclick="xemNhac()">Xem tất cả</button></div>${ds.slice(0, 3).map(nhacItem).join('')}</div>` : '')(nhacChot())}
+    ${(cg => cg.length ? `<div class="card" style="background:#fffaf0;border-color:#f5c97a;margin-bottom:12px"><div class="row between" style="gap:8px;flex-wrap:wrap"><b style="font-size:17px;color:#b26a00">🧾 ${cg.length} phiếu giao hụi chưa giao · ${money(cg.reduce((a, b) => a + (b.giao || 0), 0))}</b><button class="btn btn-white btn-sm" onclick="go('#/giaohui')">Xem tất cả</button></div>${cg.slice(0, 3).map(pgItem).join('')}</div>` : '')(chuaGiao())}
     <div class="row" style="align-items:stretch;gap:12px">
       <img src="assets/home_girl.jpg" style="width:300px;border-radius:24px;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)" class="hide-sm">
       <div class="tiles" style="flex:1;align-content:center">${tiles.map(([e, t, h]) => `<button class="tile" onclick="${h[0] === '!' ? `soon('${h.slice(1)}')` : `go('${h}')`}"><span class="em">${e}</span>${t}</button>`).join('')}</div>
