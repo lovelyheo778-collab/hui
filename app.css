@@ -630,3 +630,8 @@ table.t td .tag{white-space:normal;line-height:1.2}
 .bill2 tr.tto td .sub, .bill2 tr.tto td div { color: #777 !important; }
 .bill2 tr.tto td .tto-lb { color: #c62828 !important; font-weight: 700; }
 .bill2 tr.tto td { background: #dff5df !important; }
+.tto-f { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.tto-f label { display: flex; flex-direction: column; gap: 3px; font-weight: 700; font-size: 14px; }
+.tto-f label.req { color: #c62828; }
+.tto-f label b { font-size: 20px; padding: 6px 2px; text-align: right; }
+.tto-f label{min-width:0}.tto-f .inp{width:100%;min-width:0;box-sizing:border-box}
