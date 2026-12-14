@@ -534,7 +534,7 @@ R.days = () => {
 /* ---- Tạo / sửa dây ---- */
 R.create = (arg) => {
   if (!arg) return `${header('App Chủ Hụi', '＋ Tạo Dây Hụi', 'Chọn loại hụi muốn tạo')}
-  <div class="wrap narrow"><div class="card" style="padding:6px 10px">${Object.entries(LOAI_INFO).map(([k, [e, t, ds]]) => `<button type="button" class="lrow" onclick="go('#/create/new-${k}')"><span class="lr-em">${e}</span><span class="lr-tx"><b>${t}</b><small>${ds}</small></span><span class="lr-go">›</span></button>`).join('')}</div></div>`;
+  <div class="wrap narrow"><div class="card" style="padding:6px 10px">${Object.entries(LOAI_INFO).map(([k, [e, t, ds]]) => `<button type="button" class="lrow" onclick="go('#/create/new-${k}')"><span class="lr-em">${e}</span><span class="lr-tx"><b style="color:${LOAI_MAU[k] || '#1a1a1a'}">${t}</b><small>${ds}</small></span><span class="lr-go">›</span></button>`).join('')}</div></div>`;
   // Sao chép dây: lấy toàn bộ cấu hình + hụi viên của dây cũ, chỉ đổi tên / ngày mở rồi Lưu
   const copyId = arg.startsWith('copy-') ? arg.slice(5) : null; const src = copyId && day(copyId);
   const newLoai = src ? src.loai : arg.startsWith('new-') ? arg.slice(4) : null; const id = newLoai ? '' : arg;
@@ -553,7 +553,7 @@ R.create = (arg) => {
   return `${header('App Chủ Hụi', id ? '✏️ Sửa Dây Hụi' : src ? '📑 Sao Chép Dây Hụi' : '＋ Tạo Dây Hụi')}
   <div class="wrap narrow">${src ? `<div class="pill-note" style="font-size:14px;margin-bottom:10px">📑 Đã chép cấu hình và ${daysChans(S, src.id).length} chân hụi viên từ <b>${esc(src.ten)}</b>. Đổi tên, ngày mở hụi (sửa thêm nếu cần) rồi bấm <b>Lưu</b>.</div>` : ''}
     <div class="card">
-      <div class="row between" style="margin-bottom:4px"><div class="row" style="gap:8px"><span style="font-size:30px">${LOAI_INFO[d.loai][0]}</span><b style="font-family:'Baloo 2';font-size:24px;color:#1a1a1a">${LOAI_INFO[d.loai][1]}</b></div>
+      <div class="row between" style="margin-bottom:4px"><div class="row" style="gap:8px"><span style="font-size:30px">${LOAI_INFO[d.loai][0]}</span><b style="font-family:'Baloo 2';font-size:24px;color:${mauDay(d)}">${LOAI_INFO[d.loai][1]}</b></div>
       ${canChange ? `<button class="btn btn-white btn-sm" onclick="${id ? 'pickLoaiEdit()' : `go('#/create')`}">Đổi loại</button>` : '<span class="tag gr">Đã khui</span>'}</div>
       <input type="hidden" id="f_loai" value="${d.loai}">
       ${SEC('1. Thông tin cơ bản')}
@@ -676,7 +676,7 @@ window.xkRender = () => { const el = $('#xk_list'); if (!el || $('#xk_card').sty
   el.innerHTML = Array.from({ length: n }, (_, i) => { const v = window.__xk[i]; return `<div class="frow"><label>Kỳ ${i + 1}</label><div><select class="inp" onchange="__xk[${i}]=+this.value||0;xkRender()"><option value="">— Chọn —</option>${cs.map(c => `<option value="${c.stt}" ${v === c.stt ? 'selected' : ''} ${v !== c.stt && window.__xk.includes(c.stt) ? 'disabled' : ''}>Chân ${c.stt} – ${esc(c.name)}</option>`).join('')}</select></div></div>`; }).join(''); };
 window.xkAuto = () => { const cs = xkChans(); window.__xk = cs.map(c => c.stt).slice(0, parseInt($('#f_soKy').value) || 0); xkRender(); };
 window.pickLoai = k => { $('#f_loai').value = k; cfUpdate(); };
-window.pickLoaiEdit = () => modal(`${cardH('🔄', 'Đổi loại hụi')}<div class="grid g2">${Object.entries(LOAI_INFO).map(([k, [e, t]]) => `<button class="tile" onclick="closeModal();$('#f_loai').value='${k}';cfUpdate();toast('Đã đổi sang ${t} – bấm Lưu để áp dụng')"><span class="em">${e}</span>${t}</button>`).join('')}</div>`);
+window.pickLoaiEdit = () => modal(`${cardH('🔄', 'Đổi loại hụi')}<div class="grid g2">${Object.entries(LOAI_INFO).map(([k, [e, t]]) => `<button class="tile" onclick="closeModal();$('#f_loai').value='${k}';cfUpdate();toast('Đã đổi sang ${t} – bấm Lưu để áp dụng')"><span class="em">${e}</span><b style="color:${LOAI_MAU[k] || '#1a1a1a'}">${t}</b></button>`).join('')}</div>`);
 window.nmRender = () => { const el = $('#nm_list'); if (!el) return; const tot = (window.__nm || []).reduce((a, x) => a + x.c, 0); const max = parseInt($('#f_soKy').value) || 0;
   $('#cf_nmc').innerHTML = `<span class="tag ${tot === max ? 'g' : 'o'}">${tot}/${max} chân</span>`;
   el.innerHTML = (window.__nm || []).map((x, i) => `<div class="list-item"><span style="flex:1">${i + 1}. ${esc(x.name)} <span style="color:#555;font-size:13px">${esc(x.phone || '')}</span></span><span class="tag p">${x.c} chân</span><button class="icon-btn ib-r" onclick="__nm.splice(${i},1);__xk=[];nmRender();xkRender()">🗑</button></div>`).join('') || '<div class="f-note" style="text-align:center">Chưa có – có thể thêm sau</div>'; };
