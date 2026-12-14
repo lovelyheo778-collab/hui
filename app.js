@@ -1517,10 +1517,29 @@ window.doiNenBill = () => { const o = S.owner; modal(`${cardH('🎨', 'Giao di�
 window.upBillImg = (key, inp, max) => { const f = inp.files && inp.files[0]; if (!f) return; const rd = new FileReader();
   rd.onload = () => { const im = new Image(); im.onload = () => { const m = Math.min(1, max / Math.max(im.width, im.height)); const cv = document.createElement('canvas'); cv.width = Math.round(im.width * m); cv.height = Math.round(im.height * m); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height);
     const old = S.owner[key]; S.owner[key] = cv.toDataURL('image/jpeg', 0.8); try { save(); toast('✔ Đã lưu'); } catch (e) { S.owner[key] = old; toast('⚠️ Hình quá lớn, thử hình khác'); } closeModal(); render(); doiNenBill(); }; im.src = rd.result; }; rd.readAsDataURL(f); };
+const billSel = {};
+const BUOI_TXT = { sang: '☀️ Buổi sáng', chieu: '🌤️ Buổi chiều' };
+const bankById = id => S.banks.find(b => b.id === id) || S.banks.find(b => b.def) || S.banks[0];
+function billGroups(mid) { // chia bill hụi viên theo tài khoản nhận / buổi / gộp
+  const bd = billData(mid), mode = S.owner.billChia || 'tk', defB = (S.banks.find(b => b.def) || S.banks[0] || {}).id;
+  const keyOf = d => mode === 'tk' ? (S.banks.some(b => b.id === d.bankId) ? d.bankId : defB) : mode === 'buoi' ? ((d.buoi || []).includes('sang') ? 'sang' : 'chieu') : mode === 'tkbuoi' ? (S.banks.some(b => b.id === d.bankId) ? d.bankId : defB) + '|' + ((d.buoi || []).includes('sang') ? 'sang' : 'chieu') : 'all';
+  const gs = []; const get = k => { let g = gs.find(x => x.key === k); if (!g) { g = { key: k, lines: [], phs: [] }; gs.push(g); } return g; };
+  bd.lines.forEach(l => get(keyOf(l.d)).lines.push(l)); bd.phs.forEach(x => get(keyOf(x.items[0].d)).phs.push(x));
+  if (!gs.length) get(mode === 'buoi' ? 'sang' : mode === 'all' ? 'all' : defB);
+  gs.forEach(g => { const t = { song: 0, chet: 0, duong: 0, am: 0, dong: 0, hot: 0, tham: 0, chan: 0 };
+    g.lines.forEach(l => { t.song += l.r.song; t.chet += l.r.chet; t.duong += l.r.duong; t.am += l.r.am; t.dong += l.dong; t.hot += l.hot; t.tham += l.thamSong; t.chan += l.r.chans.length; });
+    g.phT = g.phs.reduce((a, x) => a + x.tien, 0); t.dong += g.phT; g.tot = t; g.net = t.dong - t.hot;
+    const bIds = [...new Set(g.lines.map(l => l.d.bankId))]; g.bank = bankById(mode === 'tk' || mode === 'tkbuoi' ? g.key.split('|')[0] : bIds.length === 1 ? bIds[0] : defB);
+    const bu = g.key.split('|')[1] || (mode === 'buoi' ? g.key : '');
+    g.ten = mode === 'all' ? 'Tất cả dây' : [mode !== 'buoi' ? `🏦 ${g.bank.bank} ${String(g.bank.no || '').slice(-4)}` : '', bu ? BUOI_TXT[bu] : ''].filter(Boolean).join(' · '); });
+  const order = { sang: 0, chieu: 1 }; if (mode === 'buoi') gs.sort((a, b) => order[a.key] - order[b.key]);
+  return { gs, mode };
+}
 R.bill = (mid) => {
   const m = member(mid); if (!m) return R.members();
-  const { lines, tot, phs, phT, net } = billData(mid);
-  const bank = S.banks.find(b => b.def) || S.banks[0];
+  const { gs, mode } = billGroups(mid); const g = gs.find(x => x.key === billSel[mid]) || gs[0]; const gi = gs.indexOf(g);
+  const { lines, tot, phs, phT, net } = g;
+  const bank = g.bank;
   const today = new Date();
   const sm = (v, c) => `<td class="${c || ''}">${v}</td>`;
   const row = (l, i) => { const hotNay = l.ky && l.r.chans.some(c => c.id === l.ky.chanId), xong = l.k >= l.d.soKy && !l.dong && !l.hot;
@@ -1531,12 +1550,13 @@ R.bill = (mid) => {
       <td class="note">${hotNay ? '<b class="c-red">👑 Hốt kỳ này</b>' : lanTxt(l)}</td></tr>${l.thao ? `<tr class="thao"><td></td><td class="l" style="border-left:5px solid ${mauDay(l.d)}">${tenDay(l.d)}</td><td colspan="6" class="note">🎁 Góp thảo kỳ 1 (${l.r.chans.filter(c => wonKy(S, c) !== 1).length} chân × ${money(thaoK1(l.d, 1))}${lanOf(l.d, 1) > 1 ? ` · ${money(Math.floor(thaoK1(l.d, 1) / lanOf(l.d, 1)))}/lần` : ''})</td><td class="c-red b">${money(l.thao)}</td><td></td><td class="note">Góp thảo${lanOf(l.d, 1) > 1 ? ` lần: ${lanOf(l.d, 1)}` : ''}</td></tr>` : ''}`; };
   const hui = lines.filter(l => l.d.loai !== 'gop'), gop = lines.filter(l => l.d.loai === 'gop'); let n = 0;
   return `<div class="hdr" style="height:90px"><button class="back" onclick="history.back()">←</button><div class="titles"><div class="pill-title">🧾 Phiếu Đóng Hụi</div></div></div>
-  <div class="wrap"><div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="btn btn-white btn-sm" onclick="doiNenBill()">🎨 Đổi giao diện</button></div><div class="bill-fit"><div class="bill2 dc-${billDc()} ${S.owner.billBg ? 'has-bg' : ''}" id="billBox" style="${billStyle()}">
+  <div class="wrap"><div class="card" style="padding:10px 12px;margin-bottom:8px"><div class="row between" style="gap:8px;flex-wrap:wrap"><div class="row" style="gap:6px;flex-wrap:wrap"><b>Chia bill theo:</b><select class="inp" style="width:auto;padding:4px 8px" onchange="S.owner.billChia=this.value;save();render()">${[['tk', '🏦 Tài khoản nhận'], ['buoi', '🕘 Buổi sáng / chiều'], ['tkbuoi', '🏦+🕘 Tài khoản & buổi'], ['all', '📄 Gộp 1 bill']].map(([k, t]) => `<option value="${k}" ${mode === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div><button class="btn btn-white btn-sm" onclick="doiNenBill()">🎨 Đổi giao diện</button></div>
+    ${gs.length > 1 ? `<div class="f-note" style="margin:8px 0 4px">Hụi viên có <b>${gs.length} bill</b> – bấm để xem / gửi từng bill:</div><div class="bill-tabs">${gs.map((x, i) => `<button class="${x === g ? 'on' : ''}" onclick="billSel['${mid}']='${x.key}';render()"><b>Bill ${i + 1}</b><span>${esc(x.ten)}</span><span>${x.lines.length} dây · <b class="${x.net >= 0 ? 'c-red' : 'c-green'}">${money(Math.abs(x.net))}</b></span></button>`).join('')}</div>` : ''}</div><div class="bill-fit"><div class="bill2 dc-${billDc()} ${S.owner.billBg ? 'has-bg' : ''}" id="billBox" style="${billStyle()}">
     <span class="b2-c c1">${(billTh()[8] || ['🌸'])[0]}</span><span class="b2-c c2">${(billTh()[8] || [, '🌸'])[1]}</span><span class="b2-c c3">${(billTh()[8] || [, '🌸'])[1]}</span><span class="b2-c c4">${(billTh()[8] || ['🌸'])[0]}</span>
     <div class="b2-top"><div class="b2-shop"><b>👑 ${esc(S.owner.shop)}</b><div>Địa chỉ: ${esc(S.owner.address)}</div><div>Điện thoại: ${esc(S.owner.phone)}</div><div>STK: ${esc(bank.bank)} – ${esc(bank.no)}</div></div>
       <div class="b2-title"><h1>${(billTh()[8] || ['💗'])[0]} PHIẾU ĐÓNG HỤI ${(billTh()[8] || [, '💗'])[1]}</h1><div class="b2-date">Ngày ${today.getDate()} tháng ${today.getMonth() + 1} năm ${today.getFullYear()}</div></div><div class="b2-shop" style="text-align:right"><img src="${S.owner.billLogo || 'assets/acct_girl.jpg'}" class="b2-av"></div></div>
     ${billTh()[9] ? `<div class="b2-deco">${billTh()[9]}</div>` : ''}
-    <table class="b2"><tr><td class="b2-name" colspan="11">${esc(m.name.toUpperCase())}${m.phone ? ` <small>· ${esc(m.phone)}</small>` : ''}</td></tr></table>
+    <table class="b2"><tr><td class="b2-name" colspan="11">${esc(m.name.toUpperCase())}${m.phone ? ` <small>· ${esc(m.phone)}</small>` : ''}${gs.length > 1 ? `<div class="b2-sub">Bill ${gi + 1}/${gs.length} · ${esc(g.ten)}</div>` : ''}</td></tr></table>
     <table class="b2 b2-sum"><tr><th>Số dây</th><th>Số chân</th><th>Chết</th><th>Sống</th><th>Hụi sống<br><small>(Dương)</small></th><th>Hụi chết<br><small>(Âm)</small></th><th>Cân bằng<br><small>(Âm/Dương)</small></th><th>Thăm sống</th></tr>
       <tr><td>${lines.length}</td><td>${tot.chan}</td><td class="c-red">${tot.chet}</td><td class="c-green">${tot.song}</td><td class="c-green">${money(tot.duong)}</td><td class="c-red">${money(tot.am)}</td><td class="${tot.duong - tot.am < 0 ? 'c-red' : 'c-blue'}">${sMoney(tot.duong - tot.am)}</td><td class="c-blue">${money(tot.tham)}</td></tr></table>
     <table class="b2 b2-main"><tr><th>#</th><th>Dây hụi</th><th>Số tiền</th><th>Kỳ</th><th>Ngày khui</th><th>Thăm</th><th>Chết</th><th>Sống</th><th>Tiền đóng</th><th>Tiền hốt</th><th>Ghi chú</th></tr>

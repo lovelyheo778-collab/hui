@@ -485,3 +485,7 @@ body[class*="al-"] .stat{position:relative}
 .dc-ren{border:none;box-shadow:0 0 0 4px #fff,0 0 0 7px var(--b2line);outline:4px dotted var(--b2line);outline-offset:8px;margin:12px auto}
 .dc-washi::before{content:'';position:absolute;top:2px;left:40px;width:120px;height:26px;transform:rotate(-6deg);background:repeating-linear-gradient(45deg,var(--b2s) 0 8px,#fff 8px 16px);opacity:.9;z-index:3}
 .dc-washi::after{content:'';position:absolute;top:2px;right:40px;width:120px;height:26px;transform:rotate(6deg);background:repeating-linear-gradient(45deg,var(--b2s) 0 8px,#fff 8px 16px);opacity:.9;z-index:3}
+.bill-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.bill-tabs button{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:2px solid var(--pb);background:#fff;border-radius:14px;padding:6px 12px;font-size:13px;text-align:left}
+.bill-tabs button.on{border-color:var(--pink2);background:#fff0f7;box-shadow:0 3px 0 var(--pink2)}
+.b2-sub{font-family:Nunito,sans-serif;font-size:15px;color:#333;letter-spacing:0;margin-top:2px}
