@@ -679,9 +679,10 @@ window.xkAuto = () => { const cs = xkChans(); window.__xk = cs.map(c => c.stt).s
 window.pickLoai = k => { $('#f_loai').value = k; cfUpdate(); };
 window.pickLoaiEdit = () => modal(`${cardH('🔄', 'Đổi loại hụi')}<div class="grid g2">${Object.entries(LOAI_INFO).map(([k, [e, t]]) => `<button class="tile" onclick="closeModal();$('#f_loai').value='${k}';cfUpdate();toast('Đã đổi sang ${t} – bấm Lưu để áp dụng')"><span class="em">${e}</span><b style="color:${LOAI_MAU[k] || '#1a1a1a'}">${t}</b></button>`).join('')}</div>`);
 window.nmRender = () => { const el = $('#nm_list'); if (!el) return; const tot = (window.__nm || []).reduce((a, x) => a + x.c, 0); const max = parseInt($('#f_soKy').value) || 0;
-  $('#cf_nmc').innerHTML = `<span class="tag ${tot === max ? 'g' : 'o'}">${tot}/${max} chân</span>`;
+  const hk = $('#f_loai').value === 'hotky1', nr = $('.nm-row'); if (nr) nr.style.display = hk && window.__nm.length ? 'none' : ''; const stp = $('#nm_c')?.closest('.stepper'); if (stp) stp.style.visibility = hk ? 'hidden' : '';
+  $('#cf_nmc').innerHTML = hk ? `<span class="tag ${window.__nm.length ? 'g' : 'o'}">${window.__nm.length}/1 người</span>` : `<span class="tag ${tot === max ? 'g' : 'o'}">${tot}/${max} chân</span>`;
   el.innerHTML = (window.__nm || []).map((x, i) => `<div class="list-item"><span style="flex:1">${i + 1}. ${esc(x.name)} <span style="color:#555;font-size:13px">${esc(x.phone || '')}</span></span><span class="tag p">${x.c} chân</span><button class="icon-btn ib-r" onclick="__nm.splice(${i},1);__xk=[];nmRender();xkRender()">🗑</button></div>`).join('') || '<div class="f-note" style="text-align:center">Chưa có – có thể thêm sau</div>'; };
-window.nmAdd = () => { const sid = $('#nm_sel').value; const c = parseInt($('#nm_c').value) || 1; let m;
+window.nmAdd = () => { const hk = $('#f_loai').value === 'hotky1'; if (hk && window.__nm.length) return toast('⚠️ Hụi hốt kỳ 1 chỉ dành cho 1 người'); const sid = $('#nm_sel').value; const c = hk ? 1 : parseInt($('#nm_c').value) || 1; let m;
   if (sid) m = member(sid); else { const n = $('#nm_name').value.trim(); if (!n) return toast('⚠️ Chọn hụi viên hoặc nhập tên'); m = { id: '', name: n, phone: $('#nm_phone').value.trim() }; }
   const tot = window.__nm.reduce((a, x) => a + x.c, 0); if (tot + c > (parseInt($('#f_soKy').value) || 0)) return toast('⚠️ Vượt quá số chân của dây');
   window.__nm.push({ mid: m.id, name: m.name, phone: m.phone, c }); if ($('#f_loai').value === 'codinh' || ($('#f_loai').value === 'gop' && cachHotV() === 'xepky')) { window.__xk = []; } $('#nm_name').value = ''; $('#nm_phone').value = ''; $('#nm_sel').value = ''; $('#nm_new').style.display = ''; $('#nm_c').value = 1; nmRender(); xkRender(); };
@@ -703,6 +704,7 @@ window.saveDay = (id) => {
   if ((o.loai === 'dau' || o.congThuc === 'dau') && !o.giaSan) return toast('⚠️ Nhập mức đấu ban đầu (thăm tối thiểu)');
   if (o.thamCD && o.thamCD >= o.gop) return toast('⚠️ Thăm cố định phải nhỏ hơn tiền hụi');
   if (lo === 'gop' && o.cachHot === 'thamcd' && !o.thamCD) return toast('⚠️ Nhập mức thăm cố định');
+  if (lo === 'hotky1' && !id && (window.__nm || []).reduce((a, x) => a + x.c, 0) > 1) return toast('⚠️ Hụi hốt kỳ 1 chỉ dành cho 1 người, 1 chân');
   if (lo === 'hotky1' && o.thucNhan <= 0) return toast('⚠️ Tiền thực nhận phải lớn hơn 0');
   if ((o.loai === 'dau' || (lo === 'gop' && o.cachHot === 'dau')) && o.giaSan >= o.gop) return toast('⚠️ Mức đấu ban đầu phải nhỏ hơn tiền hụi');
   if (o.hoaHong && o.hoaHong >= o.gop * ky) return toast('⚠️ Tiền thảo quá lớn');
@@ -851,7 +853,7 @@ window.addMemberToDay = (id) => {
 window.doAddMember = (id) => {
   const d = day(id); let mid = $('#am_m').value; const n = parseInt($('#am_c').value) || 1;
   if (!mid) { const name = $('#am_n').value.trim(); if (!name) return toast('⚠️ Nhập tên hụi viên'); const m = { id: uid('m'), name, phone: $('#am_p').value.trim(), joined: new Date().toISOString() }; S.members.push(m); mid = m.id; }
-  const cs = daysChans(S, id); if (cs.length + n > d.soChan) return toast(`⚠️ Dây chỉ còn ${d.soChan - cs.length} chân trống`);
+  const cs = daysChans(S, id); if (d.loai === 'hotky1' && (cs.length || n > 1)) return toast('⚠️ Hụi hốt kỳ 1 chỉ dành cho 1 người, 1 chân'); if (cs.length + n > d.soChan) return toast(`⚠️ Dây chỉ còn ${d.soChan - cs.length} chân trống`);
   let stt = cs.reduce((a, c) => Math.max(a, c.stt), 0);
   for (let i = 0; i < n; i++) S.chans.push({ id: uid('c'), dayId: id, memberId: mid, stt: ++stt });
   log('Thêm hụi viên', `${member(mid).name} – ${n} chân – ${d.ten}`); save(); closeModal(); toast('🎉 Đã thêm hụi viên'); render();
