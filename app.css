@@ -504,3 +504,6 @@ body[class*="al-"] .stat{position:relative}
 .nh-b{flex:0 0 auto;border:1px solid var(--pb);background:#fff;border-radius:14px;padding:4px 10px;font-size:12.5px;font-weight:800;color:#1a1a1a;white-space:nowrap}
 .nh-b.pk{background:var(--pink2);border-color:var(--pink2);color:#fff}
 .nh-foot{display:flex;gap:6px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+.b2 td.l{white-space:normal;max-width:250px;word-break:break-word}
+.b2-main tr.phat td.l{white-space:normal}
+.b2-main td.note{min-width:70px}

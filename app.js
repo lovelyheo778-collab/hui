@@ -1645,10 +1645,10 @@ R.bill = (mid) => {
     <div class="b2-foot"><div class="b2-note">📌 Vui lòng chuyển đúng số tiền, nội dung: <b>${esc(m.name.toUpperCase())} + Kỳ + Tên dây</b><br>Cảm ơn bạn đã đồng hành cùng ${esc(S.owner.shop)} 💜${billTh()[10] ? `<div class="b2-chuc">${billTh()[8][0]} ${billTh()[10]} ${billTh()[8][1]}</div>` : ''}</div>
       <div class="b2-qr">${bank.qr ? qrHtml(bank, 130) : `<canvas class="qr" id="qrCv" width="120" height="120"></canvas>`}<div>Ngân hàng ${esc(bank.bank)}<br>${esc(bank.holder)}<br><b>${esc(bank.no)}</b></div></div></div>
   </div></div>
-  <div class="bottom-bar footer-actions"><button class="btn btn-pink" onclick="soon('In / Lưu PDF')">🖨️ In / Lưu PDF</button><button class="btn btn-white" onclick="guiBill('${mid}')">🖼️ Lưu hình</button><button class="btn btn-white" onclick="guiBill('${mid}')">💬 Gửi qua Zalo</button><button class="btn btn-white" onclick="soon('Link xem bill có mã xác minh')">🔗 Tạo link xem bill</button></div>
+  <div class="bottom-bar footer-actions"><button class="btn btn-pink" onclick="soon('In / Lưu PDF')">🖨️ In / Lưu PDF</button><button class="btn btn-white" onclick="guiBill('${mid}')">🖼️ Lưu hình</button><button class="btn btn-white" onclick="guiBill('${mid}')">💬 Gửi qua Zalo</button></div>
   </div>`;
 };
-function fitBill() { const b = $('.bill2'); if (!b) return; const f = b.parentElement, sc = Math.min(1, f.clientWidth / 1000); b.style.transform = `scale(${sc})`; b.style.margin = sc < 1 ? '0' : '0 auto'; f.style.height = Math.ceil(b.offsetHeight * sc) + 'px'; }
+function fitBill() { const b = $('.bill2'); if (!b) return; const f = b.parentElement; b.style.transform = 'none'; const sc = Math.min(1, f.clientWidth / Math.max(1000, b.scrollWidth)); b.style.transform = `scale(${sc})`; b.style.margin = sc < 1 ? '0' : '0 auto'; f.style.height = Math.ceil(b.offsetHeight * sc) + 'px'; }
 window.addEventListener('resize', fitBill);
 function drawFakeQR() { const cv = $('#qrCv'); if (!cv) return; const g = cv.getContext('2d'); const n = 25, s = cv.width / n; let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.width); g.fillStyle = '#222';
