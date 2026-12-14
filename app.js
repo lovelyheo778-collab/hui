@@ -297,8 +297,9 @@ function billData(mid) {
     const thamSong = tham * r.chans.filter(c => !wonKy(S, c)).length;
     let thao = (k >= 1 || hanDong(d, 1) <= new Date()) && !(kyOf(S, d.id, 2)) ? Math.min(dong, r.chans.filter(c => wonKy(S, c) !== 1).length * thaoK1(d, 1)) : 0;
     let tt = null; { const TTN = ['Đóng dứt (tất toán)', 'Tất toán dây'], ps = S.pays.filter(p => TTN.includes(p.note) && r.chans.some(c => c.id === p.chanId)), rut = r.chans.filter(c => c.pass && c.pass.rut);
-      const het = r.chans.every(c => c.pass || (d.trangThai === 'ketthuc' && ps.length) || (wonKy(S, c) && (() => { let x = 0; for (let q = 1; q <= d.soKy; q++) x += dueOf(S, d, c, q) - paidOf(S, c.id, q); return x <= 0; })()));
-      if (het && (ps.length || rut.length)) { const ts = ps.map(p => p.t).concat(rut.map(c => c.pass.t)).sort(); tt = ts[ts.length - 1]; dong = 0; thao = 0; } }
+      const tts = (S.tatToan || []).filter(x => x.mid === mid && x.dayId === d.id && x.mode !== 'rut').map(x => x.t), mocT = ps.map(p => p.t).concat(tts).sort().pop(), moc = mocT ? ymd(new Date(mocT)) : '';
+      const het = r.chans.every(c => c.pass || (d.trangThai === 'ketthuc' && ps.length) || (wonKy(S, c) && moc && (() => { let x = 0; for (let q = 1; q <= d.soKy; q++) if (ymd(kyDate(d, q)) > moc) x += dueOf(S, d, c, q) - paidOf(S, c.id, q); return x <= 0; })()));
+      if (het && (ps.length || rut.length)) { const ts = ps.map(p => p.t).concat(rut.map(c => c.pass.t)).sort(); tt = ts[ts.length - 1]; thao = 0; } }
     lines.push({ d, k, ky, r, dong, hot, tham, thamSong, cg, thao, tt });
     tot.song += r.song; tot.chet += r.chet; tot.duong += r.duong; tot.am += r.am; tot.dong += dong; tot.hot += hot; tot.tham += thamSong; tot.chan += r.chans.length;
   });
@@ -363,7 +364,8 @@ function chanStats(s, day, chan) {
   const recv = w ? receiveOf(s, day, w, chan.id).net : 0;
   const duong = w ? 0 : paid;
   const am = w ? (day.soKy - w) * day.gop - paidAfter(s, day, chan, w) : 0;
-  return { due, paid, debt: due - paid, won: w, recv, duong, am: Math.max(0, am), song: !w };
+  const paidDone = s.pays.filter(p => p.chanId === chan.id && !(p.k > done)).reduce((a2, p) => a2 + p.amount, 0); // tiền đóng trước / tất toán cho kỳ sau không trừ vào nợ hiện tại
+  return { due, paid, debt: due - paidDone, won: w, recv, duong, am: Math.max(0, am), song: !w };
 }
 function paidAfter(s, day, chan, w) { return s.pays.filter(p => p.chanId === chan.id && p.k > w).reduce((a, p) => a + p.amount, 0); }
 function memberInDay(s, day, memberId) {
@@ -1661,7 +1663,7 @@ R.bill = (mid) => {
     return `<tr class="${l.tt ? 'tto' : xong ? 'xong' : ''}"><td>${i}</td><td class="l" style="border-left:5px solid ${mauDay(l.d)}">${tenDay(l.d)}<div class="sub" style="color:${mauDay(l.d)}">${esc(loaiName(l.d))}</div></td>
       <td><b>${money(l.d.gop)}</b><div class="sub">(K1: ${fdate(l.d.batDau)})</div></td><td><b>${l.k}</b> / ${l.d.soKy}<div class="sub">(${l.r.chans.length}p)</div></td><td>${l.ky ? fdate(kyDate(l.d, l.k)) : '—'}</td>
       <td>${l.tham ? money(l.thamSong) + `<div class="sub c-blue">(${money(l.tham)})</div>` : ''}</td>${sm(l.r.chet || '', 'c-red')}${sm(l.r.song || '', 'c-green')}
-      <td class="${l.r.chet && !l.r.song ? 'c-red' : 'c-green'} b">${l.tt ? `<small class="tto-lb">Đã tất toán<br>(${fdate(l.tt).replace(/\/(\d\d)(\d\d)$/, '/$2')})</small>` : xong ? '<small>Đã mãn hụi</small>' : money(l.dong - l.thao)}</td><td class="c-green b">${l.hot ? money(l.hot) : l.cg && hotNay ? `<small>⏳ Giao ${fdate(ngayGiao(l.d, l.k))}</small>` : ''}</td>
+      <td class="${l.r.chet && !l.r.song ? 'c-red' : 'c-green'} b">${l.tt ? `${l.dong > 0 ? `<span class="tto-no">${money(l.dong)}</span><br>` : ''}<small class="tto-lb">Đã tất toán<br>(${fdate(l.tt).replace(/\/(\d\d)(\d\d)$/, '/$2')})</small>` : xong ? '<small>Đã mãn hụi</small>' : money(l.dong - l.thao)}</td><td class="c-green b">${l.hot ? money(l.hot) : l.cg && hotNay ? `<small>⏳ Giao ${fdate(ngayGiao(l.d, l.k))}</small>` : ''}</td>
       <td class="note">${hotNay ? '<b class="c-red">👑 Hốt kỳ này</b>' : lanTxt(l)}</td></tr>${l.thao ? `<tr class="thao"><td></td><td class="l" style="border-left:5px solid ${mauDay(l.d)}">${tenDay(l.d)}</td><td colspan="6" class="note">🎁 Góp thảo kỳ 1 (${l.r.chans.filter(c => wonKy(S, c) !== 1).length} chân × ${money(thaoK1(l.d, 1))}${lanOf(l.d, 1) > 1 ? ` · ${money(Math.floor(thaoK1(l.d, 1) / lanOf(l.d, 1)))}/lần` : ''})</td><td class="c-red b">${money(l.thao)}</td><td></td><td class="note">Góp thảo${lanOf(l.d, 1) > 1 ? ` lần: ${lanOf(l.d, 1)}` : ''}</td></tr>` : ''}`; };
   const hui = lines.filter(l => l.d.loai !== 'gop'), gop = lines.filter(l => l.d.loai === 'gop'); let n = 0;
   return `<div class="hdr" style="height:90px"><button class="back" onclick="history.back()">←</button><div class="titles"><div class="pill-title">🧾 Phiếu Đóng Hụi</div></div></div>

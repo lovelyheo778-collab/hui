@@ -635,3 +635,4 @@ table.t td .tag{white-space:normal;line-height:1.2}
 .tto-f label.req { color: #c62828; }
 .tto-f label b { font-size: 20px; padding: 6px 2px; text-align: right; }
 .tto-f label{min-width:0}.tto-f .inp{width:100%;min-width:0;box-sizing:border-box}
+.bill2 tr.tto td .tto-no{text-decoration:none;display:inline-block;color:#c62828!important;font-weight:800}
