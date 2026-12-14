@@ -625,3 +625,4 @@ table.t td .tag{white-space:normal;line-height:1.2}
 .tt-v2 .bb-ky i { font-size: 10px; color: #666; } .tt-v2 .bb-ky span { margin-top: 46px; font-weight: 700; }
 .tt-v2 .tt-le .bb-ky, .tt-v2 .tt-le .bb-ky i { color: #fff; }
 @media (max-width:700px){ .grid:has(> .btn-sm):not(:has(> :nth-child(6))){grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px!important} }
+.tto-ok{width:70px;height:70px;margin:4px auto 8px;border-radius:50%;border:4px solid #c8efc8;color:#4caf50;font-size:40px;font-weight:800;display:flex;align-items:center;justify-content:center}
