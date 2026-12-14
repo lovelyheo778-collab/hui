@@ -1747,11 +1747,35 @@ function ttRows(d) { const cs = daysChans(S, d.id), done = doneKy(S, d), rows = 
   return rows; }
 const ttThao = d => d.kieuThao === 'ky1' ? `Thu kỳ 1: ${money(thaoChan(d))}` : d.thaoDV === 'pt' ? `Mỗi lần hốt: ${d.thaoPt || 0}%` : d.thaoDV === 'chan' ? `Mỗi chân: ${money(d.hoaHong || 0)}` : `Mỗi lần hốt: ${money(d.hoaHong || 0)}`;
 const ttHotCuoi = d => { const n = daysChans(S, d.id).length; return (n - 1) * d.gop - (d.kieuThao === 'ky1' ? 0 : thaoOf(d, (n - 1) * d.gop, n - 1)) - (d.tienDan || 0); };
+let ttMode = 'gon', ttTT = false, ttHide = new Set();
+const ttWD = d => ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][new Date(d).getDay()];
+const ttCols = [['ky', 'Kỳ'], ['tham', 'Thăm hốt'], ['dong', 'Tiền đóng'], ['hot', 'Tiền hốt']];
+function ttGroups(d) { const rows = ttRows(d), g = new Map();
+  rows.forEach(r => { const x = g.get(r.c.memberId) || { c: r.c, s: 0, ch: 0, ky: [], tham: 0, dong: 0, hot: 0, due: 0, paid: 0 }; g.set(r.c.memberId, x);
+    if (r.k) { x.ch++; x.ky.push(r.k); x.tham += r.tham || 0; x.dong += r.dong || 0; x.hot += r.hot || 0; } else x.s++; });
+  const done = doneKy(S, d);
+  daysChans(S, d.id).forEach(c => { const x = g.get(c.memberId); if (!x) return; for (let k = 1; k <= done; k++) x.due += dueOf(S, d, c, k); x.paid += paidOf(S, c.id); });
+  return [...g.values()]; }
+function ttGonSheet(d, id) { const G = ttGroups(d), t = new Date(), m = n => n ? money(n).replace('đ', '') : '', sh = k => !ttHide.has(k), done = doneKy(S, d);
+  const tot = G.reduce((a, x) => (a.n += x.s + x.ch, a.tham += x.tham, a.dong += x.dong, a.hot += x.hot, a.no += Math.max(0, x.due - x.paid), a), { n: 0, tham: 0, dong: 0, hot: 0, no: 0 });
+  const badge = x => `${x.s ? `<span class="tt-b s">${x.s > 1 ? x.s + ' ' : ''}S</span>` : ''}${x.ch ? `<span class="tt-b c">${x.ch > 1 ? x.ch + ' ' : ''}C</span>` : ''}`;
+  return `<div class="tt-top"><div class="tt-shop">${esc(S.owner.shop || '')}</div>${S.owner.address ? `<div>Địa chỉ: ${esc(S.owner.address)}</div>` : ''}<div>Điện thoại: ${esc(S.owner.phone || '')}</div>
+      <h2>THÔNG TIN DÂY HỤI</h2><div class="tt-dn">${esc(d.ma ? d.ma + ' - ' + d.ten : d.ten)}</div><div class="tt-ngay"><i>Ngày in: ${fdate(t)} - ${t.getHours()} giờ ${t.getMinutes()} phút</i></div></div>
+    <div class="tt-box"><div>Ngày mở hụi: <b>${fdate(d.batDau)}</b></div><div>Ngày mãn (dự kiến): <b>${fdate(kyDate(d, d.soKy))}</b></div>
+      <div>Số kỳ: <b>${d.soKy}</b> <b class="rd">(${d.kieuThao === 'ky1' ? 'Thu thảo kỳ 1' : 'Thu thảo khi hốt'})</b></div><div>Số tiền: <b class="rd">${m(d.gop)}</b> - Khui: <b class="bl">${esc(chuKyName(d))}</b></div>
+      <div>Hốt chót kỳ ${d.soKy}: <b class="bl">${m(ttHotCuoi(d))}</b></div><div>Đã khui: <b>${done}/${d.soKy} kỳ</b></div></div>
+    <div class="tt-gon"><table class="tt-tb tt-g"><tr><th>#</th><th>HỤI VIÊN</th><th>SỐ CHÂN</th>${ttCols.filter(([k]) => sh(k)).map(([, n]) => `<th>${n.toUpperCase()}</th>`).join('')}${ttTT ? '<th>ĐÃ ĐÓNG</th><th>CÒN NỢ</th>' : ''}</tr>
+      ${G.map((x, i) => `<tr><td>${i + 1}</td><td class="l">${esc(memberName(x.c))}</td><td>${badge(x)}</td>${sh('ky') ? `<td>${x.ky.join(', ')}</td>` : ''}${sh('tham') ? `<td>${m(x.tham)}</td>` : ''}${sh('dong') ? `<td>${m(x.dong)}</td>` : ''}${sh('hot') ? `<td class="rd">${m(x.hot)}</td>` : ''}${ttTT ? `<td class="gr">${m(x.paid)}</td><td class="rd">${m(Math.max(0, x.due - x.paid))}</td>` : ''}</tr>`).join('')}
+      <tr class="tt-tong"><td></td><td>TỔNG CỘNG</td><td>${tot.n}</td>${sh('ky') ? '<td></td>' : ''}${sh('tham') ? `<td>${m(tot.tham)}</td>` : ''}${sh('dong') ? `<td>${m(tot.dong)}</td>` : ''}${sh('hot') ? `<td class="rd">${m(tot.hot)}</td>` : ''}${ttTT ? `<td></td><td class="rd">${m(tot.no)}</td>` : ''}</tr></table>
+      <div class="tt-dk"><b>Bảng dự<br>kiến hốt</b>${Array.from({ length: d.soKy }, (_, i) => { const k = i + 1, dt = kyDate(d, k); return `<div class="${k <= done ? 'xong' : ''}">${k} - ${pad(dt.getDate())}/${pad(dt.getMonth() + 1)} (${ttWD(dt)})</div>`; }).join('')}</div></div>
+    <div class="tt-foot">S = chân sống · C = chân chết (đã hốt) · ${esc(S.owner.shop || '')}</div>`; }
 R.ttday = (id) => { const d = day(id), rows = ttRows(d), t = new Date(), m = n => n == null ? '' : money(n).replace('đ', '');
   const tot = rows.reduce((a, r) => (a.tham += r.tham || 0, a.dong += r.dong || 0, a.hot += r.hot || 0, a), { tham: 0, dong: 0, hot: 0 });
   return `${header('App Chủ Hụi', '📋 Thông Tin Dây Hụi', esc(d.ten))}
-  <div class="wrap"><div class="card" style="padding:8px 10px;margin-bottom:8px"><div class="row" style="gap:6px;flex-wrap:wrap;justify-content:center">${daySelect(id, '#/ttday/')}</div></div>
-  <div class="bill-fit"><div class="tt-sheet" id="billBox">
+  <div class="wrap"><div class="card tt-bar" style="padding:8px 10px;margin-bottom:8px"><div class="row" style="gap:6px;flex-wrap:wrap;justify-content:center">${daySelect(id, '#/ttday/')}
+    <div class="seg"><button class="${ttMode === 'gon' ? 'on' : ''}" onclick="ttMode='gon';render()">Mẫu rút gọn</button><button class="${ttMode === 'du' ? 'on' : ''}" onclick="ttMode='du';render()">Mẫu đầy đủ</button></div>
+    ${ttMode === 'gon' ? `<button class="btn btn-white btn-sm" onclick="ttTT=!ttTT;render()">${ttTT ? '🙈 Ẩn' : '💰 Hiện'} chi tiết tất toán</button><button class="btn btn-white btn-sm" onclick="ttAnCot()">👁️ Ẩn / Hiện cột</button>` : ''}</div></div>
+  <div class="bill-fit"><div class="tt-sheet ${ttMode === 'gon' ? 'tt-v2' : ''}" id="billBox">${ttMode === 'gon' ? ttGonSheet(d, id) : `
     <div class="tt-chu"><b>Chủ Hụi: ${esc(S.owner.name)}</b><b>SĐT: ${esc(S.owner.phone || '')}</b></div>
     <h2>THÔNG TIN DÂY HỤI</h2><div class="tt-ngay">Ngày: ${fdate(t)}</div>
     <div class="tt-info"><span>Dây:</span><b>${esc(d.ma ? d.ma + ' – ' + d.ten : d.ten)}</b><span>Kỳ Hạn:</span><b class="bl">${esc(chuKyName(d))}</b><span></span><b>Thu Thảo</b>
@@ -1761,8 +1785,16 @@ R.ttday = (id) => { const d = day(id), rows = ttRows(d), t = new Date(), m = n =
       ${rows.map((r, i) => `<tr><td>${i + 1}</td><td class="l">${esc(memberName(r.c))}${daysChans(S, id).filter(x => x.memberId === r.c.memberId).length > 1 ? ` <small>(c${r.c.stt})</small>` : ''}</td><td class="${r.sc === 'X' ? 'sc-x' : 'sc-v'}">${r.sc}</td><td class="${r.sc === 'X' ? 'rd' : ''}">${r.dt ? fdate(r.dt) : '<small>Chờ hốt</small>'}</td><td>${r.k || ''}</td><td>${r.k ? m(r.tham) : ''}</td><td>${r.k ? m(r.dong) : ''}</td><td class="rd">${r.k ? m(r.hot) : ''}</td></tr>`).join('')}
       <tr class="tt-tong"><td colspan="5">TỔNG:</td><td class="bl">${m(tot.tham)}</td><td>${m(tot.dong)}</td><td class="rd">${m(tot.hot)}</td></tr></table>
     <div class="tt-foot">${esc(S.owner.shop)} · X = chân chết (đã hốt) · V = chân sống</div>
-  </div></div>
-  <div class="bottom-bar footer-actions"><button class="btn btn-pink" onclick="inBill()">🖨️ In / Lưu PDF</button><button class="btn btn-white" onclick="guiTT('${id}')">🖼️ Lưu hình</button><button class="btn btn-white" onclick="guiTT('${id}')">💬 Gửi Zalo</button><button class="btn btn-white" onclick="ttCSV('${id}')">📗 Xuất Excel</button></div></div>`; };
+  `}</div></div>
+  <div class="bottom-bar footer-actions"><button class="btn btn-pink" onclick="inBill()">📄 Tải PDF / In</button><button class="btn btn-white" onclick="guiTT('${id}')">📤 Chia sẻ hình</button><button class="btn btn-white" onclick="ttTin('${id}')">💬 Tin nhắn</button><button class="btn btn-white" onclick="ttCSV('${id}')">📗 Xuất Excel</button></div></div>`; };
+window.ttAnCot = () => modal(`${cardH('👁️', 'Ẩn / Hiện cột')}${ttCols.map(([k, n]) => `<label class="pay-line" style="cursor:pointer"><span>${n}</span><input type="checkbox" style="width:22px;height:22px" ${ttHide.has(k) ? '' : 'checked'} onchange="this.checked?ttHide.delete('${k}'):ttHide.add('${k}');render()"></label>`).join('')}<div class="bottom-bar"><button class="btn btn-pink" onclick="closeModal()">Xong</button></div>`);
+window.ttTin = id => { const d = day(id), G = ttGroups(d), done = doneKy(S, d);
+  const txt = [`📋 THÔNG TIN DÂY HỤI – ${d.ma ? d.ma + ' - ' : ''}${d.ten}`, `${S.owner.shop || ''}${S.owner.phone ? ' · ĐT: ' + S.owner.phone : ''}`, `Mở: ${fdate(d.batDau)} · Mãn (dự kiến): ${fdate(kyDate(d, d.soKy))}`, `Số kỳ: ${d.soKy} (đã khui ${done}) · Số tiền: ${money(d.gop)} · Khui: ${chuKyName(d)}`, `Hốt chót kỳ ${d.soKy}: ${money(ttHotCuoi(d))}`, '',
+    ...G.map((x, i) => `${i + 1}. ${memberName(x.c)}: ${x.s ? x.s + ' sống' : ''}${x.s && x.ch ? ', ' : ''}${x.ch ? x.ch + ' chết (kỳ ' + x.ky.join(', ') + ')' : ''}`)].join('\n');
+  const mm = modal(`${cardH('💬', 'Tin nhắn thông tin dây')}<textarea class="inp" style="height:46vh;font-size:14px">${esc(txt)}</textarea><div class="grid g2 mt"><button class="btn btn-pink" id="tt_sh">💬 Gửi / Chia sẻ</button><button class="btn btn-white" id="tt_cp">📋 Sao chép</button></div><div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`);
+  const val = () => $('textarea', mm).value;
+  $('#tt_cp', mm).onclick = async () => { try { await navigator.clipboard.writeText(val()); toast('📋 Đã sao chép – dán vào Zalo'); } catch (e) { $('textarea', mm).select(); document.execCommand('copy'); toast('📋 Đã sao chép'); } };
+  $('#tt_sh', mm).onclick = async () => { if (navigator.share) { try { await navigator.share({ text: val() }); } catch (e) {} } else $('#tt_cp', mm).onclick(); }; };
 window.guiTT = async id => { const d = day(id); toast('⏳ Đang tạo hình…'); let cv; try { cv = await billHinh(); } catch (e) { return toast('⚠️ Không tạo được hình'); }
   const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `thong-tin-day-${(d.ma || d.ten).replace(/\s+/g, '-')}.png`, { type: 'image/png' }), url = URL.createObjectURL(blob);
   window.__billFile = file; window.__billUrl = url; window.__billWhy = 'tt'; window.__billMid = '';

@@ -530,3 +530,25 @@ body[class*="al-"] .stat{position:relative}
 .tt-sheet .tt-tb tr.tt-tong td { background: #e6e6e6; font-weight: 800; }
 .tt-sheet .tt-foot { text-align: center; font-size: 10px; color: #777; margin-top: 6px; }
 @media print { body.in-bill .tt-sheet { zoom: 1 !important; border: 0; } }
+/* Thông tin dây – mẫu rút gọn */
+.tt-v2 { background: linear-gradient(180deg, #cfe8fb 0, #e8f4fd 190px, #f3f8fd 100%); border: 0; border-radius: 6px; padding: 14px 12px 8px; }
+.tt-v2 .tt-top { text-align: center; font-size: 13px; font-weight: 700; color: #1b2a4a; line-height: 1.45; }
+.tt-v2 .tt-shop { font-size: 17px; font-weight: 800; }
+.tt-v2 h2 { font-family: 'Baloo 2', Arial, sans-serif; font-size: 34px; font-weight: 800; color: #2f9be0; letter-spacing: 1px; margin: 4px 0 0; text-shadow: 0 2px 0 #fff, 0 3px 6px rgba(20,90,160,.35); }
+.tt-v2 .tt-dn { font-size: 17px; font-weight: 800; color: #222; }
+.tt-v2 .tt-ngay { font-size: 9px; color: #555; margin: 2px 0 8px; }
+.tt-v2 .tt-box { display: grid; grid-template-columns: 1fr 1fr; background: #fff; border-radius: 8px; font-size: 13px; margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.tt-v2 .tt-box > div { padding: 7px 10px; border-bottom: 1px solid #e3e9f2; }
+.tt-v2 .tt-gon { display: flex; gap: 6px; align-items: flex-start; }
+.tt-v2 .tt-g { flex: 1; background: #fff; }
+.tt-v2 .tt-g th { background: #1e5aa8; color: #fff; border-color: #fff; font-size: 11.5px; }
+.tt-v2 .tt-g td { border-color: #cfd8e6; font-size: 13px; padding: 5px 4px; }
+.tt-v2 .tt-g td.l { font-weight: 700; }
+.tt-b { display: inline-block; min-width: 22px; padding: 1px 5px; border-radius: 4px; color: #fff; font-size: 10px; font-weight: 800; margin: 0 1px; }
+.tt-b.s { background: #148a2c; } .tt-b.c { background: #e02020; }
+.tt-v2 .tt-dk { width: 104px; flex: none; background: #fff; border-radius: 8px; padding: 6px 4px; font-size: 10px; font-weight: 700; text-align: center; }
+.tt-v2 .tt-dk b { display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 4px; }
+.tt-v2 .tt-dk div { padding: 2.5px 0; border-bottom: 1px solid #eef1f6; white-space: nowrap; }
+.tt-v2 .tt-dk div.xong { color: #aaa; text-decoration: line-through; }
+.tt-bar .btn, .tt-bar .seg button { font-size: 14px !important; padding: 6px 12px !important; min-height: 0 !important; }
+.tt-bar select.inp { max-width: 190px; font-size: 15px; padding: 6px 8px; height: auto; }
