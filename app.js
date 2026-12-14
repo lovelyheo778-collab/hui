@@ -976,14 +976,16 @@ function hotMode(d) {
 }
 const dkKey = (id, k) => id + '_' + k;
 function dkList(id, k) { S.dk = S.dk || {}; return S.dk[dkKey(id, k)] || []; }
+window.dkSetM = (id, k, mid, on) => { S.dk = S.dk || {}; const l = new Set(dkList(id, k)); daysChans(S, id).filter(c => c.memberId === mid && !wonKy(S, c)).forEach(c => on ? l.add(c.id) : l.delete(c.id)); S.dk[dkKey(id, k)] = [...l]; delete wheelState[id]; save(); render(true); };
 window.dkSet = (id, k, cid, on) => { S.dk = S.dk || {}; const l = new Set(dkList(id, k)); on ? l.add(cid) : l.delete(cid); S.dk[dkKey(id, k)] = [...l]; delete wheelState[id]; save(); render(true); };
 function bothamCard(d, id, k, song) {
-  const dk = dkList(id, k); const kd = kyDate(d, k);
+  const dk = dkList(id, k).filter(x => song.some(c => c.id === x)).sort((a, b) => S.chans.find(c => c.id === a).stt - S.chans.find(c => c.id === b).stt); const kd = kyDate(d, k); const nDK = new Set(dk.map(x => S.chans.find(c => c.id === x).memberId)).size;
   return `<div class="card mt">${cardH('🎟️', `Đăng ký hốt kỳ ${k}`)}
     ${thamMD(d) ? `<div class="f-note" style="margin:0 0 6px">Thăm cố định <b>${money(d.thamCD || 0)}</b> – không đổi. Đăng ký trước giờ khui ${fdate(kd)}.</div>` : ''}
-    ${song.map(c => `<label class="list-item" style="cursor:pointer"><input type="checkbox" ${dk.includes(c.id) ? 'checked' : ''} onchange="dkSet('${id}',${k},'${c.id}',this.checked)"> <span style="flex:1">Chân ${c.stt} – ${esc(memberName(c))}</span>${dk.includes(c.id) ? '<span class="tag g">Đã đăng ký</span>' : ''}</label>`).join('')}
-    <div class="pill-note mt" style="text-align:left;font-size:14px">${dk.length === 1 ? `👑 Chỉ <b>1 người</b> đăng ký → <b>${esc(memberName(S.chans.find(c => c.id === dk[0])))}</b> được hốt, không cần quay.` : dk.length ? `✅ Có <b>${dk.length}</b> người đăng ký → quay ngẫu nhiên trong ${dk.length} người này.` : `⚪ Không ai đăng ký → quay tất cả người còn chân sống${giamTxt(d) ? ` (${giamTxt(d)})` : ''}.`}</div>
-    ${dk.length === 1 ? `<button class="btn btn-pink mt" style="width:100%" onclick="chotDK('${id}')">👑 Chốt người hốt</button>` : `<button class="btn btn-pink mt" style="width:100%" onclick="go('#/wheel/${id}')">🎡 Quay chọn người hốt</button>`}</div>`;
+    ${(() => { const g = []; song.forEach(c => { let r = g.find(x => x.mid === c.memberId); if (!r) { r = { mid: c.memberId, cs: [] }; g.push(r); } r.cs.push(c); });
+      return g.map(r => { const on = r.cs.some(c => dk.includes(c.id)); return `<label class="list-item" style="cursor:pointer"><input type="checkbox" ${on ? 'checked' : ''} onchange="dkSetM('${id}',${k},'${r.mid}',this.checked)"> <span style="flex:1"><b>${esc(member(r.mid).name)}</b> <small style="color:#8a6aaa">· ${r.cs.length} chân sống${on ? ` → ${r.cs.length} lượt quay` : ''}</small></span>${on ? '<span class="tag g">Đã đăng ký</span>' : ''}</label>`; }).join(''); })()}
+    <div class="pill-note mt" style="text-align:left;font-size:14px">${nDK === 1 ? `👑 Chỉ <b>1 người</b> đăng ký → <b>${esc(memberName(S.chans.find(c => c.id === dk[0])))}</b> được hốt${dk.length > 1 ? ` (chân ${S.chans.find(c => c.id === dk[0]).stt})` : ''}, không cần quay.` : nDK ? `✅ Có <b>${nDK}</b> người đăng ký (${dk.length} lượt) → quay ngẫu nhiên, mỗi chân sống 1 lượt.` : `⚪ Không ai đăng ký → quay tất cả người còn chân sống${giamTxt(d) ? ` (${giamTxt(d)})` : ''}.`}</div>
+    ${nDK === 1 ? `<button class="btn btn-pink mt" style="width:100%" onclick="chotDK('${id}')">👑 Chốt người hốt</button>` : `<button class="btn btn-pink mt" style="width:100%" onclick="go('#/wheel/${id}')">🎡 Quay chọn người hốt</button>`}</div>`;
 }
 const giamTxt = d => `người âm trên ${money(d.amNguong ?? d.gop)} còn ${d.mucAm ?? 30}% cơ hội trúng`;
 const gopDau = d => hotMode(d) === 'dau';
@@ -993,7 +995,7 @@ const d0 = x => { const t = new Date(x); t.setHours(0, 0, 0, 0); return t; };
 const choGiao = (d, k) => d.loai === 'gop' && d0(new Date()) < d0(ngayGiao(d, k));
 const luatGop = d => d.loai === 'gop' ? 'Kỳ hốt: người hốt được trừ kỳ này – không phải đóng; hụi viên còn lại góp bình thường. Ngày giao tiền (cuối chu kỳ góp) mới hiện số tiền thực nhận. Từ kỳ sau người hốt góp lại bình thường.' : '';
 const luatQuay = d => hotMode(d) === 'botham' ? `Không ai đăng ký thì quay tất cả chân sống; ${giamTxt(d)} (ô tô màu riêng trên vòng quay).` : gopDau(d) ? `Không ai đấu thì quay chọn người hốt trong tất cả chân sống, thăm = giá sàn ${money(d.giaSan || 0)}; ${giamTxt(d)} (ô tô màu riêng trên vòng quay).` : '';
-window.chotDK = (id) => { const d = day(id); const k = doneKy(S, d) + 1; const dk = dkList(id, k); if (dk.length !== 1) return toast('⚠️ Cần đúng 1 người đăng ký');
+window.chotDK = (id) => { const d = day(id); const k = doneKy(S, d) + 1; const dk = dkList(id, k).map(x => S.chans.find(c => c.id === x)).filter(c => c && !wonKy(S, c)).sort((a, b) => a.stt - b.stt).map(c => c.id); if (new Set(dk.map(x => S.chans.find(c => c.id === x).memberId)).size !== 1) return toast('⚠️ Cần đúng 1 người đăng ký');
   if (d.loai === 'gop' && k <= (d.kyCho || 0)) return toast(`⚠️ Hụi góp: phải góp đủ ${d.kyCho} kỳ mới được hốt`);
   const c = S.chans.find(x => x.id === dk[0]); askConfirm(`Chốt ${memberName(c)} (chân ${c.stt}) hốt kỳ ${k}? Sau khi chốt không sửa được.`, () => {
     const kr = { id: uid('k'), dayId: id, k, chanId: c.id, tham: thamMD(d), cach: 'dangky', dangKy: dk.slice(), date: kyDate(d, k).toISOString(), luc: new Date().toISOString() }; S.kys.push(kr);
