@@ -132,7 +132,7 @@ function daysChans(s, dayId) { return s.chans.filter(c => c.dayId === dayId).sor
 function kyOf(s, dayId, k) { return s.kys.find(x => x.dayId === dayId && x.k === k); }
 function wonKy(s, chan) { const x = s.kys.find(y => y.chanId === chan.id); return x ? x.k : 0; }
 const thaoChan = d => d.thaoDV === 'pt' ? Math.round(d.gop * (d.thaoPt || 0) / 100) : (d.hoaHong || 0); // thảo 1 chân
-const thaoK1 = (d, k) => d.loai !== 'hotky1' && d.loai !== 'codinh' && d.kieuThao === 'ky1' && k === 1 ? thaoChan(d) : 0; // thu thảo kỳ 1 (mọi loại dây): mỗi chân sống chưa hốt đóng thêm thảo, người hốt kỳ 1 trừ thảo chân mình
+const thaoK1 = (d, k) => d.loai !== 'hotky1' && d.kieuThao === 'ky1' && k === 1 ? thaoChan(d) : 0; // thu thảo kỳ 1 (mọi loại dây): mỗi chân sống chưa hốt đóng thêm thảo, người hốt kỳ 1 trừ thảo chân mình
 function dueOf(s, day, chan, k) {
   if (day.loai === 'hotky1') return day.gop;
   const w = wonKy(s, chan);
@@ -142,12 +142,12 @@ function dueOf(s, day, chan, k) {
   return day.gop - (ky ? ky.tham : thamMD(day)) + thaoK1(day, k);
 }
 const isDau = d => d.loai === 'dau' || (d.loai === 'tuychinh' && d.congThuc === 'dau');
-const thamMD = d => isDau(d) ? 0 : d.loai === 'gop' ? (d.cachHot === 'dau' ? 0 : (d.thamCD || 0)) : d.loai === 'codinh' ? 0 : (d.thamCD || 0);
+const thamMD = d => isDau(d) ? 0 : d.loai === 'gop' ? (d.cachHot === 'dau' ? 0 : (d.thamCD || 0)) : (d.thamCD || 0);
 const LUAT0 = { phat: 100000, passSau: 3, passPct: 10, matThao: true };
 const luat = () => Object.assign({}, LUAT0, S.owner.luat || {});
 const mucPhat = () => luat().phat;
 const phatDay = d => d.phatTre === 1 ? mucPhat() : (d.phatTre ?? (d.loai === 'hotky1' ? mucPhat() : 0)); // tiền phạt chủ hụi nhập cho dây (1 = dữ liệu cũ: theo mức chung)
-const coPhat = d => d.loai === 'hotky1' || (d.loai === 'gop' && phatDay(d) > 0);
+const coPhat = d => d.loai === 'hotky1' || ((d.loai === 'gop' || d.loai === 'codinh') && phatDay(d) > 0);
 function paidOf(s, chanId, k) { return s.pays.filter(p => p.chanId === chanId && (k == null || p.k === k)).reduce((a, p) => a + p.amount, 0); }
 // Thảo: 'd' = số tiền chủ hụi quy định · 'pt' = % tổng tiền hụi · 'chan' = cố định trên mỗi chân
 function thaoOf(d, total, n) { const dv = d.thaoDV || 'd'; if (dv === 'pt') return Math.round(total * (d.thaoPt || 0) / 100); if (dv === 'chan') return (d.hoaHong || 0) * n; return d.hoaHong || 0; }
@@ -573,7 +573,7 @@ R.create = (arg) => {
       ${SEC('2. Cách chọn người hốt')}
       ${R_('Mức đấu ban đầu (thăm thấp nhất)', mInp('giaSan', d.giaSan), 'cfg cfg-dau')}
       <div class="cfg cfg-gop"><div class="opt4">${GOPHOT.map(([k, t, ds]) => `<label class="opt"><input type="radio" name="cachHot" value="${k}" ${(d.cachHot === 'botham' ? 'thamcd' : GOPHOT.some(x => x[0] === d.cachHot) ? d.cachHot : 'xepky') === k ? 'checked' : ''} onchange="cfUpdate()"><span><b>${t}</b><small>${ds}</small></span></label>`).join('')}</div></div>
-      ${R_('Mức thăm mỗi kỳ', mInp('thamXK', d.loai === 'gop' && (d.cachHot || 'xepky') === 'xepky' ? (d.thamCD || 0) : 0), 'cfg cfg-gxk')}
+      ${R_('Mức thăm mỗi kỳ', mInp('thamXK', (d.loai === 'gop' && (d.cachHot || 'xepky') === 'xepky') || d.loai === 'codinh' ? (d.thamCD || 0) : 0, '0 = không trừ thăm'), 'cfg cfg-gxk cfg-codinh')}
       ${R_('Mức thăm cố định', mInp('thamCD2', d.thamCD || 0), 'cfg cfg-botham cfg-gtcd')}
       <div class="f-note cfg cfg-botham cfg-gtcd" style="margin:6px 0 0">🎡 <b>Không ai đăng ký → quay tất cả chân sống.</b> Người <b>Âm nhiều</b> vẫn có tên, ô tô màu riêng (ít cơ hội trúng). Luật này tự ghi vào nội quy dây và phiếu giao hụi.</div>
       <div class="f-note cfg cfg-dau" style="margin:6px 0 0">🎡 <b>Không ai đấu → quay tất cả chân sống, thăm = giá sàn.</b> Người <b>Âm nhiều</b> vẫn có tên, ô tô màu riêng (ít cơ hội trúng). Luật này tự ghi vào nội quy dây và phiếu giao hụi.</div>
@@ -589,8 +589,8 @@ R.create = (arg) => {
       ${R_('<span id="lb_thao">Tiền thảo</span>', `<div style="display:flex;flex-direction:column;gap:6px;width:100%"><input type="hidden" id="f_thaoDV" value="d">${mInp('hoaHong', d.thaoDV === 'pt' ? thaoChan(d) : d.thaoDV === 'chan' && d.loai !== 'gop' ? d.hoaHong * (d.soPhan || 1) : d.hoaHong)}<input class="inp" id="f_thaoPt" inputmode="decimal" value="${d.thaoPt || 10}" placeholder="% tổng tiền hụi" style="text-align:right;display:none" oninput="cfUpdate()"></div>`, 'nocd')}
       ${R_('Tiền thực nhận', `<b id="cf_tn" class="c-green" style="font-size:18px"></b>`, 'cfg cfg-hotky1')}
       ${SEC('4. Cấu hình tiền góp')}
-      ${R_('Giờ chốt đóng hụi', `<input class="inp" id="f_gioChot" type="time" value="${d.gioChot || '20:00'}" onchange="cfUpdate()">`, 'cfg cfg-hotky1 cfg-gop')}
-      ${R_('Phạt đóng trễ / ngày', mInp('phatTre', id || src ? phatDay(d) : mucPhat(), '0 = không phạt'), 'cfg cfg-hotky1 cfg-gop')}
+      ${R_('Giờ chốt đóng hụi', `<input class="inp" id="f_gioChot" type="time" value="${d.gioChot || '20:00'}" onchange="cfUpdate()">`, 'cfg cfg-hotky1 cfg-gop cfg-codinh')}
+      ${R_('Phạt đóng trễ / ngày', mInp('phatTre', id || src ? phatDay(d) : mucPhat(), '0 = không phạt'), 'cfg cfg-hotky1 cfg-gop cfg-codinh')}
       ${R_('Trạng thái giao hụi', sel('giaoHui', [['chua', 'Chưa giao'], ['da', 'Đã giao']], d.giaoHui || 'chua'), 'cfg cfg-hotky1')}
       <div class="cfg cfg-gop"><div class="gbox" id="cf_gbox"></div></div>
       ${SEC('5. Ngày khui')}
@@ -623,7 +623,6 @@ window.cfUpdate = () => {
   const ck = $('#f_chuKy').value, gopX = lo === 'gop' ? cachHotV() : '';
   $$('.cfg').forEach(e => e.style.display = e.classList.contains('cfg-' + lo) || (dau && e.classList.contains('cfg-dau')) || (gopX === 'thamcd' && e.classList.contains('cfg-gtcd')) || (gopX === 'xepky' && e.classList.contains('cfg-gxk')) || (gopX === 'dau' && e.classList.contains('cfg-dau')) ? '' : 'none');
   $$('.ck').forEach(e => e.style.display = e.classList.contains('ck-' + ck) ? '' : 'none');
-  $$('.nocd').forEach(e => { if (lo === 'codinh') e.style.display = 'none'; });
   $$('.nohk1').forEach(e => { if (lo === 'hotky1') e.style.display = 'none'; });
   $('#lb_thao').textContent = lo !== 'hotky1' && $('#f_kieuThao').value === 'ky1' ? 'Thảo kỳ 1 / mỗi chân' : 'Tiền thảo';
   $('#lb_gop').textContent = { gop: 'Số tiền hụi / kỳ', hotky1: 'Tiền góp mỗi ngày', botham: 'Tiền hụi (dây)' }[lo] || 'Tiền hụi';
@@ -651,7 +650,8 @@ window.cfUpdate = () => {
   const split = (n, t) => { const a = Math.floor(n / t), b = n - a * (t - 1); return a === b ? `mỗi lần ${money(a)}` : `${t - 1} lần đầu ${money(a)}, lần cuối ${money(b)}`; };
   const thaoTxt = lo !== 'hotky1' && ky1 ? `Thu thảo kỳ 1: mỗi chân sống đóng thêm thảo <b>${money(dvT === 'pt' ? Math.round(gop * ptV / 100) : hhV)}</b>${lan > 1 ? `, chia đều ${lan} lần góp kỳ 1` : ''}; người hốt kỳ 1 trừ phần thảo của chân mình.` : (dvT !== 'd' ? `Thảo ${dvT === 'pt' ? ptV + '% tổng tiền hụi' : money(hhV) + '/chân'} ≈ <b>${money(hh)}</b>/kỳ. ` : '') + (ky1 ? `Thu thảo kỳ 1: <b>${money(hh)}</b>${lan > 1 ? ` chia đều ${lan} lần góp kỳ 1 → <b>${split(hh, lan)}</b>` : ''}.` : 'Thu thảo khi hốt: người hốt đóng thảo tại kỳ hốt.');
   let h = '';
-  if (lo === 'codinh') h = 'Không đấu, không bỏ thăm. Chủ hụi xếp sẵn người hốt từng kỳ ở bên dưới. Tiền góp quản lý riêng ở loại Hụi góp.';
+  if (lo === 'codinh') { const th = parseMoney($('#f_thamXK').value), dan = parseMoney($('#f_tienDan').value), n = ky, thC = hhV, tong = (n - 1) * (gop - th), hh1 = ky1 ? thC : thaoF(tong, n - 1);
+    h = `Không đấu, không quay. Chủ hụi xếp sẵn người hốt từng kỳ ở bên dưới.<br>💰 Mỗi kỳ: chân sống đóng <b>${money(gop - th)}</b>${th ? ` (trừ thăm ${money(th)})` : ''}, chân chết đóng <b>${money(gop)}</b>.${ky1 && thC ? `<br>🎁 Kỳ 1 chân sống đóng thêm thảo <b>${money(thC)}</b> → <b>${money(gop - th + thC)}</b>.` : ''}<br>👑 Người hốt kỳ 1 nhận: ${n - 1} × ${money(gop - th)} = ${money(tong)} − thảo ${money(hh1)}${dan ? ` − dằn ${money(dan)}` : ''} = <b>${money(tong - hh1 - dan)}</b>. ${thaoTxt}`; }
   else if (lo === 'gop') { const n = ky, th = gopX === 'thamcd' ? parseMoney($('#f_thamCD2').value) : gopX === 'xepky' ? parseMoney($('#f_thamXK').value) : 0, san = parseMoney($('#f_giaSan').value), gc = $('#f_gioChot').value || '20:00', ph = parseMoney($('#f_phatTre').value);
     hh = thaoF((n - 1) * (gop - th), n - 1); const dan = parseMoney($('#f_tienDan').value); const thC = dvT === 'pt' ? Math.round(gop * ptV / 100) : hhV; if (ky1) hh = thC; const tn1 = (n - 1) * (gop - th) - hh - dan;
     const L = (a, b, c = '') => `<div class="gl"><span>${a}</span><b class="${c}">${b}</b></div>`;
@@ -689,23 +689,22 @@ window.saveDay = (id) => {
   const v = k => ($('#f_' + k)?.value ?? '').trim();
   const ky = parseInt(v('soKy')); const lo = v('loai'); const pt = v('thaoDV') === 'pt';
   const o = { ten: v('ten'), ma: v('ma'), loai: v('loai'), trangThai: v('tt'), chuKy: v('chuKy'), gioKhui: [v('gio0') || '08:00'], soNgay: parseInt(v('soNgay')) || 1, ngayKhui: v('ngayKhui'), thieuNgay: v('thieuNgay'), batDau: v('batDau'), buoi: $$('input[name=buoi]:checked').map(x => x.value),
-    soChan: ky, soKy: ky, gop: parseMoney(v('gop')), giaSan: (v('loai') === 'dau' || v('congThuc') === 'dau' || (lo === 'gop' && cachHotV() === 'dau')) ? parseMoney(v('giaSan')) : 0, tienDan: parseMoney(v('tienDan')), hoaHong: lo === 'codinh' || pt ? 0 : parseMoney(v('hoaHong')), thaoDV: v('thaoDV') || 'd',  thaoPt: parseFloat(v('thaoPt').replace(',', '.')) || 0, kieuThao: lo === 'hotky1' ? 'ky1' : v('kieuThao'),
+    soChan: ky, soKy: ky, gop: parseMoney(v('gop')), giaSan: (v('loai') === 'dau' || v('congThuc') === 'dau' || (lo === 'gop' && cachHotV() === 'dau')) ? parseMoney(v('giaSan')) : 0, tienDan: parseMoney(v('tienDan')), hoaHong: pt ? 0 : parseMoney(v('hoaHong')), thaoDV: v('thaoDV') || 'd',  thaoPt: parseFloat(v('thaoPt').replace(',', '.')) || 0, kieuThao: lo === 'hotky1' ? 'ky1' : v('kieuThao'),
     kyCho: parseInt(v('kyCho')) || 0, cachHot: lo === 'gop' ? cachHotV() : (id ? day(id).cachHot : ''), billSau: !!$('#f_billSau')?.checked, thuTu: v('thuTu'), lanGop: lo === 'gop' && ckThang(v('chuKy')) ? 0 : parseInt(v('lanGop')) || 1,  amNguong: v('amNguong') ? parseMoney(v('amNguong')) : null, mucAm: parseInt(v('mucAm') || '30'), mauAm: v('mauAm') || MAU_AM[0], canBang: 'all', soPhan: parseInt(v('soPhan')) || 1, gioChot: v('gioChot'), phatTre: parseMoney(v('phatTre')), giaoHui: v('giaoHui'), xepKy: (window.__xk || []).slice(), tenLoai: v('tenLoai'), congThuc: v('congThuc'),
-    thamCD: lo === 'gop' ? (cachHotV() === 'thamcd' ? parseMoney(v('thamCD2')) : cachHotV() === 'xepky' ? parseMoney(v('thamXK')) : 0) : parseMoney(v({ codinh: 'thamCD', botham: 'thamCD2', hotky1: 'thamCD3', tuychinh: 'thamCD4' }[v('loai')] || 'thamCD')),
+    thamCD: lo === 'gop' ? (cachHotV() === 'thamcd' ? parseMoney(v('thamCD2')) : cachHotV() === 'xepky' ? parseMoney(v('thamXK')) : 0) : parseMoney(v({ codinh: 'thamXK', botham: 'thamCD2', hotky1: 'thamCD3', tuychinh: 'thamCD4' }[v('loai')] || 'thamCD')),
     bankId: v('bank'), quyDinh: v('quyDinh'), ghiChu: v('ghiChu') };
   if (!o.ten) return toast('⚠️ Vui lòng nhập tên dây');
   if (!o.ma) o.ma = (id && day(id).ma) || (o.ten.split(/\s+/).map(w => w[0]).join('').replace(/[^0-9A-Za-zÀ-ỹ]/g, '').toUpperCase().slice(0, 4) || 'D') + (S.days.length + 1);
-  if (lo === 'codinh') o.gop = (id && day(id).gop) || 0;
   else if (!o.gop) return toast('⚠️ Tiền hụi phải lớn hơn 0');
   if (lo !== 'gop' || o.cachHot !== 'dau') o.giaSan = o.giaSan || 0;
   if (lo === 'hotky1') o.thucNhan = hk1Tong(o) - hk1Thao(o) - (o.tienDan || 0);
   if (o.loai === 'tuychinh' && !o.tenLoai) return toast('⚠️ Đặt tên cho loại hụi tùy chỉnh');
   if ((o.loai === 'dau' || o.congThuc === 'dau') && !o.giaSan) return toast('⚠️ Nhập mức đấu ban đầu (thăm tối thiểu)');
-  if (lo !== 'codinh' && lo !== 'hotky1' && o.thamCD >= o.gop) return toast('⚠️ Thăm cố định phải nhỏ hơn tiền hụi');
+  if (lo !== 'hotky1' && o.thamCD && o.thamCD >= o.gop) return toast('⚠️ Thăm cố định phải nhỏ hơn tiền hụi');
   if (lo === 'gop' && o.cachHot === 'thamcd' && !o.thamCD) return toast('⚠️ Nhập mức thăm cố định');
   if (lo === 'hotky1' && o.thucNhan <= 0) return toast('⚠️ Tiền thực nhận phải lớn hơn 0');
   if ((o.loai === 'dau' || (lo === 'gop' && o.cachHot === 'dau')) && o.giaSan >= o.gop) return toast('⚠️ Mức đấu ban đầu phải nhỏ hơn tiền hụi');
-  if (lo !== 'codinh' && o.hoaHong >= o.gop * ky) return toast('⚠️ Tiền thảo quá lớn');
+  if (o.hoaHong && o.hoaHong >= o.gop * ky) return toast('⚠️ Tiền thảo quá lớn');
   if (S.plan !== 'PRO' && S.days.length >= 3 && !id) return toast('🔒 Bản FREE tối đa 3 dây. Nâng cấp PRO để tạo thêm');
   if (id) { const d = day(id); if (doneKy(S, d) && (d.gop !== o.gop || d.soKy !== o.soKy || d.loai !== o.loai || d.lanGop !== o.lanGop || d.cachHot !== o.cachHot || d.hoaHong !== o.hoaHong || d.thaoDV !== o.thaoDV || d.thaoPt !== o.thaoPt || (d.giaoSau || 0) !== (o.giaoSau || 0) || d.kieuThao !== o.kieuThao || d.thamCD !== o.thamCD || (d.tienDan || 0) !== o.tienDan)) return toast('⚠️ Dây đã khui kỳ – không được đổi loại, tiền hụi, số kỳ, số lần góp, cách hốt, tiền thảo, thăm');
     const df = diff(d, o); const keys = Object.keys(df).filter(k => FLABEL[k]);
