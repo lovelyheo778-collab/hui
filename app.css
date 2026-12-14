@@ -374,3 +374,40 @@ table.b2{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
 .bill2[style*="background:"] .b2 td{background-color:rgba(255,255,255,.93)}.bill2[style*="background:"] .b2-main tr:nth-child(even) td{background-color:var(--b2l)}
 .bill2[style*="background:"] .b2-main tr.sec td{background:var(--b2s)}.bill2[style*="background:"] .b2-qr{background:#fff}
 .bill2[style*="background:"] .b2-name{background:var(--b2n)}
+/* Kiểu trang trí phiếu */
+.bill2{position:relative}.b2-c{display:none;position:absolute;font-size:34px;z-index:2;line-height:1}
+.dcp{font-size:20px;line-height:34px;background:#f4eefa}
+.dcp-codien{background:#fbf3dc;border:3px double #8d6e63}.dcp-thiep{background:#fff0f6}.dcp-ruybang{background:linear-gradient(#fff 40%,#f8bbd0 40% 60%,#fff 60%)}
+.dcp-khung{background:repeating-linear-gradient(45deg,#e1bee7 0 6px,#fff 6px 12px)}.dcp-toigian{background:#fff;border:1px solid #ccc}
+.dcp-sotay{background:repeating-linear-gradient(#fff 0 7px,#bbdefb 7px 8px)}.dcp-tem{background:radial-gradient(circle at 0 50%,#fff 6px,#ffe0b2 7px)}
+/* Cổ điển: viền đôi, tiêu đề chữ có chân, đầu phiếu nền sáng */
+.dc-codien{border:6px double var(--b2a);border-radius:4px;font-family:Georgia,'Times New Roman',serif}
+.dc-codien .b2-top{background:none;color:var(--b2a);border-bottom:3px double var(--b2a);border-radius:0}
+.dc-codien .b2-title h1{font-family:Georgia,'Times New Roman',serif;letter-spacing:3px}.dc-codien .b2-date{background:var(--b2a);color:#fff}
+.dc-codien .b2 th{background:none;color:var(--b2a);border-bottom:2px solid var(--b2a);text-transform:uppercase}
+.dc-codien .b2-name{font-family:Georgia,serif;font-style:italic}
+/* Thiệp góc hoa: góc có hình, bo tròn lớn */
+.dc-thiep{border-radius:34px;padding:26px;border:4px solid var(--b2b)}.dc-thiep .b2-c{display:block}
+.dc-thiep .c1{left:6px;top:4px}.dc-thiep .c2{right:6px;top:4px}.dc-thiep .c3{left:6px;bottom:4px}.dc-thiep .c4{right:6px;bottom:4px}
+.dc-thiep .b2-top{border-radius:24px}.dc-thiep table.b2{border-radius:14px;overflow:hidden}
+/* Ruy băng: tiêu đề kiểu dải ruy băng */
+.dc-ruybang .b2-top{background:none;color:var(--b2a);grid-template-columns:1fr 1.6fr 1fr}
+.dc-ruybang .b2-title h1{background:linear-gradient(90deg,var(--b2a),var(--b2b));color:#fff;padding:4px 36px;clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%);font-size:30px}
+.dc-ruybang .b2-date{background:var(--b2n);color:var(--b2a);border:1px solid var(--b2a)}
+.dc-ruybang .b2 th{border-radius:0}
+/* Khung hoa văn: viền sọc */
+.dc-khung{border:14px solid transparent;border-image:repeating-linear-gradient(45deg,var(--b2a) 0 8px,#fff 8px 14px,var(--b2b) 14px 22px,#fff 22px 28px) 14;border-radius:0}
+/* Tối giản: trắng, kẻ mảnh */
+.dc-toigian{border:1px solid #bbb;border-radius:6px}.dc-toigian .b2-top{background:none;color:#1a1a1a;border-bottom:2px solid var(--b2a);border-radius:0}
+.dc-toigian .b2-title h1{color:var(--b2a)}.dc-toigian .b2-date{background:#f2f2f2;color:#333}
+.dc-toigian .b2 th{background:#f2f2f2;color:#1a1a1a}.dc-toigian .b2 th,.dc-toigian .b2 td{border-color:#ddd}
+.dc-toigian .b2-deco{display:none}.dc-toigian .b2-av{border-color:#ddd}
+/* Giấy kẻ dòng */
+.dc-sotay{background:repeating-linear-gradient(#fffdf6 0 27px,#cfe3f7 27px 28px);border:2px solid #cfc6a8;border-left:34px solid var(--b2a);border-radius:6px}
+.dc-sotay .b2-top{border-radius:6px}
+/* Vé răng cưa */
+.dc-tem{border:none;border-radius:0;padding:24px 14px}
+.dc-tem::before,.dc-tem::after{content:'';position:absolute;left:0;right:0;height:12px;z-index:3}
+.dc-tem::before{top:0;background:radial-gradient(circle at 50% 0,#efe2f8 8px,transparent 9px) 0 0/24px 12px}
+.dc-tem::after{bottom:0;background:radial-gradient(circle at 50% 100%,#efe2f8 8px,transparent 9px) 0 0/24px 12px}
+.dc-tem .b2-top{border-radius:4px;border-bottom:3px dashed #fff}
