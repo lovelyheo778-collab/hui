@@ -438,6 +438,18 @@ window.fbRegister = async () => { const [em, pw] = lgVal(); if (!em) return toas
 window.fbForgot = async () => { const [em] = lgVal(); if (!em) return toast('⚠️ Nhập email trước'); try { await FB.sendPasswordResetEmail(fbAuth, em); toast('📧 Đã gửi email đặt lại mật khẩu'); } catch (e) { toast('⚠️ ' + fbErr(e)); } };
 window.logout = async () => { if (CLOUD) { try { await FB.signOut(fbAuth); } catch (_) {} localStorage.removeItem('hui_demo_v1'); load(); } localStorage.removeItem('hui_login'); go('#/login'); };
 
+function nhacChot() { // dây đã qua giờ khui mà chủ hụi chưa chốt người hốt (chưa ra phiếu giao hụi)
+  const now = new Date(), out = [];
+  S.days.forEach(d => { if (d.trangThai !== 'chay') return;
+    if (d.loai === 'hotky1') { if (d.giaoHui !== 'da' && new Date(d.batDau + 'T00:00') <= now) out.push({ d, k: 1, t: new Date(d.batDau + 'T00:00'), hk1: 1 }); return; }
+    const k = doneKy(S, d) + 1; if (k > d.soKy) return; const t = kyDate(d, k); const [h, mi] = String((d.gioKhui || ['08:00'])[0]).split(':').map(Number); t.setHours(h || 0, mi || 0, 0, 0);
+    if (t <= now) out.push({ d, k, t }); });
+  return out.sort((a, b) => a.t - b.t);
+}
+const treTxt = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 60 ? `${m} phút` : m < 1440 ? `${Math.floor(m / 60)} giờ` : `${Math.floor(m / 1440)} ngày`; };
+const nhacItem = x => `<div class="list-item" style="gap:8px"><span style="flex:1;line-height:1.35">${tenDay(x.d)} <small style="color:${mauDay(x.d)}">${esc(loaiName(x.d))}</small><br><small>${x.hk1 ? 'HK1 chưa giao hụi' : `Kỳ <b>${x.k}</b>/${x.d.soKy} · khui ${x.t.toTimeString().slice(0, 5)} ${fdate(x.t)}`} · <b class="c-red">trễ ${treTxt(x.t)}</b></small></span><button class="btn btn-pink btn-sm" onclick="closeModal();go('#/hot/${x.d.id}')">${x.hk1 ? 'Giao' : 'Chốt'} ›</button></div>`;
+window.xemNhac = () => { const ds = nhacChot(); modal(`${cardH('🔔', 'Nhắc chốt dây hụi')}${ds.length ? `<div class="f-note" style="margin:0 0 6px">Các dây đã <b>qua giờ khui</b> nhưng chưa chốt người hốt – chưa có phiếu giao hụi, bill hụi viên chưa tính kỳ này.</div>${ds.map(nhacItem).join('')}` : '<div class="empty">✔ Không có dây nào trễ chốt</div>'}<div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`); };
+setInterval(() => { const b = document.getElementById('bellBadge'); if (!b || !window.S) return; const n = nhacChot().length; b.textContent = n; b.style.display = n ? '' : 'none'; }, 60000);
 R.home = () => {
   const running = S.days.filter(d => d.trangThai === 'chay' && doneKy(S, d) < d.soKy);
   const mems = new Set(S.chans.map(c => c.memberId)).size;
@@ -449,9 +461,10 @@ R.home = () => {
   <div class="hdr home-hdr" style="height:120px">
     <div class="hdr-right" style="left:14px;right:auto"><button class="circle-btn" onclick="soon('Menu')">☰</button></div>
     <div class="titles"><div class="pill-title">👑 App Chủ Hụi</div><div class="pill-note">Quản lý dây hụi chuyên nghiệp – Dễ dàng – Minh bạch</div></div>
-    <div class="hdr-right"><button class="circle-btn" onclick="soon('Thông báo')">🔔<span class="badge">1</span></button><button class="circle-btn" onclick="go('#/account')">👤</button></div>
+    <div class="hdr-right"><button class="circle-btn" onclick="xemNhac()">🔔<span class="badge" id="bellBadge" style="${nhacChot().length ? '' : 'display:none'}">${nhacChot().length}</span></button><button class="circle-btn" onclick="go('#/account')">👤</button></div>
   </div>
   <div class="wrap">
+    ${(ds => ds.length ? `<div class="card" style="background:#fff4f4;border-color:#f5a3a3;margin-bottom:12px"><div class="row between" style="gap:8px;flex-wrap:wrap"><b class="c-red" style="font-size:17px">⏰ ${ds.length} dây quá giờ khui chưa chốt người hốt</b><button class="btn btn-white btn-sm" onclick="xemNhac()">Xem tất cả</button></div>${ds.slice(0, 3).map(nhacItem).join('')}</div>` : '')(nhacChot())}
     <div class="row" style="align-items:stretch;gap:12px">
       <img src="assets/home_girl.jpg" style="width:300px;border-radius:24px;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)" class="hide-sm">
       <div class="tiles" style="flex:1;align-content:center">${tiles.map(([e, t, h]) => `<button class="tile" onclick="${h[0] === '!' ? `soon('${h.slice(1)}')` : `go('${h}')`}"><span class="em">${e}</span>${t}</button>`).join('')}</div>
@@ -1550,7 +1563,7 @@ R.bill = (mid) => {
       <td class="note">${hotNay ? '<b class="c-red">👑 Hốt kỳ này</b>' : lanTxt(l)}</td></tr>${l.thao ? `<tr class="thao"><td></td><td class="l" style="border-left:5px solid ${mauDay(l.d)}">${tenDay(l.d)}</td><td colspan="6" class="note">🎁 Góp thảo kỳ 1 (${l.r.chans.filter(c => wonKy(S, c) !== 1).length} chân × ${money(thaoK1(l.d, 1))}${lanOf(l.d, 1) > 1 ? ` · ${money(Math.floor(thaoK1(l.d, 1) / lanOf(l.d, 1)))}/lần` : ''})</td><td class="c-red b">${money(l.thao)}</td><td></td><td class="note">Góp thảo${lanOf(l.d, 1) > 1 ? ` lần: ${lanOf(l.d, 1)}` : ''}</td></tr>` : ''}`; };
   const hui = lines.filter(l => l.d.loai !== 'gop'), gop = lines.filter(l => l.d.loai === 'gop'); let n = 0;
   return `<div class="hdr" style="height:90px"><button class="back" onclick="history.back()">←</button><div class="titles"><div class="pill-title">🧾 Phiếu Đóng Hụi</div></div></div>
-  <div class="wrap"><div class="card" style="padding:10px 12px;margin-bottom:8px"><div class="row between" style="gap:8px;flex-wrap:wrap"><div class="row" style="gap:6px;flex-wrap:wrap"><b>Chia bill theo:</b><select class="inp" style="width:auto;padding:4px 8px" onchange="S.owner.billChia=this.value;save();render()">${[['tk', '🏦 Tài khoản nhận'], ['buoi', '🕘 Buổi sáng / chiều'], ['tkbuoi', '🏦+🕘 Tài khoản & buổi'], ['all', '📄 Gộp 1 bill']].map(([k, t]) => `<option value="${k}" ${mode === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
+  <div class="wrap">${(ds => ds.length ? `<div class="card" style="background:#fff4f4;border-color:#f5a3a3;padding:10px 12px;margin-bottom:8px"><b class="c-red">⚠️ ${ds.length} dây của ${esc(m.name)} đã qua giờ khui nhưng chưa chốt – bill chưa có người hốt kỳ này. Chốt trước rồi mới gửi bill:</b>${ds.map(nhacItem).join('')}</div>` : '')(nhacChot().filter(x => daysChans(S, x.d.id).some(c => c.memberId === mid)))}<div class="card" style="padding:10px 12px;margin-bottom:8px"><div class="row between" style="gap:8px;flex-wrap:wrap"><div class="row" style="gap:6px;flex-wrap:wrap"><b>Chia bill theo:</b><select class="inp" style="width:auto;padding:4px 8px" onchange="S.owner.billChia=this.value;save();render()">${[['tk', '🏦 Tài khoản nhận'], ['buoi', '🕘 Buổi sáng / chiều'], ['tkbuoi', '🏦+🕘 Tài khoản & buổi'], ['all', '📄 Gộp 1 bill']].map(([k, t]) => `<option value="${k}" ${mode === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
     ${gs.length > 1 ? `<div class="f-note" style="margin:8px 0 4px">Hụi viên có <b>${gs.length} bill</b> – bấm để xem / gửi từng bill:</div><div class="bill-tabs">${gs.map((x, i) => `<button class="${x === g ? 'on' : ''}" onclick="billSel['${mid}']='${x.key}';render()"><b>Bill ${i + 1}</b><span>${esc(x.ten)}</span><span>${x.lines.length} dây · <b class="${x.net >= 0 ? 'c-red' : 'c-green'}">${money(Math.abs(x.net))}</b></span></button>`).join('')}</div>` : ''}</div><div class="bill-fit"><div class="bill2 dc-${billDc()} ${S.owner.billBg ? 'has-bg' : ''}" id="billBox" style="${billStyle()}">
     <span class="b2-c c1">${(billTh()[8] || ['🌸'])[0]}</span><span class="b2-c c2">${(billTh()[8] || [, '🌸'])[1]}</span><span class="b2-c c3">${(billTh()[8] || [, '🌸'])[1]}</span><span class="b2-c c4">${(billTh()[8] || ['🌸'])[0]}</span>
     <div class="b2-top"><div class="b2-shop"><b>👑 ${esc(S.owner.shop)}</b><div>Địa chỉ: ${esc(S.owner.address)}</div><div>Điện thoại: ${esc(S.owner.phone)}</div><div>STK: ${esc(bank.bank)} – ${esc(bank.no)}</div></div>
