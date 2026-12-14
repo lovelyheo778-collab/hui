@@ -617,3 +617,11 @@ table.t td .tag{white-space:normal;line-height:1.2}
 .tt-v2 .tto-kq b { font-size: 19px; } .tt-v2 .tto-kq.no b { color: #d50000; } .tt-v2 .tto-kq.hoan b { color: #148a2c; }
 .tto-ch { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 700; background: #fff; border: 1.5px solid var(--pb, #ddd); border-radius: 10px; padding: 4px 8px; }
 .tto-ch.off { opacity: .5; }
+.tt-v2 .tk-kpi { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 8px; }
+.tt-v2 .tk-kpi div { background: #fff; border-radius: 8px; padding: 5px 2px; text-align: center; border: 1px solid var(--tn); }
+.tt-v2 .tk-kpi span { display: block; font-size: 10px; font-weight: 700; color: #555; } .tt-v2 .tk-kpi b { font-size: 13px; }
+.tt-v2 .bb-ky { position: relative; display: grid; grid-template-columns: 1fr 1fr; text-align: center; margin: 14px 0 6px; font-size: 13px; }
+.tt-v2 .bb-ky div { display: flex; flex-direction: column; align-items: center; }
+.tt-v2 .bb-ky i { font-size: 10px; color: #666; } .tt-v2 .bb-ky span { margin-top: 46px; font-weight: 700; }
+.tt-v2 .tt-le .bb-ky, .tt-v2 .tt-le .bb-ky i { color: #fff; }
+@media (max-width:700px){ .grid:has(> .btn-sm):not(:has(> :nth-child(6))){grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px!important} }

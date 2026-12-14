@@ -554,7 +554,7 @@ R.home = () => {
   const thu = S.pays.reduce((a, p) => a + p.amount, 0);
   const chi = S.kys.reduce((a, k) => { const d = day(k.dayId); return a + receiveOf(S, d, k.k, k.chanId).net; }, 0);
   const tiles = [['📝', 'Tạo dây hụi', '#/create'], ['📋', 'Danh sách<br>dây hụi', '#/days'], ['👭', 'Hụi viên', '#/members'], ['👛', 'Thu chi', '#/collect/' + (running[0]?.id || S.days[0]?.id)], ['📒', 'Công nợ', '#/debt/' + S.days[0]?.id],
-    ['🎡', 'Vòng quay<br>Bốc thăm', '#/wheel/' + (S.days[1] || S.days[0])?.id], ['👑', 'Hốt hụi<br>& Trúng thăm', '#/hot/' + S.days[0]?.id], ['🧾', 'Phiếu<br>giao hụi', '#/giaohui'], ['⚖️', 'Tất toán<br>hụi viên', '#/tattoan/' + (S.chans[0]?.memberId || '')], ['🗓️', 'Lịch khui<br>& đóng hụi', '#/lich'], ['📣', 'Gửi thông báo', '!Gửi thông báo'], ['📊', 'Xuất Excel<br>Thống kê', '!Xuất Excel']];
+    ['🎡', 'Vòng quay<br>Bốc thăm', '#/wheel/' + (S.days[1] || S.days[0])?.id], ['👑', 'Hốt hụi<br>& Trúng thăm', '#/hot/' + S.days[0]?.id], ['🧾', 'Phiếu<br>giao hụi', '#/giaohui'], ['⚖️', 'Tất toán<br>hụi viên', '#/tattoan/' + (S.chans[0]?.memberId || '')], ['📚', 'Lịch sử<br>tất toán', '#/tatoanls'], ['🗓️', 'Lịch khui<br>& đóng hụi', '#/lich'], ['📣', 'Gửi thông báo', '!Gửi thông báo'], ['📊', 'Xuất Excel<br>Thống kê', '!Xuất Excel']];
   return `
   <div class="hdr home-hdr" style="height:120px">
     <div class="hdr-right" style="left:14px;right:auto"><button class="circle-btn" onclick="moMenu()">☰</button></div>
@@ -638,7 +638,7 @@ R.days = () => {
       <div style="padding:8px;font-weight:700">Hiển thị ${list.length} / ${all.length} dây hụi</div>
     </div>
     <div class="tiles mt" style="grid-template-columns:repeat(6,1fr)">
-      ${[['📊', 'Thống kê<br>dây hụi'], ['👥', 'Quản lý<br>hụi viên', "go('#/members')"], ['📅', 'Lịch khui<br>& đóng hụi', "go('#/lich')"], ['📣', 'Gửi thông báo<br>hụi viên'], ['📗', 'Xuất Excel<br>danh sách', 'exportCSV()'], ['⚙️', 'Quản lý<br>loại dây']].map(([e, t, f]) => `<button class="tile sm" onclick="${f || `soon('${t.replace('<br>', ' ')}')`}"><span class="em">${e}</span>${t}</button>`).join('')}
+      ${[['📊', 'Tổng kết<br>& tất toán dây', "go('#/tongket/" + ((S.days[0] || {}).id || '') + "')"], ['👥', 'Quản lý<br>hụi viên', "go('#/members')"], ['📅', 'Lịch khui<br>& đóng hụi', "go('#/lich')"], ['📣', 'Gửi thông báo<br>hụi viên'], ['📗', 'Xuất Excel<br>danh sách', 'exportCSV()'], ['⚙️', 'Quản lý<br>loại dây']].map(([e, t, f]) => `<button class="tile sm" onclick="${f || `soon('${t.replace('<br>', ' ')}')`}"><span class="em">${e}</span>${t}</button>`).join('')}
     </div>
   </div>`;
 };
@@ -849,7 +849,7 @@ R.day = (id) => {
   <div class="wrap narrow">
     <div class="card" style="padding:8px 10px;margin-bottom:10px"><div class="row" style="gap:8px;align-items:center"><b style="white-space:nowrap">📋 Chọn dây:</b><div class="dsel" style="flex:1;min-width:0">${daySelect(id, '#/day/')}</div><button class="btn btn-white btn-sm" style="white-space:nowrap;flex:none;padding:6px 10px;font-size:14px;min-height:0" onclick="go('#/days')">☰ Tất cả</button></div></div>
     <div class="card">
-      <div class="row between"><b style="font-family:'Baloo 2';font-size:24px;color:${mauDay(d)};line-height:1.1">${esc(d.ten)}</b><span class="row" style="gap:6px">${dayStatusTag(d)}<button class="icon-btn ib-p" title="Sửa" onclick="go('#/create/${d.id}')">✏️</button><button class="icon-btn ib-b" title="Thông tin dây hụi" onclick="dayTab='tt';render();setTimeout(()=>$('#ttCard')&&$('#ttCard').scrollIntoView({behavior:'smooth'}),120)">📋</button><button class="icon-btn ib-p" title="Sao chép dây" onclick="go('#/create/copy-${d.id}')">📑</button><button class="icon-btn ib-r" title="Xóa dây" onclick="xoaDay(['${d.id}'])">🗑️</button></span></div>
+      <div class="row between"><b style="font-family:'Baloo 2';font-size:24px;color:${mauDay(d)};line-height:1.1">${esc(d.ten)}</b><span class="row" style="gap:6px">${dayStatusTag(d)}<button class="icon-btn ib-p" title="Sửa" onclick="go('#/create/${d.id}')">✏️</button><button class="icon-btn ib-b" title="Thông tin dây hụi" onclick="dayTab='tt';render();setTimeout(()=>$('#ttCard')&&$('#ttCard').scrollIntoView({behavior:'smooth'}),120)">📋</button><button class="icon-btn ib-b" title="Tổng kết & tất toán dây" onclick="go('#/tongket/${d.id}')">📊</button><button class="icon-btn ib-p" title="Sao chép dây" onclick="go('#/create/copy-${d.id}')">📑</button><button class="icon-btn ib-r" title="Xóa dây" onclick="xoaDay(['${d.id}'])">🗑️</button></span></div>
       <div class="chips">${[`<b style="background:${mauDay(d)};color:#fff;padding:2px 10px;border-radius:12px">${LOAI_INFO[d.loai][0]} ${loaiName(d)}</b>`, '💰 ' + money(d.gop), '👥 ' + chans.length + '/' + d.soChan + ' chân', '🎁 Thảo ' + thaoDVTxt(d), '🔁 ' + (chuKyName(d))].map(t => `<span>${t}</span>`).join('')}</div>
       <div class="kv2">
         <div><small>${d.loai === 'hotky1' ? 'Kỳ góp' : 'Kỳ tới'}</small><b>${d.loai === 'hotky1' ? `${curKy(d)}/${d.soKy} · ${fdate(kyDate(d, curKy(d))).slice(0, 5)}` : done < d.soKy ? `${done + 1}/${d.soKy} · ${fdate(kyDate(d, done + 1)).slice(0, 5)}` : 'Đã mãn'}</b></div>
@@ -1025,7 +1025,7 @@ R.collect = (id) => {
         <button class="btn btn-pink mt" style="width:100%" onclick="moQR('${id}',${selAmt},'Tên + kỳ ${k} + ${esc(d.ten)}')">📱 Mã QR thu tiền</button>
       </div>
       <div class="card mt">${cardH('⚙️', 'Chức năng khác')}
-        <div class="grid g2"><button class="btn btn-white btn-sm" onclick="nhacDay('${id}')">🔔 Nhắc đóng tiền</button><button class="btn btn-white btn-sm" onclick="showPayHistory('${id}')">📜 Lịch sử thu tiền</button><button class="btn btn-white btn-sm" onclick="go('#/debt/${id}')">📒 Công nợ</button><button class="btn btn-white btn-sm" onclick="exportCSV('${id}')">📗 Xuất Excel</button></div>
+        <div class="grid g2"><button class="btn btn-white btn-sm" onclick="nhacDay('${id}')">🔔 Nhắc đóng tiền</button><button class="btn btn-white btn-sm" onclick="showPayHistory('${id}')">📜 Lịch sử thu tiền</button><button class="btn btn-white btn-sm" onclick="dongTruoc('${id}')">⏩ Đóng trước</button><button class="btn btn-white btn-sm" onclick="go('#/debt/${id}')">📒 Công nợ</button><button class="btn btn-white btn-sm" onclick="exportCSV('${id}')">📗 Xuất Excel</button></div>
       </div>
     </div>
   </div>
@@ -1863,14 +1863,79 @@ R.tattoan = (mid) => { const m = member(mid); if (!m) return R.members(); const 
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${Rw.map(r => `<label class="tto-ch ${r.c.pass ? 'off' : ''}"><input type="checkbox" ${r.c.pass ? 'disabled' : ttoBo.has(r.c.id) ? '' : 'checked'} onchange="this.checked?ttoBo.delete('${r.c.id}'):ttoBo.add('${r.c.id}');render()"> <span style="color:${mauDay(r.d)}">${esc(r.d.ma || r.d.ten)}</span> c${r.c.stt} · ${r.tt}</label>`).join('')}</div>
     <div class="bill-fit"><div class="tt-sheet tt-v2" id="billBox">${lichWrap('PHIẾU TẤT TOÁN HỤI', ymd(new Date()), inner)}</div></div>
     <div class="seg seg4 mt">${b('📄 PDF / In', 'inBill()')}${b('💬 Zalo', `guiSheet('Tất toán – ${esc(m.name).replace(/'/g, '')}','tat-toan-${mid}')`)}${b('✅ Xác nhận tất toán', `ttoXacNhan('${mid}')`)}</div>
-    ${(S.tatToan || []).filter(x => x.mid === mid).length ? `<div class="mt"><b>🕘 Lịch sử tất toán</b>${S.tatToan.filter(x => x.mid === mid).map(x => `<div class="pay-line"><span>${fdate(x.t)} · ${x.mode === 'nay' ? 'Tới hôm nay' : 'Rút / đóng dứt'} · ${x.n} chân</span><b class="${x.net > 0 ? 'c-red' : 'c-green'}">${x.net > 0 ? 'HV trả ' + money(x.net) : x.net < 0 ? 'Hoàn ' + money(-x.net) : '0đ'}</b></div>`).join('')}</div>` : ''}
+    ${(S.tatToan || []).filter(x => x.mid === mid).length ? `<div class="mt"><b>🕘 Lịch sử tất toán</b>${S.tatToan.filter(x => x.mid === mid).map(x => `<div class="pay-line"><span>${fdate(x.t)} · ${x.mode === 'nay' ? 'Tới hôm nay' : 'Rút / đóng dứt'} · ${x.n} chân</span><b class="${x.net > 0 ? 'c-red' : 'c-green'}">${x.net > 0 ? 'HV trả ' + money(x.net) : x.net < 0 ? 'Hoàn ' + money(-x.net) : '0đ'}</b>${x.id ? `<button class="btn btn-white btn-sm" onclick="go('#/bienban/${x.id}')">📄 Biên bản</button>` : ''}</div>`).join('')}</div>` : ''}
   </div></div>`; };
 window.ttoXacNhan = mid => { const m = member(mid), X = ttoCalc(ttoRows(mid)); if (!X.chon.length) return toast('Chưa chọn chân nào'); if (!X.tra && !X.hoan) return toast('✅ Không còn gì để tất toán');
   askConfirm(`Xác nhận tất toán ${m.name}: ${X.net > 0 ? 'hụi viên trả ' + money(X.net) : X.net < 0 ? 'chủ hụi hoàn ' + money(-X.net) : 'cân bằng'}?`, () => { const now = new Date().toISOString(), note = ttoMode === 'nay' ? 'Tất toán' : 'Đóng dứt (tất toán)';
     X.chon.forEach(r => { const last = ttoMode === 'rut' && r.w ? r.d.soKy : r.done; if (ttoMode === 'rut' && !r.w) { r.c.pass = { t: now, gop: r.pc.gop, thao: r.pc.thao, pct: r.pc.pct, hoan: r.pc.hoan, rut: true }; return; }
       for (let k = 1; k <= last; k++) { const a = dueOf(S, r.d, r.c, k) - paidOf(S, r.c.id, k); if (a > 0) S.pays.push({ id: uid('p'), dayId: r.d.id, chanId: r.c.id, k, amount: a, method: 'tm', note, t: now }); } });
-    (S.tatToan = S.tatToan || []).unshift({ t: now, mid, mode: ttoMode, n: X.chon.length, tra: X.tra, hoan: X.hoan, net: X.net });
+    (S.tatToan = S.tatToan || []).unshift({ id: uid('tt'), t: now, mid, ten: m.name, phone: m.phone || '', mode: ttoMode, n: X.chon.length, tra: X.tra, hoan: X.hoan, net: X.net, items: X.chon.map(r => ({ day: r.d.ma || r.d.ten, mau: mauDay(r.d), stt: r.c.stt, w: r.w, paid: r.paid, hot: r.hot, no: r.no, fut: ttoMode === 'rut' && r.w ? r.fut : 0, hoan: ttoMode === 'rut' && !r.w ? r.pc.hoan : 0 })) });
     log('Tất toán hụi', `${m.name} – ${ttoMode === 'nay' ? 'tới hôm nay' : 'rút / đóng dứt'} – ${X.net >= 0 ? 'thu ' + money(X.net) : 'hoàn ' + money(-X.net)}`); ttoBo.clear(); save(); render(); toast('✅ Đã tất toán'); }); };
+/* ---- Tổng kết dây & Tất toán toàn bộ dây ---- */
+let tkTab = 'tk';
+function tkRows(d) { const done = doneKy(S, d); return daysChans(S, d.id).map(c => { const w = wonKy(S, c); let due = 0, all = 0, loi = 0;
+  for (let k = 1; k <= d.soKy; k++) { const x = dueOf(S, d, c, k); all += x; if (k <= done) { due += x; if (!w || k < w) loi += Math.max(0, d.gop - x); } }
+  const paid = paidOf(S, c.id), hot = w ? receiveOf(S, d, w, c.id).net : 0;
+  return { c, w, due, paid, no: due - paid, hot, lai: w ? hot - all : loi, pass: !!c.pass }; }); }
+function tkSum(d) { const R = tkRows(d), done = doneKy(S, d); let giao = 0; for (let k = 1; k <= done; k++) { const ky = kyOf(S, d.id, k); if (ky) giao += receiveOf(S, d, k, ky.chanId).net; }
+  const due = R.reduce((a, r) => a + r.due, 0), paid = R.reduce((a, r) => a + Math.min(r.paid, r.due), 0), no = R.reduce((a, r) => a + Math.max(0, r.no), 0);
+  return { R, done, due, paid, no, giao, thao: due - giao, quy: R.reduce((a, r) => a + r.paid, 0) - giao }; }
+R.tongket = (id) => { const d = day(id); if (!d) return R.days(); const T = tkSum(d), mo = n => n ? n.toLocaleString('en-US') : '', b = (t, f, on) => `<button class="${on ? 'on' : ''}" onclick="${f}">${t}</button>`, xong = d.trangThai === 'ketthuc';
+  const box = `<div class="tt-box"><div>Dây: <b style="color:${mauDay(d)}">${esc(d.ma ? d.ma + ' - ' + d.ten : d.ten)}</b></div><div>Loại: <b>${esc((LOAI_INFO[d.loai] || [])[1] || d.loai)}</b> · <b class="rd">${money(d.gop)}</b></div>
+    <div>Mở: <b>${fdate(d.batDau)}</b> · Mãn: <b>${fdate(kyDate(d, d.soKy))}</b></div><div>Đã khui: <b>${T.done}/${d.soKy} kỳ</b> · ${daysChans(S, d.id).length} chân ${xong ? '· <b class="gr">ĐÃ KẾT THÚC</b>' : ''}</div></div>`;
+  const kpi = `<div class="tk-kpi"><div><span>Phải thu</span><b>${mo(T.due)}</b></div><div><span>Đã thu</span><b class="gr">${mo(T.paid)}</b></div><div><span>Còn nợ</span><b class="rd">${mo(T.no)}</b></div><div><span>Đã giao hốt</span><b>${mo(T.giao)}</b></div><div><span>Thảo chủ hụi</span><b class="bl">${mo(T.thao)}</b></div><div><span>${T.quy < 0 ? 'Chủ hụi ứng trước' : 'Quỹ đang giữ'}</span><b class="${T.quy < 0 ? 'rd' : ''}">${mo(Math.abs(T.quy))}</b></div></div>`;
+  const tb = tkTab === 'tk' ? `<table class="tt-tb tt-g"><tr><th>#</th><th>Hụi viên</th><th>Chân</th><th>S/C</th><th>Đã đóng</th><th>Đã hốt</th><th>Còn nợ</th><th>Lãi / lỗ</th></tr>
+      ${T.R.map((r, i) => `<tr class="${r.w ? 'dc' : ''}"><td>${i + 1}</td><td class="l">${esc(memberName(r.c))}</td><td>${r.c.stt}</td><td>${r.pass ? 'Rút' : r.w ? '<span class="tt-b c">C</span> ' + r.w : '<span class="tt-b s">S</span>'}</td><td class="r">${mo(r.paid)}</td><td class="r">${mo(r.hot)}</td><td class="r rd">${r.no > 0 ? mo(r.no) : '✓'}</td><td class="r ${r.lai < 0 ? 'rd' : 'gr'}">${r.lai ? (r.lai > 0 ? '+' : '') + mo(r.lai) : ''}</td></tr>`).join('')}
+      <tr class="tt-tong"><td></td><td colspan="3">TỔNG</td><td class="r">${mo(T.R.reduce((a, r) => a + r.paid, 0))}</td><td class="r">${mo(T.giao)}</td><td class="r rd">${mo(T.no)}</td><td></td></tr></table>
+      <div class="tt-ngay" style="text-align:center;position:relative">Lãi/lỗ: chân chết = tiền hốt − tổng phải đóng cả dây · chân sống = tiền được bớt nhờ thăm tới nay</div>`
+    : `<table class="tt-tb tt-g"><tr><th>#</th><th>Hụi viên</th><th>Chân</th><th>Phải đóng</th><th>Đã đóng</th><th>Còn nợ</th></tr>
+      ${T.R.filter(r => r.no > 0).map((r, i) => `<tr><td>${i + 1}</td><td class="l">${esc(memberName(r.c))}</td><td>${r.c.stt}</td><td class="r">${mo(r.due)}</td><td class="r gr">${mo(r.paid)}</td><td class="r rd">${mo(r.no)}</td></tr>`).join('') || '<tr><td colspan="6" style="padding:12px" class="gr">✅ Tất cả hụi viên đã đóng đủ</td></tr>'}
+      <tr class="tt-tong"><td></td><td colspan="4">TỔNG CÒN NỢ</td><td class="r rd">${mo(T.no)}</td></tr></table>
+      <div class="tto-kq ${T.no ? 'no' : ''}">${xong ? '🏁 Dây đã tất toán & kết thúc' : T.done < d.soKy ? `⚠️ Dây mới khui ${T.done}/${d.soKy} kỳ – tất toán sớm sẽ kết thúc dây` : 'Dây đã khui đủ kỳ – sẵn sàng tất toán'}${T.no ? `<br>Cần thu thêm: <b>${money(T.no)}</b>` : ''}</div>`;
+  return `${header('App Chủ Hụi', tkTab === 'tk' ? '📊 Tổng Kết Dây' : '🏁 Tất Toán Dây', esc(d.ten))}
+  <div class="wrap"><div class="card" style="padding:10px 8px">
+    <div class="row" style="gap:8px;align-items:center;margin-bottom:8px"><b style="white-space:nowrap">📋 Dây:</b><div class="dsel" style="flex:1;min-width:0">${daySelect(id, '#/tongket/')}</div></div>
+    <div class="seg seg4" style="margin-bottom:8px">${b('📊 Tổng kết dây', "tkTab='tk';render()", tkTab === 'tk')}${b('🏁 Tất toán toàn bộ dây', "tkTab='tt';render()", tkTab === 'tt')}</div>
+    <div class="bill-fit"><div class="tt-sheet tt-v2" id="billBox">${lichWrap(tkTab === 'tk' ? 'TỔNG KẾT DÂY HỤI' : 'TẤT TOÁN DÂY HỤI', ymd(new Date()), box + kpi + tb)}</div></div>
+    <div class="seg seg4 mt">${b('📄 PDF / In', 'inBill()')}${b('💬 Zalo', `guiSheet('${tkTab === 'tk' ? 'Tổng kết' : 'Tất toán'} ${esc(d.ma || d.ten).replace(/'/g, '')}','tong-ket-${id}')`)}${tkTab === 'tt' && !xong ? b('🏁 Xác nhận tất toán dây', `tkXacNhan('${id}')`) : ''}${tkTab === 'tt' && xong ? b('↩ Mở lại dây', `tkMoLai('${id}')`) : ''}</div>
+  </div></div>`; };
+window.tkXacNhan = id => { const d = day(id), T = tkSum(d);
+  askConfirm(`Tất toán dây ${d.ten}? ${T.no ? 'Ghi nhận đã thu đủ ' + money(T.no) + ' còn nợ, ' : ''}dây chuyển sang Đã kết thúc.`, () => { const now = new Date().toISOString();
+    T.R.forEach(r => { for (let k = 1; k <= T.done; k++) { const a = dueOf(S, d, r.c, k) - paidOf(S, r.c.id, k); if (a > 0) S.pays.push({ id: uid('p'), dayId: id, chanId: r.c.id, k, amount: a, method: 'tm', note: 'Tất toán dây', t: now }); } });
+    d.trangThai = 'ketthuc'; d.tatToan = now;
+    (S.tatToan = S.tatToan || []).unshift({ id: uid('tt'), t: now, type: 'day', dayId: id, ten: d.ma ? d.ma + ' - ' + d.ten : d.ten, mode: 'day', n: T.R.length, tra: T.no, hoan: 0, net: T.no, sum: { due: T.due, paid: T.paid + T.no, giao: T.giao, thao: T.thao, done: T.done, soKy: d.soKy },
+      items: T.R.map(r => ({ day: memberName(r.c), mau: mauDay(d), stt: r.c.stt, w: r.w, paid: r.paid, hot: r.hot, no: r.no, fut: 0, hoan: 0 })) });
+    log('Tất toán dây', `${d.ten} – thu thêm ${money(T.no)} – kết thúc dây`); save(); render(); toast('🏁 Đã tất toán dây'); }); };
+window.tkMoLai = id => askConfirm('Mở lại dây (chuyển về Đang chạy)?', () => { const d = day(id); d.trangThai = 'chay'; delete d.tatToan; log('Mở lại dây', d.ten); save(); render(); });
+/* ---- Biên bản & lịch sử tất toán ---- */
+R.tatoanls = () => { const L = S.tatToan || [];
+  return `${header('App Chủ Hụi', '📚 Lịch Sử Tất Toán', 'Biên bản tất toán hụi viên & dây hụi')}
+  <div class="wrap narrow"><div class="card">${L.length ? L.map(x => `<div class="pay-line"><span>${x.type === 'day' ? '🏁' : '⚖️'} <b>${esc(x.ten || (member(x.mid) || {}).name || '?')}</b><br><small>${fdate(x.t)} · ${x.type === 'day' ? 'Tất toán dây' : x.mode === 'nay' ? 'Tất toán tới hôm nay' : 'Rút / đóng dứt'} · ${x.n} chân · <b class="${x.net > 0 ? 'c-red' : 'c-green'}">${x.net > 0 ? 'thu ' + money(x.net) : x.net < 0 ? 'hoàn ' + money(-x.net) : '0đ'}</b></small></span>${x.id ? `<button class="btn btn-white btn-sm" onclick="go('#/bienban/${x.id}')">📄 Biên bản</button>` : ''}</div>`).join('') : '<div class="empty">Chưa có lần tất toán nào</div>'}</div></div>`; };
+R.bienban = (rid) => { const x = (S.tatToan || []).find(y => y.id === rid); if (!x) return R.tatoanls(); const mo = n => n ? n.toLocaleString('en-US') : '', dd = x.type === 'day', t = new Date(x.t), b = (t2, f) => `<button onclick="${f}">${t2}</button>`;
+  const inner = `<div class="tt-box"><div>${dd ? 'Dây hụi' : 'Hụi viên'}: <b>${esc(x.ten || '')}</b></div><div>${dd ? `Đã khui: <b>${x.sum.done}/${x.sum.soKy} kỳ</b>` : `SĐT: <b>${esc(x.phone || '')}</b>`}</div><div>Hình thức: <b class="rd">${dd ? 'Tất toán toàn bộ dây' : x.mode === 'nay' ? 'Tất toán tới ngày' : 'Rút / đóng dứt'}</b></div><div>Thời gian: <b>${fdate(t)} ${pad(t.getHours())}:${pad(t.getMinutes())}</b></div></div>
+    <table class="tt-tb tt-g"><tr><th>#</th><th>${dd ? 'Hụi viên' : 'Dây'}</th><th>Chân</th><th>S/C</th><th>Đã đóng</th><th>Đã hốt</th><th>Nợ</th>${x.mode === 'rut' ? '<th>Đóng dứt</th><th>Hoàn lại</th>' : ''}</tr>
+    ${(x.items || []).map((r, i) => `<tr><td>${i + 1}</td><td class="l" style="color:${dd ? '#222' : r.mau}">${esc(r.day)}</td><td>${r.stt}</td><td>${r.w ? '<span class="tt-b c">C</span> ' + r.w : '<span class="tt-b s">S</span>'}</td><td class="r">${mo(r.paid)}</td><td class="r">${mo(r.hot)}</td><td class="r rd">${r.no > 0 ? mo(r.no) : '✓'}</td>${x.mode === 'rut' ? `<td class="r rd">${mo(r.fut)}</td><td class="r gr">${mo(r.hoan)}</td>` : ''}</tr>`).join('')}</table>
+    <div class="tto-kq ${x.net > 0 ? 'no' : x.net < 0 ? 'hoan' : ''}">${x.net > 0 ? `${dd ? 'Đã thu thêm khi tất toán' : 'Hụi viên đã trả chủ hụi'}: <b>${money(x.net)}</b>` : x.net < 0 ? `Chủ hụi đã hoàn lại hụi viên: <b>${money(-x.net)}</b>` : 'Hai bên không còn nợ nhau'}</div>
+    <div class="bb-ky"><div><b>${dd ? 'NGƯỜI LẬP' : 'HỤI VIÊN'}</b><i>(Ký, ghi rõ họ tên)</i><span>${dd ? '' : esc(x.ten || '')}</span></div><div><b>CHỦ HỤI</b><i>(Ký, ghi rõ họ tên)</i><span>${esc(S.owner.name || '')}</span></div></div>`;
+  return `${header('App Chủ Hụi', '📄 Biên Bản Tất Toán', esc(x.ten || ''))}
+  <div class="wrap"><div class="card" style="padding:10px 8px">
+    <div class="bill-fit"><div class="tt-sheet tt-v2" id="billBox">${lichWrap('BIÊN BẢN TẤT TOÁN', ymd(t), inner)}</div></div>
+    <div class="seg seg4 mt">${b('📄 PDF / In', 'inBill()')}${b('💬 Zalo', `guiSheet('Biên bản tất toán','bien-ban-${rid}')`)}${b('📚 Lịch sử', "go('#/tatoanls')")}</div></div></div>`; };
+/* ---- Đóng trước nhiều kỳ ---- */
+window.dongTruoc = (id) => { const d = day(id), done = doneKy(S, d), cs = daysChans(S, id).filter(c => !c.pass);
+  const mm = modal(`${cardH('⏩', 'Đóng trước nhiều kỳ – ' + esc(d.ten))}
+    <div class="field"><label>Chân</label><select class="inp" id="dt_c">${cs.map(c => `<option value="${c.id}">${esc(memberName(c))} – chân ${c.stt}${wonKy(S, c) ? ' (chết)' : ''}</option>`).join('')}</select></div>
+    <div class="field"><label>Số kỳ đóng trước</label><input class="inp" id="dt_n" type="number" min="1" value="2" inputmode="numeric"></div>
+    <div id="dt_x" class="f-note"></div>
+    <div class="f-note">App chia tiền vào từng kỳ tới (từ kỳ ${done + 1}). Hụi đấu chưa biết thăm nên tạm tính đủ tiền góp – khi khui, phần dư tự trừ vào kỳ sau / công nợ.</div>
+    <div class="grid g2 mt"><button class="btn btn-white" onclick="closeModal()">Hủy</button><button class="btn btn-pink" id="dt_ok">⏩ Ghi nhận</button></div>`);
+  const plan = () => { const c = S.chans.find(x => x.id === $('#dt_c', mm).value), n = Math.max(1, +$('#dt_n', mm).value || 1), out = [];
+    for (let k = 1; k <= d.soKy && out.length < n; k++) { if (k <= done) continue; const a = dueOf(S, d, c, k) - paidOf(S, c.id, k); if (a > 0) out.push({ k, a }); } return { c, out }; };
+  const show = () => { const { out } = plan(); $('#dt_x', mm).innerHTML = out.length ? `Kỳ ${out.map(o => o.k).join(', ')} · tổng <b class="c-red">${money(out.reduce((s2, o) => s2 + o.a, 0))}</b>` : 'Không còn kỳ nào cần đóng'; };
+  $('#dt_c', mm).onchange = show; $('#dt_n', mm).oninput = show; show();
+  $('#dt_ok', mm).onclick = () => { const { c, out } = plan(); if (!out.length) return toast('Không còn kỳ nào'); const now = new Date().toISOString();
+    out.forEach(o => S.pays.push({ id: uid('p'), dayId: id, chanId: c.id, k: o.k, amount: o.a, method: 'tm', note: 'Đóng trước', t: now }));
+    const tong = out.reduce((s2, o) => s2 + o.a, 0); log('Đóng trước', `${memberName(c)} – ${d.ten} – ${out.length} kỳ – ${money(tong)}`); save(); mm.remove(); render(); toast(`⏩ Đã ghi nhận đóng trước ${out.length} kỳ · ${money(tong)}`); }; };
 window.guiTT = async id => { const d = day(id); toast('⏳ Đang tạo hình…'); let cv; try { cv = await billHinh(); } catch (e) { return toast('⚠️ Không tạo được hình'); }
   const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `thong-tin-day-${(d.ma || d.ten).replace(/\s+/g, '-')}.png`, { type: 'image/png' }), url = URL.createObjectURL(blob);
   window.__billFile = file; window.__billUrl = url; window.__billWhy = 'tt'; window.__billMid = '';
