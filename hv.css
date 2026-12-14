@@ -119,3 +119,19 @@ html { background: #ffe9a8; } body.hvapp { min-height: 100vh; }
 .hv-st > div i{font-size:30px}
 .hv-qk button{font-size:11px}
 .hv-qk button i{font-size:34px;line-height:40px}
+/* Sổ hụi dây */
+.sh-wrap { max-height: 420px; overflow-y: auto; }
+.sh-tb td, .sh-tb th { font-size: 12px; padding: 5px 6px; }
+.sh-tb th { position: sticky; top: 0; z-index: 1; }
+.sh-tb tr.sh-me td { background: #ffe3ec; }
+.sh-tb tr.sh-now td { background: #e3f0ff; }
+.sh-tb tr.sh-fut td { color: #8a7a60; }
+.sh-st { display: inline-block; padding: 1px 8px; border-radius: 12px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.sh-st.xanh { background: #dff5df; color: #1b7a2b; } .sh-st.do { background: #ffe0e0; color: #c62828; } .sh-st.xam { background: #f1ede4; color: #8a7a60; }
+.sh-dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 3px; }
+.sh-dot.me { background: #ffc6d8; } .sh-dot.now { background: #c6defc; }
+.sh-ll { padding: 8px 10px; border-radius: 12px; margin-bottom: 6px; font-weight: 700; font-size: 13px; line-height: 1.5; border: 1.5px solid #f1e3bf; background: #fffdf5; }
+.sh-ll.chet { border-color: #f5b5c5; background: #fff5f8; } .sh-ll.song { border-color: #b9e3bf; background: #f5fff6; }
+.sh-ll small { color: #8a7a60; }
+.sh-st.hot { background: #ffd6e3; color: #c2185b; }
+@media (max-width:700px){ .sh-tb td, .sh-tb th { font-size: 10.5px; padding: 4px 3px; } .sh-st { font-size: 10px; padding: 1px 5px; } }

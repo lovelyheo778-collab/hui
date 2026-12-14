@@ -155,9 +155,28 @@ H.day = (uid, did) => {
     + duo(card('📅 Lịch đóng tiền sắp tới', (nx ? kv('🗓️ Ngày đóng', fdate(nx.dt) + ' ' + tt(KY_TT, nx.st)) + kv('💰 Số tiền', `<span class="c-red">${nx.uoc ? '≤ ' : ''}${money(nx.due - nx.paid)}</span>`) : '<div class="empty">Đã đóng đủ</div>')
         + `<div class="hv-row hv-kv"><span class="hv-sp" style="min-width:0">🔔 Nhắc trước ${hvSet().dong} ngày</span><label class="hv-sw"><input type="checkbox" ${nh ? 'checked' : ''} onchange="LS('nhac_${d.id}',this.checked);toast(this.checked?'🔔 Đã bật nhắc':'🔕 Đã tắt nhắc')"><span></span></label></div>`),
       card('👑 Lịch hốt hụi', hs.map(h => kv('🏆 ' + (h.st === 'dahot' ? 'Ngày hốt' : h.st === 'hot' ? 'Ngày hốt (đã xếp)' : 'Kỳ khui tới'), fdate(h.dt) + ' ' + tt(HOT_TT, h.st)) + kv('💰 Kỳ / tiền', pad(h.k) + '/' + pad(d.soKy) + (h.tien != null ? ' · ' + money(h.tien) : ''))).join('') + kv('🎁 Hình thức', esc(HINH_THUC[hotMode(d)] || loaiName(d)))))
+    + soHuiCard(d)
     + qk([['🔍', 'Xem chân<br>của bạn', `hvChan('${cur.x.uid}','${d.id}')`], ['🕘', 'Lịch sử<br>đóng tiền', `hvLs('${cur.x.uid}','${d.id}')`], ['📜', 'Chi tiết<br>dây hụi', `hvCt('${cur.x.uid}','${d.id}')`], ['📝', 'Ghi chú<br>riêng', `hvNote('${d.id}')`], ['🧾', 'Xem bill<br>đóng hụi', `go('#/bill/${cur.x.uid}/')`]]);
   return two(left, right);
 };
+/* ---------- Sổ hụi của dây: từng kỳ ai hốt, thăm, mình đóng bao nhiêu + lời/lỗ ---------- */
+function soHui(d) { const r = memberInDay(S, d, ME), cs = r.chans, my = new Set(cs.map(c => c.id)), done = doneKy(S, d), all = daysChans(S, d.id), hk1 = d.loai === 'hotky1';
+  const rows = []; for (let k = 1; k <= d.soKy; k++) { const ky = kyOf(S, d.id, k), c = ky && all.find(x => x.id === ky.chanId), mine = c && my.has(c.id);
+    const due = cs.reduce((a, x) => a + dueOf(S, d, x, k), 0), paid = cs.reduce((a, x) => a + paidOf(S, x.id, k), 0);
+    const nhan = ky && !hk1 ? receiveOf(S, d, k, ky.chanId).net : null;
+    const st = mine ? ['👑 Hốt', 'hot'] : k > done ? (paid >= due && due ? ['Đóng trước', 'xanh'] : ['Chưa tới', 'xam']) : !due ? ['—', 'xam'] : paid >= due ? ['Đã đóng', 'xanh'] : paid ? ['Còn ' + money(due - paid), 'do'] : ['Chưa đóng', 'do'];
+    rows.push({ k, ky, c, mine, due, paid, nhan, st, uoc: k > done && !hk1 && cs.some(c => !wonKy(S, c)) }); }
+  return { cs, done, rows, hk1 };
+}
+function soHuiCard(d) { const { cs, done, rows, hk1 } = soHui(d);
+  const tb = `<div class="hv-scroll sh-wrap"><table class="hv-tb sh-tb"><tr><th>Kỳ</th><th>Ngày</th><th>Người hốt</th><th class="r">Thăm</th><th class="r">Tiền hốt</th><th class="r">Bạn đóng</th><th>Tình trạng</th></tr>${rows.map(x => `<tr class="${x.mine ? 'sh-me' : x.k === done + 1 ? 'sh-now' : x.k > done ? 'sh-fut' : ''}"><td><b>${pad(x.k)}</b></td><td>${fdate(kyDate(d, x.k)).slice(0, 5)}</td><td>${x.ky ? (x.mine ? `<b class="c-red">👑 Bạn (C${x.c.stt})</b>` : `Chân ${x.c ? x.c.stt : '?'}`) : x.k === done + 1 ? '<i class="c-blue">Kỳ tới</i>' : '—'}</td><td class="r">${x.ky ? money(x.ky.tham || 0) : ''}</td><td class="r">${x.nhan != null ? money(x.nhan) : ''}</td><td class="r"><b>${x.due ? (x.uoc ? '≤ ' : '') + money(x.due) : '0đ'}</b></td><td><span class="sh-st ${x.st[1]}">${x.st[0]}</span></td></tr>`).join('')}</table></div>
+  <div class="hv-lg"><span><i class="sh-dot me"></i> Kỳ bạn hốt</span><span><i class="sh-dot now"></i> Kỳ tới</span><span>Tên hụi viên khác được ẩn, chỉ hiện số chân</span></div>`;
+  const ll = cs.map(c => { const w = wonKy(S, c); let tong = 0; for (let k = 1; k <= d.soKy; k++) tong += dueOf(S, d, c, k); const da = paidOf(S, c.id);
+    if (hk1) return `<div class="sh-ll"><b>Chân ${c.stt}</b> · ${w ? 'đã hốt kỳ ' + w : 'chưa hốt'}<br><small>Đã đóng ${money(da)}</small></div>`;
+    if (!w) { const daDong = rows.filter(x => x.k <= done).reduce((a, x) => a + dueOf(S, d, c, x.k), 0); return `<div class="sh-ll song"><b>Chân ${c.stt} · <span class="c-green">Hụi sống</span></b><div>Đã góp tới kỳ ${done}: <b>${money(daDong)}</b> (đã đóng ${money(da)})</div><div>Nếu hốt kỳ tới (${pad(done + 1)}) dự kiến nhận khoảng: <b class="c-blue">${money(receiveOf(S, d, done + 1, c.id).net)}</b></div><small>Lời/lỗ chốt khi bạn hốt – thăm càng cao, người hốt sau càng lời.</small></div>`; }
+    const nhan = receiveOf(S, d, w, c.id).net, lai = nhan - tong; return `<div class="sh-ll chet"><b>Chân ${c.stt} · <span class="c-red">Hụi chết (hốt kỳ ${w})</span></b><div>Tiền hốt nhận: <b class="c-green">${money(nhan)}</b></div><div>Tổng phải đóng cả dây: <b>${money(tong)}</b> (đã đóng ${money(da)}, còn ${money(Math.max(0, tong - da))})</div><div>${lai >= 0 ? 'Lời' : 'Lỗ'}: <b class="${lai >= 0 ? 'c-green' : 'c-red'}">${money(Math.abs(lai))}</b></div></div>`; }).join('');
+  return card('📖 Sổ hụi dây – từng kỳ', tb) + card('📈 Lời / lỗ của bạn', ll || '<div class="empty">Chưa có chân</div>');
+}
 window.hvChan = (uid, did) => { ldU(uid); const d = day(did), all = daysChans(S, did);
   modal(`${cardH('🦶', 'Chân của bạn – ' + esc(d.ten))}<div class="f-note" style="margin:0 0 6px">Dây có ${all.length} chân · ${all.filter(c => wonKy(S, c)).length} chân đã hốt. Tên hụi viên khác được ẩn.</div>${memberInDay(S, d, ME).chans.map(c => { const w = wonKy(S, c), st = chanStats(S, d, c); return `<div class="pay-line"><span><b>Chân ${c.stt}</b> · ${w ? `<span class="c-red">chết – hốt kỳ ${w}</span>` : '<span class="c-green">sống</span>'}<br><small>Đã đóng ${money(st.paid)}${st.debt > 0 ? ' · nợ ' + money(st.debt) : ''}</small></span><b>${w ? 'Âm ' + money(st.am) : 'Dương ' + money(st.duong)}</b></div>`; }).join('')}<button class="btn btn-white mt" style="width:100%" onclick="closeModal()">Đóng</button>`); };
 window.hvLs = (uid, did) => { ldU(uid); const d = day(did), my = new Set(memberInDay(S, d, ME).chans.map(c => c.id));
