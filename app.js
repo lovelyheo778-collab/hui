@@ -1756,25 +1756,35 @@ function ttGroups(d) { const rows = ttRows(d), g = new Map();
   const done = doneKy(S, d);
   daysChans(S, d.id).forEach(c => { const x = g.get(c.memberId); if (!x) return; for (let k = 1; k <= done; k++) x.due += dueOf(S, d, c, k); x.paid += paidOf(S, c.id); });
   return [...g.values()]; }
-function ttGonSheet(d, id) { const G = ttGroups(d), t = new Date(), m = n => n ? money(n).replace('đ', '') : '', sh = k => !ttHide.has(k), done = doneKy(S, d);
-  const tot = G.reduce((a, x) => (a.n += x.s + x.ch, a.tham += x.tham, a.dong += x.dong, a.hot += x.hot, a.no += Math.max(0, x.due - x.paid), a), { n: 0, tham: 0, dong: 0, hot: 0, no: 0 });
-  const badge = x => `${x.s ? `<span class="tt-b s">${x.s > 1 ? x.s + ' ' : ''}S</span>` : ''}${x.ch ? `<span class="tt-b c">${x.ch > 1 ? x.ch + ' ' : ''}C</span>` : ''}`;
-  return `<div class="tt-top"><div class="tt-shop">${esc(S.owner.shop || '')}</div>${S.owner.address ? `<div>Địa chỉ: ${esc(S.owner.address)}</div>` : ''}<div>Điện thoại: ${esc(S.owner.phone || '')}</div>
-      <h2>THÔNG TIN DÂY HỤI</h2><div class="tt-dn">${esc(d.ma ? d.ma + ' - ' + d.ten : d.ten)}</div><div class="tt-ngay"><i>Ngày in: ${fdate(t)} - ${t.getHours()} giờ ${t.getMinutes()} phút</i></div></div>
+const ttThKey = () => BILL_TH[S.owner.ttTheme] || BILL_LE[S.owner.ttTheme] ? S.owner.ttTheme : 'xanh';
+function ttGonSheet(d, id) { const G = ttGroups(d), rows = ttRows(d), t = new Date(), m = n => n ? n.toLocaleString('en-US') : '', sh = k => !ttHide.has(k), done = doneKy(S, d);
+  const key = ttThKey(), th = BILL_TH[key] || BILL_LE[key], le = BILL_LE[key];
+  const dead = rows.filter(r => r.k).sort((a, b) => a.k - b.k), live = G.filter(x => x.s), seen = new Set();
+  const L = [...dead.map(r => ({ c: r.c, dead: 1, r })), ...live.map(x => ({ c: x.c, n: x.s }))];
+  const ttc = c => { if (!ttTT || seen.has(c.memberId)) return ttTT ? '<td></td><td></td>' : ''; seen.add(c.memberId); const x = G.find(g => g.c.memberId === c.memberId); return `<td class="gr">${m(x.paid)}</td><td class="rd">${m(Math.max(0, x.due - x.paid))}</td>`; };
+  const tot = rows.reduce((a, r) => (a.tham += r.tham || 0, a.dong += r.dong || 0, a.hot += r.hot || 0, a), { tham: 0, dong: 0, hot: 0 }), no = G.reduce((a, x) => a + Math.max(0, x.due - x.paid), 0);
+  const bay = le ? (LE_BAY[key] || le[8].join(' ')).split(' ') : [];
+  return `<div class="tt-in${le ? ' tt-le' : ''}" style="--ta:${th[1]};--tb:${th[2]};--tl:${th[3]};--tbg:${th[4]};--ts:${th[5]};--tn:${th[6]};${le ? `background:${le[7]}` : ''}">
+    ${le ? `<div class="tt-st">${[[96, 4], [4, 96], [96, 96], [50, 96]].map(([x, y], i) => `<span style="left:${x}%;top:${y}%">${bay[i % bay.length]}</span>`).join('')}</div>` : ''}
+    <div class="tt-top"><div class="tt-shop"><b>${esc(S.owner.shop || '')}</b>${S.owner.address ? `<div>Địa chỉ: ${esc(S.owner.address)}</div>` : ''}<div>Điện thoại: ${esc(S.owner.phone || '')}</div></div>
+      <div class="tt-ttl"><h2>THÔNG TIN DÂY HỤI</h2><div class="tt-dn">${esc(d.ma ? d.ma + ' - ' + d.ten : d.ten)}</div><div class="tt-ngay"><i>Ngày in: ${fdate(t)} - ${t.getHours()} giờ ${t.getMinutes()} phút</i></div></div>
+      <div class="tt-shop" style="visibility:hidden"></div></div>
     <div class="tt-box"><div>Ngày mở hụi: <b>${fdate(d.batDau)}</b></div><div>Ngày mãn (dự kiến): <b>${fdate(kyDate(d, d.soKy))}</b></div>
       <div>Số kỳ: <b>${d.soKy}</b> <b class="rd">(${d.kieuThao === 'ky1' ? 'Thu thảo kỳ 1' : 'Thu thảo khi hốt'})</b></div><div>Số tiền: <b class="rd">${m(d.gop)}</b> - Khui: <b class="bl">${esc(chuKyName(d))}</b></div>
       <div>Hốt chót kỳ ${d.soKy}: <b class="bl">${m(ttHotCuoi(d))}</b></div><div>Đã khui: <b>${done}/${d.soKy} kỳ</b></div></div>
     <div class="tt-gon"><table class="tt-tb tt-g"><tr><th>#</th><th>HỤI VIÊN</th><th>SỐ CHÂN</th>${ttCols.filter(([k]) => sh(k)).map(([, n]) => `<th>${n.toUpperCase()}</th>`).join('')}${ttTT ? '<th>ĐÃ ĐÓNG</th><th>CÒN NỢ</th>' : ''}</tr>
-      ${G.map((x, i) => `<tr><td>${i + 1}</td><td class="l">${esc(memberName(x.c))}</td><td>${badge(x)}</td>${sh('ky') ? `<td>${x.ky.join(', ')}</td>` : ''}${sh('tham') ? `<td>${m(x.tham)}</td>` : ''}${sh('dong') ? `<td>${m(x.dong)}</td>` : ''}${sh('hot') ? `<td class="rd">${m(x.hot)}</td>` : ''}${ttTT ? `<td class="gr">${m(x.paid)}</td><td class="rd">${m(Math.max(0, x.due - x.paid))}</td>` : ''}</tr>`).join('')}
-      <tr class="tt-tong"><td></td><td>TỔNG CỘNG</td><td>${tot.n}</td>${sh('ky') ? '<td></td>' : ''}${sh('tham') ? `<td>${m(tot.tham)}</td>` : ''}${sh('dong') ? `<td>${m(tot.dong)}</td>` : ''}${sh('hot') ? `<td class="rd">${m(tot.hot)}</td>` : ''}${ttTT ? `<td></td><td class="rd">${m(tot.no)}</td>` : ''}</tr></table>
-      <div class="tt-dk"><b>Bảng dự<br>kiến hốt</b>${Array.from({ length: d.soKy }, (_, i) => { const k = i + 1, dt = kyDate(d, k); return `<div class="${k <= done ? 'xong' : ''}">${k} - ${pad(dt.getDate())}/${pad(dt.getMonth() + 1)} (${ttWD(dt)})</div>`; }).join('')}</div></div>
-    <div class="tt-foot">S = chân sống · C = chân chết (đã hốt) · ${esc(S.owner.shop || '')}</div>`; }
+      ${L.map((x, i) => `<tr class="${x.dead ? 'dc' : ''}"><td>${i + 1}</td><td class="l">${esc(memberName(x.c))}</td><td>${x.dead ? '<span class="tt-b c">C</span>' : `<span class="tt-b s">${x.n > 1 ? x.n + ' ' : ''}S</span>`}</td>${sh('ky') ? `<td>${x.dead ? `<b>${x.r.k}</b> <small>(${pad(x.r.dt.getDate())}/${pad(x.r.dt.getMonth() + 1)})</small>` : ''}</td>` : ''}${sh('tham') ? `<td class="r">${x.dead ? m(x.r.tham) : ''}</td>` : ''}${sh('dong') ? `<td class="r">${x.dead ? m(x.r.dong) : ''}</td>` : ''}${sh('hot') ? `<td class="r">${x.dead ? m(x.r.hot) : ''}</td>` : ''}${ttc(x.c)}</tr>`).join('')}
+      <tr class="tt-tong"><td></td><td>TỔNG CỘNG</td><td>${rows.length}</td>${sh('ky') ? '<td></td>' : ''}${sh('tham') ? `<td class="r rd">${m(tot.tham)}</td>` : ''}${sh('dong') ? `<td class="r rd">${m(tot.dong)}</td>` : ''}${sh('hot') ? `<td class="r rd">${m(tot.hot)}</td>` : ''}${ttTT ? `<td></td><td class="r rd">${m(no)}</td>` : ''}</tr></table>
+      <div class="tt-dk"><b>Dự kiến<br>hốt</b>${Array.from({ length: d.soKy }, (_, i) => { const k = i + 1, dt = kyDate(d, k); return `<div class="${k <= done ? 'xong' : ''}">${k} - ${pad(dt.getDate())}/${pad(dt.getMonth() + 1)}(${ttWD(dt)})</div>`; }).join('')}</div></div>
+    <div class="tt-foot">S = chân sống · C = chân chết (đã hốt) · ${esc(S.owner.shop || '')}</div></div>`; }
+window.ttMau = () => { const cur = ttThKey(), btn = ([k, t]) => `<button class="${cur === k ? 'on' : ''}" onclick="S.owner.ttTheme='${k}';save();closeModal();render()"><i style="background:${t[7] && BILL_LE[k] ? t[7] : `linear-gradient(135deg,${t[1]},${t[2]})`}"></i>${t[0]}</button>`;
+  modal(`${cardH('🎨', 'Mẫu tờ thông tin dây')}<b>🎨 Màu</b><div class="th-sw mt">${Object.entries(BILL_TH).map(btn).join('')}</div><b style="display:block;margin-top:12px">🎉 Lễ, Tết & dễ thương</b><div class="th-sw mt">${Object.entries(BILL_LE).map(btn).join('')}</div><div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`); };
 R.ttday = (id) => { const d = day(id), rows = ttRows(d), t = new Date(), m = n => n == null ? '' : money(n).replace('đ', '');
   const tot = rows.reduce((a, r) => (a.tham += r.tham || 0, a.dong += r.dong || 0, a.hot += r.hot || 0, a), { tham: 0, dong: 0, hot: 0 });
   return `${header('App Chủ Hụi', '📋 Thông Tin Dây Hụi', esc(d.ten))}
   <div class="wrap"><div class="card tt-bar" style="padding:8px 10px;margin-bottom:8px"><div class="row" style="gap:6px;flex-wrap:wrap;justify-content:center">${daySelect(id, '#/ttday/')}
     <div class="seg"><button class="${ttMode === 'gon' ? 'on' : ''}" onclick="ttMode='gon';render()">Mẫu rút gọn</button><button class="${ttMode === 'du' ? 'on' : ''}" onclick="ttMode='du';render()">Mẫu đầy đủ</button></div>
-    ${ttMode === 'gon' ? `<button class="btn btn-white btn-sm" onclick="ttTT=!ttTT;render()">${ttTT ? '🙈 Ẩn' : '💰 Hiện'} chi tiết tất toán</button><button class="btn btn-white btn-sm" onclick="ttAnCot()">👁️ Ẩn / Hiện cột</button>` : ''}</div></div>
+    ${ttMode === 'gon' ? `<button class="btn btn-white btn-sm" onclick="ttTT=!ttTT;render()">${ttTT ? '🙈 Ẩn' : '💰 Hiện'} chi tiết tất toán</button><button class="btn btn-white btn-sm" onclick="ttAnCot()">👁️ Ẩn / Hiện cột</button><button class="btn btn-white btn-sm" onclick="ttMau()">🎨 Đổi mẫu</button>` : ''}</div></div>
   <div class="bill-fit"><div class="tt-sheet ${ttMode === 'gon' ? 'tt-v2' : ''}" id="billBox">${ttMode === 'gon' ? ttGonSheet(d, id) : `
     <div class="tt-chu"><b>Chủ Hụi: ${esc(S.owner.name)}</b><b>SĐT: ${esc(S.owner.phone || '')}</b></div>
     <h2>THÔNG TIN DÂY HỤI</h2><div class="tt-ngay">Ngày: ${fdate(t)}</div>
