@@ -282,7 +282,7 @@ table.t.compact td,table.t.compact th{padding:6px 5px}
 .gbox .gh{font-weight:900;color:#c26a00;margin-bottom:2px}
 .gl{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dashed #f1e2b8;font-size:14.5px;font-weight:700}
 .gl:last-child{border:0}.gl b{text-align:right}
-.seg4{display:grid;grid-template-columns:repeat(4,1fr);width:100%}
+.seg4{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%}
 .seg4 button{padding:7px 4px;font-size:14px}
 .sign{border:2px dashed var(--ke2c4fa);border-radius:14px;padding:10px;text-align:center;min-height:86px}
 .lnk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
@@ -563,3 +563,4 @@ body[class*="al-"] .stat{position:relative}
 .tt-v2 .tt-le h2 { color: #fff; text-shadow: 0 0 2px var(--ta), 0 2px 0 var(--ta), 0 3px 8px rgba(0,0,0,.5); }
 .tt-v2 .tt-le .tt-dn { color: #222; text-shadow: none; }
 .tt-v2 .tt-le .tt-st span { font-size: 30px; }
+@media (max-width:700px){.seg4 button{font-size:11.5px;padding:6px 1px;line-height:1.2}}
