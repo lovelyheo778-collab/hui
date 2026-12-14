@@ -531,7 +531,7 @@ R.home = () => {
     <div class="hdr-right"><button class="circle-btn" onclick="xemNhac()">🔔<span class="badge" id="bellBadge" style="${soNhac() ? '' : 'display:none'}">${soNhac()}</span></button><button class="circle-btn" onclick="go('#/account')">👤</button></div>
   </div>
   <div class="wrap">
-    ${(([a, b, c]) => a.length + b.length + c.length ? `<div class="nh-home"><b>🔔 Việc cần làm</b>${a.length ? `<button onclick="xemNhac('chot')">⏰ <b>${a.length}</b> dây chưa chốt</button>` : ''}${b.length ? `<button onclick="xemNhac('giao')">🧾 <b>${b.length}</b> phiếu chưa giao</button>` : ''}${c.length ? `<button onclick="xemNhac('dong')">💸 <b>${c.length}</b> người chưa đóng</button>` : ''}</div>` : '')([nhacChot(), chuaGiao(), chuaDong()])}
+    ${(([a, b, c, e]) => a.length + b.length + c.length + e.length ? `<div class="nh-home"><b>🔔 Việc cần làm</b>${e.length ? `<button onclick="xemBaoCK()">📲 <b>${e.length}</b> báo đã chuyển khoản</button>` : ''}${a.length ? `<button onclick="xemNhac('chot')">⏰ <b>${a.length}</b> dây chưa chốt</button>` : ''}${b.length ? `<button onclick="xemNhac('giao')">🧾 <b>${b.length}</b> phiếu chưa giao</button>` : ''}${c.length ? `<button onclick="xemNhac('dong')">💸 <b>${c.length}</b> người chưa đóng</button>` : ''}</div>` : '')([nhacChot(), chuaGiao(), chuaDong(), S.hvBao || []])}
     <div class="row" style="align-items:stretch;gap:12px">
       <img src="assets/home_girl.jpg" style="width:300px;border-radius:24px;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)" class="hide-sm">
       <div class="tiles" style="flex:1;align-content:center">${tiles.map(([e, t, h]) => `<button class="tile" onclick="${h[0] === '!' ? `soon('${h.slice(1)}')` : `go('${h}')`}"><span class="em">${e}</span>${t}</button>`).join('')}</div>
@@ -1783,14 +1783,46 @@ function cloudPush() {
   if (!CLOUD || !fbUser) return; clearTimeout(fbTimer); fbSet('⏳ Đang lưu…');
   fbTimer = setTimeout(async () => { const data = JSON.stringify(S), t = Date.now();
     if (data.length > 950000) return fbSet('⚠️ Dữ liệu quá lớn (ảnh QR) – chưa đồng bộ được');
-    try { await FB.setDoc(FB.doc(fbDb, 'owners', fbUser.uid), { data, t, dev: DEV_ID }); fbLastT = t; fbSet('☁️ Đã đồng bộ'); } catch (e) { fbSet('⚠️ Chưa lưu lên máy chủ – kiểm tra mạng'); } }, 600);
+    try { await FB.setDoc(FB.doc(fbDb, 'owners', fbUser.uid), { data, t, dev: DEV_ID }); fbLastT = t; fbSet('☁️ Đã đồng bộ'); hvPublish(); } catch (e) { fbSet('⚠️ Chưa lưu lên máy chủ – kiểm tra mạng'); } }, 600);
 }
+/* ---- APP HỤI VIÊN: gửi dữ liệu của từng hụi viên (theo SĐT) + nhận xác nhận / báo chuyển khoản ---- */
+function normPhone(p) { let d = String(p || '').replace(/[^\dx+]/gi, ''); if (/x/i.test(d)) return ''; d = d.replace(/^\+/, ''); if (/^84\d{9}$/.test(d)) return '+' + d; if (/^0\d{9}$/.test(d)) return '+84' + d.slice(1); return ''; }
+function hvSubset(mid) { // chỉ dữ liệu của 1 hụi viên: tên hụi viên khác được ẩn
+  const m = member(mid); const myC = S.chans.filter(c => c.memberId === mid), dIds = new Set(myC.map(c => c.dayId)), myIds = new Set(myC.map(c => c.id));
+  const days = S.days.filter(d => dIds.has(d.id)); const kys = S.kys.filter(k => dIds.has(k.dayId)).map(k => Object.assign({}, k, { bids: [] }));
+  return { v: 1, hv: 1, owner: Object.assign({}, S.owner), banks: S.banks, plan: S.plan, members: [{ id: m.id, name: m.name, phone: m.phone }], days,
+    chans: S.chans.filter(c => dIds.has(c.dayId)).map(c => myIds.has(c.id) ? c : { id: c.id, dayId: c.dayId, stt: c.stt, memberId: 'x' }),
+    kys, pays: S.pays.filter(p => myIds.has(p.chanId)), phat: (S.phat || []).filter(x => x.memberId === mid),
+    bills: (S.bills || []).filter(b => { const k = kyOf(S, b.dayId, b.k); return k && myIds.has(k.chanId) || b.hvPhone && normPhone(b.hvPhone) === normPhone(m.phone) && dIds.has(b.dayId); }), logs: [] };
+}
+let hvTimer = null;
+function hvPublish() { if (!CLOUD || !fbUser || window.HV) return; clearTimeout(hvTimer); hvTimer = setTimeout(async () => {
+  const key = 'hui_hv_pub_' + fbUser.uid; let old = {}; try { old = JSON.parse(localStorage.getItem(key)) || {}; } catch (e) {}
+  const now = {}; S.members.forEach(m => { const ph = normPhone(m.phone); if (ph && S.chans.some(c => c.memberId === m.id)) now[ph] = m.id; });
+  const hash = x => { let h = 0; for (let i = 0; i < x.length; i++) h = (h * 31 + x.charCodeAt(i)) | 0; return x.length + ':' + h; };
+  const next = {};
+  for (const [ph, mid] of Object.entries(now)) { const data = JSON.stringify(hvSubset(mid)), hs = hash(data); next[ph] = old[ph];
+    if (old[ph] === hs || data.length > 950000) continue;
+    try { await FB.setDoc(FB.doc(fbDb, 'hv', ph, 'chu', fbUser.uid), { data, t: Date.now(), shop: S.owner.shop || '', mid }); next[ph] = hs; } catch (e) { console.warn('hv', e); } }
+  for (const ph of Object.keys(old)) if (!now[ph]) try { await FB.deleteDoc(FB.doc(fbDb, 'hv', ph, 'chu', fbUser.uid)); } catch (e) { next[ph] = old[ph]; }
+  localStorage.setItem(key, JSON.stringify(next)); }, 1500); }
+let hvActsUnsub = null;
+function hvActsListen(ouid) { if (hvActsUnsub) hvActsUnsub(); hvPublish();
+  hvActsUnsub = FB.onSnapshot(FB.collection(fbDb, 'owners', ouid, 'acts'), qs => { let ch = 0;
+    qs.forEach(sn => { const a = sn.data() || {}; const m = S.members.find(x => normPhone(x.phone) === a.phone);
+      if (a.type === 'nhan') { const b = (S.bills || []).find(x => x.id === a.bid); if (b && !b.xnNhan) { b.xnNhan = new Date(a.t || Date.now()).toISOString(); b.xnNhanApp = 1; log('Hụi viên xác nhận đã nhận (App Hụi Viên)', `${b.ten} – ${b.so} – ${b.hv} – ${money(b.giao)}`); ch++; toast(`📲 ${b.hv} xác nhận đã nhận ${money(b.giao)}`); } }
+      if (a.type === 'ck' && m) { S.hvBao = S.hvBao || []; if (!S.hvBao.some(x => x.id === sn.id)) { S.hvBao.unshift({ id: sn.id, mid: m.id, tien: +a.tien || 0, note: String(a.note || '').slice(0, 200), t: a.t || Date.now() }); log('Hụi viên báo đã chuyển khoản', `${m.name} – ${money(+a.tien || 0)}`); ch++; toast(`💸 ${m.name} báo đã chuyển ${money(+a.tien || 0)}`); } }
+      FB.deleteDoc(sn.ref).catch(() => {}); });
+    if (ch) { save(); if (!fbBusy()) render(); } }, () => {}); }
+window.xemBaoCK = () => { const ls = S.hvBao || [];
+  modal(`${cardH('💸', 'Hụi viên báo đã chuyển khoản')}${ls.length ? ls.map(x => { const m = member(x.mid); return `<div class="pay-line"><span><b>${esc(m ? m.name : '?')}</b> · ${money(x.tien)}<br><small>${fdate(x.t)} ${ftime(x.t).slice(0, 5)}${x.note ? ' · ' + esc(x.note) : ''}</small></span><span class="row" style="gap:4px"><button class="btn btn-pink btn-sm" onclick="closeModal();go('#/bill/${x.mid}')">Xem</button><button class="btn btn-white btn-sm" onclick="S.hvBao=S.hvBao.filter(y=>y.id!=='${x.id}');save();closeModal();render();xemBaoCK()">✔ Xong</button></span></div>`; }).join('') : '<div class="empty">Chưa có báo chuyển khoản</div>'}
+  <div class="f-note">Hụi viên bấm "Báo đã chuyển khoản" trong App Hụi Viên. Kiểm tra tài khoản rồi ghi nhận thu tiền như bình thường, sau đó bấm ✔ Xong.</div><button class="btn btn-white mt" style="width:100%" onclick="closeModal()">Đóng</button>`); };
 function fbApply(x) { // nhận dữ liệu từ máy chủ
   if (localStorage.getItem('hui_demo_v1') && !localStorage.getItem('hui_truoc_dong_bo')) localStorage.setItem('hui_truoc_dong_bo', localStorage.getItem('hui_demo_v1')); // giữ bản cũ của máy này phòng khi cần
   S = JSON.parse(x.data); fixS(); localStorage.setItem('hui_demo_v1', x.data); fbLastT = x.t || 0;
 }
 const fbBusy = () => /^#\/create/.test(location.hash) || ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement && document.activeElement.tagName) || $('.modal-bg');
-if (CLOUD) {
+if (CLOUD && !window.HV) {
   const app = FB.initializeApp(FB_CONFIG); fbAuth = FB.getAuth(app); fbDb = FB.initializeFirestore(app, {});
   if (FB_CONFIG.emulator) { FB.connectAuthEmulator(fbAuth, 'http://127.0.0.1:9099', { disableWarnings: true }); FB.connectFirestoreEmulator(fbDb, '127.0.0.1', 8080); }
   FB.onAuthStateChanged(fbAuth, async u => {
@@ -1800,9 +1832,10 @@ if (CLOUD) {
       fbUnsub = FB.onSnapshot(ref, sn => { const x = sn.data(); if (!x || !x.data || x.dev === DEV_ID || (x.t || 0) <= fbLastT) return; fbApply(x); fbSet('☁️ Đã đồng bộ');
         if (fbBusy()) { fbDefer = true; toast('🔄 Có dữ liệu mới từ máy khác – sẽ hiện khi bạn xong thao tác'); } else { render(); toast('🔄 Đã cập nhật dữ liệu từ máy khác'); } });
     }
+    if (u) hvActsListen(u.uid);
     fbReady = true; render();
   });
   window.addEventListener('hashchange', () => { fbDefer = false; });
   document.addEventListener('focusout', () => setTimeout(() => { if (fbDefer && !fbBusy()) { fbDefer = false; render(); } }, 300));
 }
-load(); render();
+if (!window.HV) { load(); render(); }
