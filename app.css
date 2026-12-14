@@ -565,3 +565,23 @@ body[class*="al-"] .stat{position:relative}
 .tt-v2 .tt-le .tt-st span { font-size: 30px; }
 @media (max-width:700px){.seg4 button{font-size:11.5px;padding:6px 1px;line-height:1.2}}
 .dsel select{width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box;text-overflow:ellipsis}
+/* ===== GỌN GÀNG (điện thoại): ô thống kê & biểu tượng xếp 1 hàng ===== */
+@media (max-width:700px){
+  .grid:has(> .stat){grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px!important}
+  .stat,.stat.mini{flex-direction:column;align-items:center;text-align:center;gap:1px;padding:6px 2px 5px;border-radius:12px;min-width:0;box-shadow:0 2px 0 var(--kdcc6f6, #0001)}
+  .stat .bub,.stat.mini .bub{width:26px;height:26px;font-size:13px;box-shadow:inset 0 -2px 0 #0002}
+  .stat .lb,.stat.mini .lb{font-size:10.5px;line-height:1.15;font-weight:700}
+  .stat .v,.stat.mini .v{font-size:13px;line-height:1.15;word-break:break-word}
+  .stat > div{min-width:0}
+  .tiles:not(:has(> :nth-child(7))),.acts:not(:has(> :nth-child(7))){grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px!important}
+  .tiles:has(> :nth-child(7)){grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:5px!important}
+  .tile,.acts .tile{font-size:10.5px;line-height:1.15;padding:6px 1px 5px;border-radius:12px;border-width:1.5px;min-width:0;word-break:break-word}
+  .tile .em,.tile.sm .em,.acts .tile .em{font-size:20px;margin-bottom:2px}
+  table.t td:has(> .icon-btn){white-space:nowrap}
+  table.t td .btn-sm{white-space:nowrap;padding:4px 8px!important;font-size:12px!important;min-height:0}
+  .big-money{font-size:20px!important}
+  .list-item .bub{width:30px!important;height:30px!important}
+  .grid:has(> .btn-sm):not(:has(> :nth-child(5))){grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px!important}
+  .grid > .btn-sm{font-size:11.5px!important;padding:6px 3px!important;line-height:1.2;white-space:normal;min-height:0;border-radius:12px}
+  .bottom-bar .btn,.footer-actions .btn{font-size:15px!important;padding:8px 10px!important;min-height:0}
+}
