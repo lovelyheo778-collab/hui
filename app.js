@@ -134,7 +134,7 @@ function wonKy(s, chan) { const x = s.kys.find(y => y.chanId === chan.id); retur
 const thaoChan = d => d.thaoDV === 'pt' ? Math.round(d.gop * (d.thaoPt || 0) / 100) : (d.hoaHong || 0); // thảo 1 chân
 const thaoK1 = (d, k) => d.loai !== 'hotky1' && d.kieuThao === 'ky1' && k === 1 ? thaoChan(d) : 0; // thu thảo kỳ 1 (mọi loại dây): mỗi chân sống chưa hốt đóng thêm thảo, người hốt kỳ 1 trừ thảo chân mình
 function dueOf(s, day, chan, k) {
-  if (day.loai === 'hotky1') return hk1Ngay(day);
+  if (day.loai === 'hotky1') return day.gop; // HK1: người hốt rồi → đóng chết đủ tiền góp mỗi ngày
   const w = wonKy(s, chan);
   if (w === k) return 0;
   if (w && w < k) return day.gop;
@@ -663,7 +663,7 @@ window.cfUpdate = () => {
     h = `Người hốt chọn bằng: <b>${GOPHOT_NAME[gopX]}</b>${gopX === 'dau' ? ' (mỗi kỳ chủ hụi chốt thăm đấu & người hốt; chân sống đóng tiền hụi − thăm, chân chết đóng đủ)' : gopX === 'xepky' ? ' (thăm mỗi kỳ cố định; chân sống đóng tiền hụi − thăm, chân chết đóng đủ)' : ''}${gopX === 'thamcd' ? ' (1 người đăng ký hốt luôn; từ 2 người quay người đăng ký; không ai đăng ký quay tất cả chân sống, người Âm nhiều ít cơ hội trúng)' : ''}. ${thaoTxt}${bd ? `<br>📅 Lịch khui: ${[1, 2, 3].filter(i => i <= ky).map(i => fdate(kyDate(tmp, i)).slice(0, 5)).join(', ')}${ky > 3 ? ' …' : ''} (sửa từng kỳ trong dây → Lịch khui)` : ''}`; }
   else if (lo === 'botham') h = `Hụi viên còn sống đăng ký hốt trước giờ khui, chấp nhận thăm cố định <b>${money(parseMoney($('#f_thamCD2').value))}</b>, không đổi thăm. Đến kỳ khui: <b>1 người đăng ký thì hốt luôn</b>; từ 2 người quay những người đăng ký; không ai đăng ký thì quay tất cả chân sống, người Âm nhiều ít cơ hội trúng hơn. ${thaoTxt}`;
   else if (lo === 'hotky1') { const sp = Math.max(1, parseInt($('#f_soPhan').value) || 1), th = parseMoney($('#f_thamCD3').value); const tong = sp * (gop - th) * ky; hh = thaoF(tong, sp); const dan = parseMoney($('#f_tienDan').value); const tn = tong - hh - dan; $('#cf_tn').textContent = money(tn);
-    h = `Giao tiền hốt ngay kỳ 1, không xếp kỳ, không đấu, không quay. Mỗi ngày góp ${money(gop)}${th ? ` − thăm ${money(th)} = <b>${money(gop - th)}</b>` : ''}. Tổng tiền hụi = ${sp > 1 ? sp + ' phần × ' : ''}${money(gop - th)} × ${ky} ngày = <b>${money(tong)}</b>. Thực nhận = tổng − thảo <b>${money(hh)}</b>${dvNote(tong, sp)}${dan ? ` − khấu trừ khác ${money(dan)}` : ''} = <b>${money(tn)}</b>. Tự tạo ${ky} kỳ góp; đóng trước ${$('#f_gioChot').value}, trễ phạt ${money(parseMoney($('#f_phatTre').value))}/ngày (tính trên tổng bill).`; }
+    h = `Giao tiền hốt ngay kỳ 1, không xếp kỳ, không đấu, không quay. Mỗi ngày góp ${money(gop)}${th ? ` − thăm ${money(th)} = <b>${money(gop - th)}</b>` : ''}. Tổng tiền hụi = ${sp > 1 ? sp + ' phần × ' : ''}${money(gop - th)} × ${ky} ngày = <b>${money(tong)}</b>. Thực nhận = tổng − thảo <b>${money(hh)}</b>${dvNote(tong, sp)}${dan ? ` − khấu trừ khác ${money(dan)}` : ''} = <b>${money(tn)}</b>. Đã nhận hụi nên mỗi ngày đóng chết <b>${money(gop)}</b> × ${ky} ngày; đóng trước ${$('#f_gioChot').value}, trễ phạt ${money(parseMoney($('#f_phatTre').value))}/ngày (tính trên tổng bill).`; }
   else if (dau) h = `Mỗi kỳ chủ hụi chốt thăm & chọn người hốt. Chân sống đóng ${money(gop)} − thăm, chân chết đóng đủ. ${thaoTxt}`;
   else { const tcd = parseMoney($('#f_thamCD4').value); h = tcd && $('#f_congThuc').value !== 'khong' ? `Chân sống đóng ${money(gop - tcd)}, chân chết đóng đủ ${money(gop)}. ${thaoTxt}` : `Mỗi chân đóng ${money(gop)} mỗi kỳ. ${thaoTxt}`; }
   $('#cf_hint').innerHTML = h;
@@ -797,12 +797,12 @@ function hk1Cards(d, chans) {
       <div class="row between kyc-m"><div>${recv ? `👑 <small>Người nhận</small><br><b>${esc(memberName(recv))}</b>` : '<small>Chưa chọn người nhận</small>'}</div><div style="text-align:right"><small>Thực nhận</small><br><b class="c-green">${money(d.thucNhan ?? 0)}</b></div></div>
       ${d.giaoHui === 'da' ? '' : `<button class="btn btn-pink btn-sm" onclick="go('#/hot/${d.id}')">👑 Giao hụi</button>`}</div>`;
   for (let k = 1; k <= Math.min(n, d.soKy); k++) {
-    const nDong = chans.filter(c => paidOf(S, c.id, k) >= hk1Ngay(d)).length, tre = chans.filter(c => (lateOf(S, d, c, k) || {}).tre).length;
+    const nDong = chans.filter(c => paidOf(S, c.id, k) >= d.gop).length, tre = chans.filter(c => (lateOf(S, d, c, k) || {}).tre).length;
     const qua = hanDong(d, k) < new Date(); const st = nDong >= chans.length && chans.length ? ['Đã thu đủ', 'gr'] : k === cur ? ['Đang góp', 'o'] : qua ? ['Còn thiếu', 'r'] : ['Sắp tới', 'p'];
     h += `<div class="kyc ${k === cur ? 'next' : nDong >= chans.length ? 'done' : ''}"><div class="row between"><b class="kyc-t">Kỳ ${k} <span class="tag ${st[1]}">${st[0]}</span></b><button class="icon-btn ib-p" title="Thu tiền kỳ ${k}" onclick="collectKy['${d.id}']=${k};go('#/collect/${d.id}')">›</button></div>
       <div class="kyc-d">📅 ${fdate(kyDate(d, k))} · hạn ${d.gioChot || '20:00'}</div>
       <div class="kyc-bar"><span style="width:${chans.length ? Math.round(nDong / chans.length * 100) : 0}%"></span></div>
-      <div class="row between" style="gap:6px;flex-wrap:wrap"><span class="tag ${nDong >= chans.length ? 'g' : 'o'}">${nDong}/${chans.length} đã đóng · ${money(nDong * hk1Ngay(d))}</span>${tre ? `<span class="tag r">⏰ ${tre} trễ · phạt bill</span>` : ''}</div></div>`;
+      <div class="row between" style="gap:6px;flex-wrap:wrap"><span class="tag ${nDong >= chans.length ? 'g' : 'o'}">${nDong}/${chans.length} đã đóng · ${money(nDong * d.gop)}</span>${tre ? `<span class="tag r">⏰ ${tre} trễ · phạt bill</span>` : ''}</div></div>`;
   }
   if (n < d.soKy) h += `<button class="btn btn-white btn-sm mt" style="width:100%" onclick="kyShow['${d.id}']=${d.soKy};render()">Xem tất cả ${d.soKy} kỳ ▾</button>`;
   return h;
@@ -1050,7 +1050,7 @@ function hk1Screen(d, chans) {
     <div class="card mt">
       <div class="frow"><label>Người nhận</label><div>${d.giaoHui === 'da' ? `<b>${recv ? esc(memberName(recv)) : '—'}</b>` : `<select class="inp" id="hk_c"><option value="">— Chọn —</option>${chans.map(c => `<option value="${c.id}" ${d.nguoiNhan === c.id ? 'selected' : ''}>Chân ${c.stt} – ${esc(memberName(c))}</option>`).join('')}</select>`}</div></div>
       <div class="frow"><label>Trạng thái giao hụi</label><div>${d.giaoHui === 'da' ? `<span class="tag g">✔ Đã giao ${d.ngayGiao ? fdate(d.ngayGiao) : ''}</span> <button class="btn btn-white btn-sm" onclick="doiNguoiNhanHK1('${id}')">🔁 Đổi người nhận</button>` : '<span class="tag o">Chưa giao</span>'}</div></div>
-      <div class="f-note">HK1 giao liền 24/24. Sau khi giao, theo dõi ${d.soKy} kỳ góp hằng ngày ở mục Thu tiền: đóng trước ${d.gioChot || '20:00'}, trễ phạt ${money(phatDay(d))}/ngày (tổng bill).</div>
+      <div class="f-note">HK1 giao liền 24/24. Sau khi giao, người nhận đóng chết <b>${money(d.gop)}</b>/ngày × ${d.soKy} ngày (theo dõi ở mục Thu tiền), đóng trước ${d.gioChot || '20:00'}, trễ phạt ${money(phatDay(d))}/ngày (tổng bill).</div>
     </div>
     <div class="bottom-bar footer-actions"><button class="btn btn-white btn-lg" onclick="go('#/day/${id}')">↩ Quay về</button>${d.giaoHui === 'da' ? `<button class="btn btn-green btn-lg" onclick="go('#/collect/${id}')">💲 Thu tiền góp</button>` : `<button class="btn btn-pink btn-lg" onclick="giaoHK1('${id}')">✔ Xác nhận đã giao</button>`}</div>
   </div>`;
