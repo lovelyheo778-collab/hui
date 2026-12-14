@@ -199,7 +199,7 @@ window.sangChan = (cid) => { // sang chân đã pass cho hụi viên khác
     <div class="pay-line"><span>Hoàn lại người cũ</span><b class="c-red">${money(ps.hoan)}</b></div>
     <div class="field mt"><label>Sang cho hụi viên</label><select class="inp" id="sc_m" onchange="$('#sc_new').style.display=this.value?'none':''"><option value="">— Hụi viên mới —</option>${S.members.filter(m => m.id !== cu.id).map(m => `<option value="${m.id}">${esc(m.name)} – ${esc(m.phone)}</option>`).join('')}</select></div>
     <div id="sc_new"><div class="field"><label>Tên người nhận chân</label><input class="inp" id="sc_n" placeholder="VD: Ngọc"></div><div class="field"><label>SĐT</label><input class="inp" id="sc_p" placeholder="09xx..."></div></div>
-    <div class="field"><label>Giá sang chân (người mới trả chủ hụi)</label><input class="inp" id="sc_g" inputmode="numeric" data-money value="${money(ps.gop)}" style="text-align:right" onfocus="this.select()" oninput="$('#sc_l').textContent=money(parseMoney(this.value)-${ps.hoan})"></div>
+    <div class="field"><label>Giá sang chân (người mới trả chủ hụi)</label><input class="inp" id="sc_g" inputmode="numeric" data-money value="${money(ps.gop)}" style="text-align:right" onfocus="selMoney(this)" oninput="$('#sc_l').textContent=money(parseMoney(this.value)-${ps.hoan})"></div>
     <div class="pay-line"><span>Chủ hụi còn lại (giá sang − hoàn lại)</span><b class="c-green" id="sc_l">${money(ps.gop - ps.hoan)}</b></div>
     <div class="f-note">Người nhận chân tiếp tục đóng các kỳ còn lại và được quyền hốt như chân sống. Các kỳ đã đóng của chân này được giữ nguyên.</div>
     <div class="grid g2 mt"><button class="btn btn-white" onclick="closeModal()">Hủy</button><button class="btn btn-pink" id="sc_ok">🔁 Sang chân</button></div>`);
@@ -319,7 +319,7 @@ window.moPhat = (mid, ngay) => {
     ${x.items.map(i => `<div class="pay-line"><span>${esc(i.d.ten)} · kỳ ${i.k} · chân ${i.c.stt}</span><b class="c-red">${i.paid ? 'Đóng trễ giờ' : 'Chưa đóng'}</b></div>`).join('')}
     <div class="pay-line"><span>Số lần trễ</span><b class="c-red">${soTre(mid)}${luat().passSau ? ' / ' + luat().passSau + ' (pass hụi)' : ''}</b></div>
     ${duPass(mid) ? `<button class="btn btn-pink mt" style="width:100%;background:#c62828" onclick="passHui('${mid}')">🚫 Đủ ${luat().passSau} lần trễ – Pass hụi</button>` : ''}
-    <div class="field mt"><label>Tiền phạt (1 lần cho cả bill)</label><input class="inp" id="ph_t" inputmode="numeric" data-money value="${money(x.tien)}" style="text-align:right" onfocus="this.select()"></div>
+    <div class="field mt"><label>Tiền phạt (1 lần cho cả bill)</label><input class="inp" id="ph_t" inputmode="numeric" data-money value="${money(x.tien)}" style="text-align:right" onfocus="selMoney(this)"></div>
     <div class="f-note" style="margin:4px 0">Phạt tính trên <b>tổng bill</b>, không phạt riêng từng dây. Tiền phạt chưa thu được <b>cộng vào phiếu đóng hụi</b>. Báo phạt gửi Zalo sau giờ chốt ${x.gio}.</div>
     ${p ? `<div class="pill-note">${tt[p.tt]} · ${fdate(p.t)} ${ftime(p.t).slice(0, 5)}${p.ly ? ' · ' + esc(p.ly) : ''}</div>` : ''}
     <div class="grid mt" style="gap:8px">
@@ -513,7 +513,7 @@ R.create = (arg) => {
   window.__xk = (d.xepKy || []).slice(); window.__xkChans = id ? daysChans(S, id).map(c => ({ stt: c.stt, name: memberName(c) })) : null;
   const g = d.gioKhui || ['08:00'];
   const stepper = (k, v) => `<div class="stepper"><button type="button" onclick="stepF('${k}',-1)">−</button><input class="inp" id="f_${k}" value="${v}" inputmode="numeric" oninput="cfUpdate()"><button type="button" onclick="stepF('${k}',1)">＋</button></div>`;
-  const mInp = (k, v, ph = '') => `<input class="inp" id="f_${k}" inputmode="numeric" data-money value="${money(v)}" placeholder="${ph}" onfocus="this.select()" onblur="this.value=money(parseMoney(this.value));cfUpdate()" style="text-align:right">`;
+  const mInp = (k, v, ph = '') => `<input class="inp" id="f_${k}" inputmode="numeric" data-money value="${money(v)}" placeholder="${ph}" onfocus="selMoney(this)" onblur="this.value=money(parseMoney(this.value));cfUpdate()" style="text-align:right">`;
   const stepperZ = (k, v) => `<div class="stepper"><button type="button" onclick="$('#f_${k}').value=Math.max(0,+$('#f_${k}').value-1);cfUpdate()">−</button><input class="inp" id="f_${k}" value="${v}" inputmode="numeric" oninput="cfUpdate()"><button type="button" onclick="$('#f_${k}').value=+$('#f_${k}').value+1;cfUpdate()">＋</button></div>`;
   const sel = (k, opts, v) => `<select class="inp" id="f_${k}" onchange="cfUpdate()">${opts.map(([a, t]) => `<option value="${a}" ${v === a ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   const R_ = (lb, ctl, cls = '') => `<div class="frow ${cls}"><label>${lb}</label><div>${ctl}</div></div>`;
@@ -547,7 +547,7 @@ R.create = (arg) => {
       ${R_('Mức thăm cố định', mInp('thamCD2', d.thamCD || 0), 'cfg cfg-botham cfg-gtcd')}
       <div class="f-note cfg cfg-botham cfg-gtcd" style="margin:6px 0 0">🎡 <b>Không ai đăng ký → quay tất cả chân sống.</b> Người <b>Âm nhiều</b> vẫn có tên, ô tô màu riêng (ít cơ hội trúng). Luật này tự ghi vào nội quy dây và phiếu giao hụi.</div>
       <div class="f-note cfg cfg-dau" style="margin:6px 0 0">🎡 <b>Không ai đấu → quay tất cả chân sống, thăm = giá sàn.</b> Người <b>Âm nhiều</b> vẫn có tên, ô tô màu riêng (ít cơ hội trúng). Luật này tự ghi vào nội quy dây và phiếu giao hụi.</div>
-      ${R_('Âm nhiều khi âm trên', `<input class="inp" id="f_amNguong" inputmode="numeric" data-money value="${d.amNguong != null ? money(d.amNguong) : ''}" placeholder="Bỏ trống = tiền hụi 1 kỳ" onfocus="this.select()" onblur="this.value=this.value.trim()?money(parseMoney(this.value)):'';cfUpdate()" style="text-align:right">`, 'cfg cfg-botham cfg-gtcd cfg-dau')}
+      ${R_('Âm nhiều khi âm trên', `<input class="inp" id="f_amNguong" inputmode="numeric" data-money value="${d.amNguong != null ? money(d.amNguong) : ''}" placeholder="Bỏ trống = tiền hụi 1 kỳ" onfocus="selMoney(this)" onblur="this.value=this.value.trim()?money(parseMoney(this.value)):'';cfUpdate()" style="text-align:right">`, 'cfg cfg-botham cfg-gtcd cfg-dau')}
       ${R_('Cơ hội của người Âm nhiều', sel('mucAm', [['30', 'Còn 30% cơ hội'], ['50', 'Còn 50% cơ hội'], ['10', 'Còn 10% cơ hội']], String(d.mucAm ?? 30)), 'cfg cfg-botham cfg-gtcd cfg-dau')}
       ${R_('Màu ô người Âm nhiều', `<div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">${MAU_AM.map(m => `<button type="button" class="swb" style="background:${m}" title="${m}" onclick="$('#f_mauAm').value='${m}'"></button>`).join('')}<input type="color" id="f_mauAm" class="swc" value="${d.mauAm || MAU_AM[0]}"></div>`, 'cfg cfg-botham cfg-gtcd cfg-dau')}
       ${R_('Mức thăm', mInp('thamCD3', d.thamCD || 0), 'cfg cfg-hotky1')}
@@ -933,7 +933,7 @@ R.hot = (id) => {
       <div class="pill-note" style="text-align:left;font-size:14.5px">🎯 Hình thức hốt: <b>${{ dau: 'Chủ hụi chốt thăm', botham: 'Đăng ký & quay thăm', xepky: 'Theo lịch xếp kỳ', chidinh: 'Chủ hụi chỉ định' }[hs.mode]}</b> (theo cấu hình dây)</div>
       ${hs.mode === 'dau' ? `<div class="card mt">${cardH('⚖️', `Chốt thăm kỳ ${k}`)}
         <div class="field"><label>Người hốt <span class="req">*</span></label><select class="inp" id="chot_c" onchange="hotState['${id}'].chanId=this.value;render()"><option value="">— Chọn người trong dây —</option>${song.map(c => `<option value="${c.id}" ${hs.chanId === c.id ? 'selected' : ''}>Chân ${c.stt} – ${esc(memberName(c))}</option>`).join('')}</select></div>
-        <div class="field"><label>Thăm chốt <span class="req">*</span></label><input class="inp" id="chot_a" inputmode="numeric" data-money style="max-width:200px;text-align:right" value="${hs.tham ? money(hs.tham) : ''}" placeholder="VD: ${money(d.giaSan || 10000)}" onfocus="this.select()" oninput="hotState['${id}'].tham=parseMoney(this.value)" onchange="chotTham('${id}',this.value)"></div>
+        <div class="field"><label>Thăm chốt <span class="req">*</span></label><input class="inp" id="chot_a" inputmode="numeric" data-money style="max-width:200px;text-align:right" value="${hs.tham ? money(hs.tham) : ''}" placeholder="VD: ${money(d.giaSan || 10000)}" onfocus="selMoney(this)" oninput="hotState['${id}'].tham=parseMoney(this.value)" onchange="chotTham('${id}',this.value)"></div>
         <div class="chips" style="margin:-4px 0 8px">${[50000, 100000, 200000, 500000].filter(v => v < d.gop).map(v => `<button type="button" class="${hs.tham === v ? 'on' : ''}" onclick="chotTham('${id}','${v}')">${v / 1000}k</button>`).join('')}</div>
         <div style="font-size:13px;font-weight:700;color:#8a6aaa">Chủ hụi nhập số thăm đã chốt và chọn người hốt. Mức đấu ban đầu: ${money(d.giaSan)} • thăm phải nhỏ hơn ${money(d.gop)}.</div>
         ${gopDau(d) ? `<div class="kyc-wait mt" style="text-align:left;padding:10px 12px"><b>Không ai đấu?</b> Quay chọn người hốt trong tất cả chân sống, thăm = giá sàn <b>${money(d.giaSan || 0)}</b>. Theo nội quy: ${giamTxt(d)}.</div><button class="btn btn-pink mt" style="width:100%" onclick="go('#/wheel/${id}')">🎡 Không ai đấu – Quay chọn người hốt</button>` : ''}
@@ -1503,7 +1503,7 @@ R.settings = () => `${header('App Chủ Hụi', '⚙️ Cài Đặt Ứng Dụng
     </div>`).join('')}
     <button class="btn btn-white btn-sm mt" onclick="themBank()">＋ Thêm tài khoản</button>
     ${cardH('⏰', 'Phạt trễ & Pass hụi (áp dụng mọi dây)')}
-    <div class="field"><label>Tiền phạt mặc định khi tạo dây mới (mỗi dây chủ hụi tự nhập lại được)</label><input class="inp" id="s_phat" inputmode="numeric" data-money value="${money(luat().phat)}" style="text-align:right" onfocus="this.select()"></div>
+    <div class="field"><label>Tiền phạt mặc định khi tạo dây mới (mỗi dây chủ hụi tự nhập lại được)</label><input class="inp" id="s_phat" inputmode="numeric" data-money value="${money(luat().phat)}" style="text-align:right" onfocus="selMoney(this)"></div>
     <div class="field"><label>Trễ bao nhiêu lần thì bị pass hụi (0 = không pass)</label><input class="inp" id="s_passSau" type="number" min="0" value="${luat().passSau}"></div>
     <div class="field"><label>Pass hụi sống: trừ bao nhiêu % tiền đã góp</label><input class="inp" id="s_passPct" type="number" min="0" max="100" value="${luat().passPct}"></div>
     <div class="field"><label><input type="checkbox" id="s_matThao" ${luat().matThao ? 'checked' : ''}> Pass hụi sống bị mất tiền thảo</label></div>
@@ -1535,6 +1535,9 @@ function render(keepFocus) {
   drawFakeQR();
 }
 // Ô nhập tiền: tự thêm dấu chấm ngăn cách hàng nghìn khi gõ
+// Máy tính (chuột): không sửa ô khi đang gõ để bộ gõ tiếng Việt không bị lỗi – hiện dòng nhắc có dấu chấm, rời ô mới định dạng. Điện thoại: định dạng ngay trong ô.
+const COARSE = matchMedia('(pointer: coarse)').matches;
+window.selMoney = t => { if (COARSE) t.select(); };
 function fmtMoneyInput(t) {
   const after = t.value.slice(t.selectionEnd || t.value.length).replace(/\D/g, '').length;
   const dg = t.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
@@ -1553,9 +1556,10 @@ function moneyHint(t) {
   if (!h) { h = document.createElement('div'); h.className = 'mhint'; h.style.cssText = 'font-size:13px;font-weight:800;color:#7b2fbf;text-align:right;margin-top:2px'; t.after(h); }
   h.textContent = '= ' + f + 'đ';
 }
-document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; if (!e.isComposing) fmtMoneyInput(t); moneyHint(t); });
-document.addEventListener('keyup', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; if (!e.isComposing && /^\d+$/.test(t.value.replace(/\./g, '')) && t.value !== t.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.')) fmtMoneyInput(t); moneyHint(t); });
-document.addEventListener('compositionend', e => { const t = e.target; if (t.matches && t.matches('input[data-money]')) setTimeout(() => { fmtMoneyInput(t); moneyHint(t); }, 0); });
+document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; if (COARSE && !e.isComposing) fmtMoneyInput(t); else if (t.id && t.id.startsWith('f_') && $('#f_loai')) try { cfUpdate(); } catch (_) {} moneyHint(t); });
+document.addEventListener('keyup', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; if (COARSE && !e.isComposing && /^\d+$/.test(t.value.replace(/\./g, '')) && t.value !== t.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.')) fmtMoneyInput(t); moneyHint(t); });
+document.addEventListener('compositionend', e => { const t = e.target; if (t.matches && t.matches('input[data-money]')) setTimeout(() => { if (COARSE) fmtMoneyInput(t); moneyHint(t); }, 0); });
+document.addEventListener('focusout', e => { const t = e.target; if (!COARSE && t.matches && t.matches('input[data-money]') && t.value.trim() && !t.matches('#f_amNguong')) { const v = parseMoney(t.value); t.value = t.value.includes('đ') || t.matches('[id^=f_]') ? money(v) : String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); } });
 document.addEventListener('focusout', e => { const t = e.target; if (t.matches && t.matches('input[data-money]')) setTimeout(() => moneyHint(t), 0); });
 window.addEventListener('hashchange', () => { $$('.modal-bg').forEach(m => m.remove()); render(); window.scrollTo(0, 0); });
 load(); render();
