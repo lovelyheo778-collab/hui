@@ -507,3 +507,10 @@ body[class*="al-"] .stat{position:relative}
 .b2 td.l{white-space:normal;max-width:250px;word-break:break-word}
 .b2-main tr.phat td.l{white-space:normal}
 .b2-main td.note{min-width:70px}
+/* In / Lưu PDF: chỉ in bill / phiếu */
+@media print { body.in-bill * { visibility: hidden !important; } body.in-bill #billBox, body.in-bill #billBox * { visibility: visible !important; }
+  body.in-bill #billBox { position: absolute !important; left: 0; top: 0; margin: 0 !important; transform: none !important; }
+  body.in-bill .bill-fit { height: auto !important; overflow: visible !important; } body.in-bill #leDeco, body.in-bill .roses, body.in-bill #toast { display: none !important; }
+  @page { size: A4 landscape; margin: 6mm; } }
+@media print { body.in-trang .bottom-bar, body.in-trang .go-home, body.in-trang .back, body.in-trang .hdr-right, body.in-trang #leDeco, body.in-trang .roses, body.in-trang #toast { display: none !important; } }
+@media print { body.in-bill #billBox { zoom: .82; break-inside: avoid; } body.in-bill { background: #fff !important; } }

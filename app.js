@@ -465,6 +465,37 @@ function chuaDong() { // hụi viên còn thiếu tiền các kỳ đã khui ho�
 }
 const cdItem = g => { const ds = [...new Set(g.items.map(x => x.d.id))].map(id => day(id)); const cu = g.items.reduce((a, x) => x.han < a ? x.han : a, new Date());
   return `<div class="nh-row"><div class="nh-t"><b>${esc(g.m.name)}</b> <b class="c-red">${money(g.tien)}</b><br><small>${g.items.length} kỳ · ${ds.map(d => tenDay(d)).join(', ')} · <span class="c-red">trễ ${treTxt(cu)}</span></small></div><button class="nh-b" onclick="closeModal();go('#/bill/${g.m.id}')">Bill</button><button class="nh-b pk" onclick="nhacDongHV('${g.m.id}')">💬 Gửi</button></div>`; };
+window.nhacDay = id => { const d = day(id); if (!d) return; // nhắc đóng / nhắc nợ 1 dây = gửi hình bill cho từng hụi viên còn thiếu
+  const ms = [...new Set(daysChans(S, id).map(c => c.memberId))].map(mid => ({ m: member(mid), r: memberInDay(S, d, mid) })).filter(x => x.m && x.r.debt > 0).sort((a, b) => b.r.debt - a.r.debt);
+  modal(`${cardH('🔔', 'Nhắc đóng tiền – ' + esc(d.ten))}${ms.length ? `<div class="nh-note">${ms.length} hụi viên còn thiếu · tổng <b class="c-red">${money(ms.reduce((a, x) => a + x.r.debt, 0))}</b> · bấm 💬 Gửi bill để gửi hình bill qua Zalo</div>${ms.map(x => `<div class="pay-line"><span><b>${esc(x.m.name)}</b><br><small>${x.r.chans.length} chân · thiếu ${money(x.r.debt)}${x.m.phone ? ' · ' + esc(x.m.phone) : ''}</small></span><button class="btn btn-pink btn-sm" onclick="nhacDongHV('${x.m.id}')">💬 Gửi bill</button></div>`).join('')}` : '<div class="nh-note">✔ Tất cả hụi viên dây này đã đóng đủ</div>'}<button class="btn btn-white mt" style="width:100%" onclick="closeModal()">Đóng</button>`); };
+window.inBill = () => { if (!$('#billBox')) return; document.body.classList.add('in-bill'); const b = $('.bill2'), tf = b && b.style.transform; if (b) b.style.transform = 'none';
+  const xong = () => { document.body.classList.remove('in-bill'); if (b) b.style.transform = tf; window.removeEventListener('afterprint', xong); fitBill(); };
+  window.addEventListener('afterprint', xong); setTimeout(() => { window.print(); setTimeout(xong, 1500); }, 100); toast('🖨️ Chọn máy in, hoặc "Lưu dưới dạng PDF"'); };
+window.inTrang = () => { document.body.classList.add('in-trang'); const xong = () => { document.body.classList.remove('in-trang'); window.removeEventListener('afterprint', xong); }; window.addEventListener('afterprint', xong); setTimeout(() => { window.print(); setTimeout(xong, 1500); }, 100); };
+window.hinhQuay = async id => { const d = day(id), cv0 = $('#wheelCv'), ws = wheelState[id] || {}; if (!cv0) return;
+  const W = 900, cv = document.createElement('canvas'); cv.width = W; cv.height = 1080; const g = cv.getContext('2d');
+  g.fillStyle = '#fff6fb'; g.fillRect(0, 0, W, 1080); g.textAlign = 'center'; g.fillStyle = '#6a1b9a'; g.font = 'bold 44px sans-serif'; g.fillText('VÒNG QUAY HỐT HỤI', W / 2, 64);
+  g.font = 'bold 32px sans-serif'; g.fillStyle = '#c2185b'; g.fillText(`${d.ten} · Kỳ ${Math.min(doneKy(S, d) + (ws.result ? 0 : 1), d.soKy)}`, W / 2, 112);
+  g.save(); g.translate(W / 2, 560); g.rotate((ws.rot || 0) * Math.PI / 180); g.drawImage(cv0, -400, -400, 800, 800); g.restore();
+  g.font = '60px sans-serif'; g.fillText('📍', W / 2, 190);
+  const rs = $('#wheelResult'); g.fillStyle = '#1a1a1a'; g.font = 'bold 38px sans-serif'; g.fillText(rs ? rs.textContent.replace(/\s+/g, ' ').trim().slice(0, 40) : '', W / 2, 1010);
+  g.font = '24px sans-serif'; g.fillStyle = '#666'; g.fillText(`${S.owner.shop} · ${fdate(new Date())} ${ftime(new Date()).slice(0, 5)}`, W / 2, 1056);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `vong-quay-${(d.ma || d.ten).replace(/\s+/g, '-')}.png`, { type: 'image/png' }), url = URL.createObjectURL(blob);
+  window.__billFile = file; window.__billUrl = url; window.__billWhy = 'quay'; window.__billMid = '';
+  modal(`${cardH('🎡', 'Hình kết quả vòng quay')}<img src="${url}" style="width:100%;border-radius:10px;border:1px solid #ddd"><div class="grid g2 mt"><button class="btn btn-pink" onclick="shareBill()">💬 Gửi Zalo</button><button class="btn btn-white" onclick="taiBill()">🖼️ Lưu hình</button></div><div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`); };
+window.khoiPhuc = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = () => { const f = inp.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { let x; try { x = JSON.parse(rd.result); } catch (e) { return toast('⚠️ File không đúng định dạng sao lưu'); }
+    if (!x || !Array.isArray(x.days) || !Array.isArray(x.members)) return toast('⚠️ Không phải file sao lưu của app');
+    askConfirm(`Thay TOÀN BỘ dữ liệu hiện tại bằng file sao lưu (${x.days.length} dây, ${x.members.length} hụi viên)? Nên bấm "Sao lưu dữ liệu" trước để giữ bản hiện tại.`, () => {
+      const u = S.uid; S = x; if (u) S.uid = u; ['chans', 'kys', 'pays', 'logs', 'banks'].forEach(k => S[k] = S[k] || []); S.owner = S.owner || {}; const ids = new Set(S.days.map(d => d.id)); ['chans', 'kys', 'pays'].forEach(k => S[k] = S[k].filter(x => ids.has(x.dayId))); if (S.bills) S.bills = S.bills.filter(x => ids.has(x.dayId)); fixS(); log('Khôi phục dữ liệu', f.name); save(); go('#/home'); render(); toast('✔ Đã khôi phục dữ liệu'); }); }; rd.readAsText(f); };
+  inp.click(); };
+window.moMenu = () => { const d0 = (S.days[0] || {}).id; const it = [['🏠', 'Trang chủ', "go('#/home')"], ['📝', 'Tạo dây hụi', "go('#/create')"], ['📋', 'Danh sách dây', "go('#/days')"], ['👭', 'Hụi viên', "go('#/members')"], ['👛', 'Thu chi', `go('#/collect/${d0}')`], ['📒', 'Công nợ', `go('#/debt/${d0}')`], ['🎡', 'Vòng quay', `go('#/wheel/${d0}')`], ['👑', 'Hốt hụi', `go('#/hot/${d0}')`], ['🧾', 'Phiếu giao hụi', "go('#/giaohui')"], ['🔔', 'Nhắc việc', 'xemNhac()'], ['🎨', 'Giao diện', 'doiNenBill()'], ['⚙️', 'Cài đặt', "go('#/settings')"], ['☁️', 'Sao lưu', 'exportData()'], ['📥', 'Khôi phục', 'khoiPhuc()'], ['👤', 'Tài khoản', "go('#/account')"], ['👑', 'Bản quyền', "go('#/license')"], ['💗', 'App Hụi Viên', "location.href='hv.html'"], ['⇥', 'Đăng xuất', 'logout()']];
+  modal(`${cardH('☰', 'Menu')}<div class="tiles" style="grid-template-columns:repeat(3,1fr)">${it.map(([e, t, f]) => `<button class="tile sm" onclick="closeModal();${f}"><span class="em">${e}</span>${t}</button>`).join('')}</div><button class="btn btn-white mt" style="width:100%" onclick="closeModal()">Đóng</button>`); };
+window.doiMatKhau = () => { if (!CLOUD || !fbUser) return toast('Bản demo không có mật khẩu'); askConfirm(`Gửi email đặt lại mật khẩu tới ${fbUser.email}?`, async () => { try { await FB.sendPasswordResetEmail(fbAuth, fbUser.email); toast('📧 Đã gửi – mở email để đặt mật khẩu mới'); } catch (e) { toast('⚠️ Chưa gửi được, thử lại sau'); } }); };
+window.baoMat = () => modal(`${cardH('🛡️', 'Bảo mật tài khoản')}<div class="pay-line"><span>Đăng nhập</span><b>${CLOUD && fbUser ? 'Email + mật khẩu' : 'Bản demo trên máy'}</b></div>${CLOUD && fbUser ? `<div class="pay-line"><span>Email</span><b>${esc(fbUser.email || '')}</b></div>` : ''}
+  <div class="f-note">🔒 Dữ liệu dây hụi lưu trên máy chủ, chỉ tài khoản của bạn đọc được. Hụi viên chỉ thấy phần của chính họ (theo số điện thoại bạn lưu), tên hụi viên khác được ẩn.<br>Không đưa mật khẩu cho người khác. Dùng máy chung thì nhớ Đăng xuất.</div><button class="btn btn-white mt" style="width:100%" onclick="closeModal()">Đóng</button>`);
+window.thietBi = () => modal(`${cardH('💻', 'Thiết bị này')}<div class="pay-line"><span>Mã máy</span><b>${DEV_ID.slice(0, 6).toUpperCase()}</b></div><div class="pay-line"><span>Loại máy</span><b>${COARSE ? '📱 Điện thoại / máy tính bảng' : '💻 Máy tính'}</b></div><div class="pay-line"><span>Đồng bộ</span><b>${CLOUD && fbUser ? esc(fbState || '☁️') : 'Chỉ lưu trên máy'}</b></div>${fbLastT ? `<div class="pay-line"><span>Lần đồng bộ cuối</span><b>${fdate(fbLastT)} ${ftime(fbLastT).slice(0, 5)}</b></div>` : ''}
+  <div class="f-note">Đăng nhập cùng tài khoản trên máy khác sẽ thấy dữ liệu giống nhau. Muốn máy khác thoát: vào máy đó bấm Đăng xuất, hoặc đổi mật khẩu.</div><div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button><button class="btn btn-pink" onclick="closeModal();logout()">⇥ Đăng xuất máy này</button></div>`);
 window.nhacDongHV = mid => { closeModal(); go('#/bill/' + mid); setTimeout(() => guiBill(mid, 'nhac'), 500); }; // nhắc = gửi hình bill qua Zalo
 // Bill hụi viên → hình ảnh (gửi Zalo / lưu hình)
 let h2cP = null;
@@ -526,7 +557,7 @@ R.home = () => {
     ['🎡', 'Vòng quay<br>Bốc thăm', '#/wheel/' + (S.days[1] || S.days[0])?.id], ['👑', 'Hốt hụi<br>& Trúng thăm', '#/hot/' + S.days[0]?.id], ['🧾', 'Phiếu<br>giao hụi', '#/giaohui'], ['🗓️', 'Lịch đóng hụi', '!Lịch đóng hụi'], ['📣', 'Gửi thông báo', '!Gửi thông báo'], ['📊', 'Xuất Excel<br>Thống kê', '!Xuất Excel']];
   return `
   <div class="hdr home-hdr" style="height:120px">
-    <div class="hdr-right" style="left:14px;right:auto"><button class="circle-btn" onclick="soon('Menu')">☰</button></div>
+    <div class="hdr-right" style="left:14px;right:auto"><button class="circle-btn" onclick="moMenu()">☰</button></div>
     <div class="titles"><div class="pill-title">👑 App Chủ Hụi</div><div class="pill-note">Quản lý dây hụi chuyên nghiệp – Dễ dàng – Minh bạch</div></div>
     <div class="hdr-right"><button class="circle-btn" onclick="xemNhac()">🔔<span class="badge" id="bellBadge" style="${soNhac() ? '' : 'display:none'}">${soNhac()}</span></button><button class="circle-btn" onclick="go('#/account')">👤</button></div>
   </div>
@@ -553,7 +584,7 @@ R.home = () => {
       </div>
     </div>
     <div class="tiles mt" style="grid-template-columns:repeat(5,1fr)">
-      ${[['☁️', 'Sao lưu<br>dữ liệu', "exportData()"], ['📥', 'Khôi phục<br>dữ liệu', "soon('Khôi phục dữ liệu')"], ['⚙️', 'Cài đặt<br>ứng dụng', "go('#/settings')"], ['🎨', 'Giao diện<br>màu & trang trí', "doiNenBill()"], ['👑', 'Bản quyền<br>(FREE / PRO)', "go('#/license')"], ['🎧', 'Hỗ trợ<br>& Hướng dẫn', "soon('Hỗ trợ & Hướng dẫn')"]].map(([e, t, f]) => `<button class="tile sm" onclick="${f}"><span class="em">${e}</span>${t}</button>`).join('')}
+      ${[['☁️', 'Sao lưu<br>dữ liệu', "exportData()"], ['📥', 'Khôi phục<br>dữ liệu', "khoiPhuc()"], ['⚙️', 'Cài đặt<br>ứng dụng', "go('#/settings')"], ['🎨', 'Giao diện<br>màu & trang trí', "doiNenBill()"], ['👑', 'Bản quyền<br>(FREE / PRO)', "go('#/license')"], ['🎧', 'Hỗ trợ<br>& Hướng dẫn', "soon('Hỗ trợ & Hướng dẫn')"]].map(([e, t, f]) => `<button class="tile sm" onclick="${f}"><span class="em">${e}</span>${t}</button>`).join('')}
     </div>
   </div>`;
 };
@@ -993,7 +1024,7 @@ R.collect = (id) => {
         <button class="btn btn-pink mt" style="width:100%" onclick="moQR('${id}',${selAmt},'Tên + kỳ ${k} + ${esc(d.ten)}')">📱 Mã QR thu tiền</button>
       </div>
       <div class="card mt">${cardH('⚙️', 'Chức năng khác')}
-        <div class="grid g2"><button class="btn btn-white btn-sm" onclick="soon('Nhắc đóng tiền')">🔔 Nhắc đóng tiền</button><button class="btn btn-white btn-sm" onclick="showPayHistory('${id}')">📜 Lịch sử thu tiền</button><button class="btn btn-white btn-sm" onclick="go('#/debt/${id}')">📒 Công nợ</button><button class="btn btn-white btn-sm" onclick="exportCSV('${id}')">📗 Xuất Excel</button></div>
+        <div class="grid g2"><button class="btn btn-white btn-sm" onclick="nhacDay('${id}')">🔔 Nhắc đóng tiền</button><button class="btn btn-white btn-sm" onclick="showPayHistory('${id}')">📜 Lịch sử thu tiền</button><button class="btn btn-white btn-sm" onclick="go('#/debt/${id}')">📒 Công nợ</button><button class="btn btn-white btn-sm" onclick="exportCSV('${id}')">📗 Xuất Excel</button></div>
       </div>
     </div>
   </div>
@@ -1436,7 +1467,7 @@ R.wheel = (id) => {
     </div>
   </div>
   <div class="card mt tbl-wrap">${cardH('🕘', 'Lịch sử vòng quay')}<table class="t"><tr><th>Kỳ</th><th>Ngày quay</th><th>Người trúng</th></tr>${history.map(x => `<tr><td>Kỳ ${x.k}</td><td>${fdate(kyDate(d, x.k))}</td><td>${esc(memberName(S.chans.find(c => c.id === x.chanId)))} (chân ${S.chans.find(c => c.id === x.chanId)?.stt})</td></tr>`).join('') || '<tr><td colspan="3" class="empty">Chưa có</td></tr>'}</table></div>
-  <div class="bottom-bar footer-actions"><button class="btn btn-pink btn-lg" onclick="spin('${id}')">▶ Quay ngay</button><button class="btn btn-white" onclick="saveWheel('${id}')">💾 Lưu kết quả</button><button class="btn btn-white" onclick="soon('Lưu hình')">🖼️ Lưu hình</button><button class="btn btn-white" onclick="soon('Gửi qua Zalo')">💬 Gửi qua Zalo</button></div>
+  <div class="bottom-bar footer-actions"><button class="btn btn-pink btn-lg" onclick="spin('${id}')">▶ Quay ngay</button><button class="btn btn-white" onclick="saveWheel('${id}')">💾 Lưu kết quả</button><button class="btn btn-white" onclick="hinhQuay('${id}')">🖼️ Lưu hình</button><button class="btn btn-white" onclick="hinhQuay('${id}')">💬 Gửi qua Zalo</button></div>
   </div>`;
 };
 window.wheelRegM = (id, mid, on) => { const d = day(id); daysChans(S, id).filter(c => c.memberId === mid && !wonKy(S, c)).forEach(c => wheelReg(id, c.id, on, true)); render(true); };
@@ -1532,7 +1563,7 @@ R.debt = (id) => {
     </div>
   </div>
   <div class="tiles mt" style="grid-template-columns:repeat(6,1fr)">
-    ${[['✏️', 'Điều chỉnh<br>công nợ', `partialPay('${id}',${Math.max(1, doneKy(S, d))})`], ['🔔', 'Nhắc nợ<br>hụi viên', "soon('Nhắc nợ hụi viên')"], ['🧾', 'Ghi nhận<br>thanh toán', `go('#/collect/${id}')`], ['🕘', 'Lịch sử<br>điều chỉnh', `showPayHistory('${id}')`], ['📗', 'Xuất Excel', `exportCSV('${id}')`], ['🖨️', 'In báo cáo', "soon('In / Lưu PDF')"]].map(([e, t, f]) => `<button class="tile sm" style="font-size:16px" onclick="${f}"><span class="em">${e}</span>${t}</button>`).join('')}
+    ${[['✏️', 'Điều chỉnh<br>công nợ', `partialPay('${id}',${Math.max(1, doneKy(S, d))})`], ['🔔', 'Nhắc nợ<br>hụi viên', `nhacDay('${id}')`], ['🧾', 'Ghi nhận<br>thanh toán', `go('#/collect/${id}')`], ['🕘', 'Lịch sử<br>điều chỉnh', `showPayHistory('${id}')`], ['📗', 'Xuất Excel', `exportCSV('${id}')`], ['🖨️', 'In báo cáo', 'inTrang()']].map(([e, t, f]) => `<button class="tile sm" style="font-size:16px" onclick="${f}"><span class="em">${e}</span>${t}</button>`).join('')}
   </div></div>`;
 };
 
@@ -1648,7 +1679,7 @@ R.bill = (mid) => {
     <div class="b2-foot"><div class="b2-note">📌 Vui lòng chuyển đúng số tiền, nội dung: <b>${esc(m.name.toUpperCase())} + Kỳ + Tên dây</b><br>Cảm ơn bạn đã đồng hành cùng ${esc(S.owner.shop)} 💜${billTh()[10] ? `<div class="b2-chuc">${billTh()[8][0]} ${billTh()[10]} ${billTh()[8][1]}</div>` : ''}</div>
       <div class="b2-qr">${bank.qr ? qrHtml(bank, 130) : `<canvas class="qr" id="qrCv" width="120" height="120"></canvas>`}<div>Ngân hàng ${esc(bank.bank)}<br>${esc(bank.holder)}<br><b>${esc(bank.no)}</b></div></div></div>
   </div></div>
-  <div class="bottom-bar footer-actions"><button class="btn btn-pink" onclick="soon('In / Lưu PDF')">🖨️ In / Lưu PDF</button><button class="btn btn-white" onclick="guiBill('${mid}')">🖼️ Lưu hình</button><button class="btn btn-white" onclick="guiBill('${mid}')">💬 Gửi qua Zalo</button></div>
+  <div class="bottom-bar footer-actions"><button class="btn btn-pink" onclick="inBill()">🖨️ In / Lưu PDF</button><button class="btn btn-white" onclick="guiBill('${mid}')">🖼️ Lưu hình</button><button class="btn btn-white" onclick="guiBill('${mid}')">💬 Gửi qua Zalo</button></div>
   </div>`;
 };
 function fitBill() { const b = $('.bill2'); if (!b) return; const f = b.parentElement; b.style.transform = 'none'; const sc = Math.min(1, f.clientWidth / Math.max(1000, b.scrollWidth)); b.style.transform = `scale(${sc})`; b.style.margin = sc < 1 ? '0' : '0 auto'; f.style.height = Math.ceil(b.offsetHeight * sc) + 'px'; }
@@ -1661,8 +1692,8 @@ function drawFakeQR() { const cv = $('#qrCv'); if (!cv) return; const g = cv.get
 
 /* ---- Tài khoản / bản quyền / cài đặt ---- */
 R.account = () => `<div style="position:relative"><img src="assets/acct_girl.jpg" style="width:100%;max-height:300px;object-fit:cover;object-position:left;border-radius:0 0 30px 30px"><button class="back" onclick="history.back()">←</button>
-  <div style="position:absolute;right:30px;top:60px" class="card"><div style="font-family:'Baloo 2';font-weight:800;font-size:34px;color:#1a1a1a">Xin chào bạn!</div><div style="font-weight:800">📱 Số điện thoại: ${esc(S.owner.phone)}</div></div></div>
-  <div class="wrap">${[['👤', 'bg-pink', 'Thông tin cá nhân', 'Tên hiển thị, ảnh đại diện'], ['📱', 'bg-blue', 'Đổi số điện thoại', 'Xác minh số mới bằng OTP'], ['🔒', 'bg-orange', 'Đổi mật khẩu', 'Cập nhật mật khẩu đăng nhập'], ['🛡️', 'bg-green', 'Bảo mật tài khoản', 'OTP và xác minh thiết bị'], ['💻', 'bg-blue', 'Thiết bị đã đăng nhập', 'Xem và đăng xuất thiết bị khác'], ['👑', 'bg-purple', 'Bản quyền ứng dụng', 'Xem trạng thái FREE / PRO', "go('#/license')"]]
+  <div style="position:absolute;right:30px;top:60px" class="card"><div style="font-family:'Baloo 2';font-weight:800;font-size:34px;color:#1a1a1a">Xin chào bạn!</div><div style="font-weight:800">📱 Số điện thoại: ${esc(S.owner.phone)}</div>${CLOUD && fbUser ? `<div style="font-weight:800">📧 ${esc(fbUser.email || '')}</div>` : ''}</div></div>
+  <div class="wrap">${[['👤', 'bg-pink', 'Thông tin cá nhân', 'Tên, tên tiệm, địa chỉ, số điện thoại', "go('#/settings')"], ['🔒', 'bg-orange', 'Đổi mật khẩu', 'Gửi email đặt lại mật khẩu', 'doiMatKhau()'], ['🛡️', 'bg-green', 'Bảo mật tài khoản', 'Cách đăng nhập, dữ liệu của bạn', 'baoMat()'], ['💻', 'bg-blue', 'Thiết bị này', 'Đồng bộ, đăng xuất máy này', 'thietBi()'], ['👑', 'bg-purple', 'Bản quyền ứng dụng', 'Xem trạng thái FREE / PRO', "go('#/license')"]]
     .map(([e, bg, t, s, f]) => `<div class="card mt row" style="cursor:pointer" onclick="${f || `soon('${t}')`}"><div class="stat" style="border:none;box-shadow:none;background:none;padding:0"><div class="bub ${bg}">${e}</div></div><div style="flex:1"><div style="font-family:'Baloo 2';font-weight:800;font-size:24px">${t}</div><div style="font-weight:700">${s}</div></div><span style="font-size:30px;color:#1a1a1a">›</span></div>`).join('')}
   <div class="bottom-bar"><button class="btn btn-pink btn-lg" onclick="logout()">⇥ ĐĂNG XUẤT</button></div></div>`;
 R.license = () => `${header('Bản quyền ứng dụng', '', 'Một số điện thoại – Sử dụng được cả 2 ứng dụng')}
