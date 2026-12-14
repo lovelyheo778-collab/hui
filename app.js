@@ -81,6 +81,7 @@ function ngayThang(day, k) {
   }
   return st;
 }
+function emptyS() { const x = seed(); return Object.assign(x, { owner: { name: 'Chủ hụi', shop: 'TIỆM HỤI CỦA TÔI', phone: '', address: '' }, members: [], days: [], chans: [], kys: [], pays: [], logs: [], bills: [] }); } // tài khoản mới: dữ liệu trống
 function seed() {
   const names = [['Ngọc Anh', '0974.xxx.299'], ['Mai Thảo', '0903.xxx.568'], ['Kim Ngân', '0987.xxx.439'], ['Thùy Linh', '0932.xxx.771'], ['Thanh Trúc', '0909.xxx.120'], ['Bảo Vy', '0976.xxx.654'], ['Hồng Nhung', '0914.xxx.330'], ['Diễm My', '0988.xxx.901'], ['Thu Hà', '0935.xxx.678'], ['Yến Nhi', '0972.xxx.456'], ['Ruby', '0933.xxx.188'], ['Hương', '0368.xxx.555']];
   const s = { v: 1, owner: { name: 'Chủ hụi Demo', shop: 'HỤI MINI DEMO', phone: '09xx xxx xxx', address: 'Cần Thơ' },
@@ -436,6 +437,8 @@ const lgVal = () => [($('#lgEmail').value || '').trim(), $('#lgPass').value];
 window.fbLogin = async () => { const [em, pw] = lgVal(); if (!em) return toast('⚠️ Nhập email'); try { await FB.signInWithEmailAndPassword(fbAuth, em, pw); toast('🎉 Đăng nhập thành công'); } catch (e) { toast('⚠️ ' + fbErr(e)); } };
 window.fbRegister = async () => { const [em, pw] = lgVal(); if (!em) return toast('⚠️ Nhập email và mật khẩu rồi bấm Tạo tài khoản'); try { await FB.createUserWithEmailAndPassword(fbAuth, em, pw); toast('🎉 Đã tạo tài khoản – dữ liệu trên máy này được đưa lên máy chủ'); } catch (e) { toast('⚠️ ' + fbErr(e)); } };
 window.fbForgot = async () => { const [em] = lgVal(); if (!em) return toast('⚠️ Nhập email trước'); try { await FB.sendPasswordResetEmail(fbAuth, em); toast('📧 Đã gửi email đặt lại mật khẩu'); } catch (e) { toast('⚠️ ' + fbErr(e)); } };
+window.xoaHet = () => askConfirm('Xóa TOÀN BỘ dây hụi, hụi viên, thu chi, phiếu của tài khoản này? Không khôi phục được.', () => { const u = S.uid, o = S.owner, bk = S.banks; S = emptyS(); S.uid = u; S.owner = o; S.banks = bk; save(); toast('🗑 Đã xóa hết dữ liệu'); go('#/home'); });
+window.duLieuMau = () => askConfirm('Thay dữ liệu hiện tại bằng dữ liệu mẫu (4 dây, 12 hụi viên) để thử?', () => { const u = S.uid; S = seed(); S.uid = u; save(); toast('📦 Đã tải dữ liệu mẫu'); go('#/home'); });
 window.logout = async () => { if (CLOUD) { try { await FB.signOut(fbAuth); } catch (_) {} localStorage.removeItem('hui_demo_v1'); load(); } localStorage.removeItem('hui_login'); go('#/login'); };
 
 function nhacChot() { // dây đã qua giờ khui mà chủ hụi chưa chốt người hốt (chưa ra phiếu giao hụi)
@@ -1675,7 +1678,7 @@ R.license = () => `${header('Bản quyền ứng dụng', '', 'Một số điệ
   </div>
   <div class="card mt"><b>ℹ️ Lưu ý:</b> 1 số điện thoại dùng cả 2 app • Bản quyền 2 app riêng biệt • Mua PRO app nào chỉ mở khóa app đó. (Bản demo: bản quyền chỉ mô phỏng – bản chính kiểm tra tại máy chủ.)</div></div>`;
 R.settings = () => `${header('App Chủ Hụi', '⚙️ Cài Đặt Ứng Dụng')}
-  <div class="wrap"><div class="card mt row between" style="gap:8px"><b>🎨 Giao diện: ${esc((billTh() || [])[0] || '')} · ${esc(BILL_DC[billDc()][1])}</b><button class="btn btn-pink btn-sm" onclick="doiNenBill()">Đổi màu & trang trí</button></div><div class="card mt">${cardH('🏠', 'Thông tin chủ hụi (hiện trên bill)')}
+  <div class="wrap"><div class="card mt row between" style="gap:8px;background:#fff6f6;border-color:#f5b5b5"><span><b>🗑 Dữ liệu</b><br><small>${S.days.length} dây · ${S.members.length} hụi viên – xóa để bắt đầu từ đầu, hoặc tải dữ liệu mẫu để thử</small></span><span class="row" style="gap:6px"><button class="btn btn-white btn-sm" onclick="duLieuMau()">📦 Dữ liệu mẫu</button><button class="btn btn-white btn-sm" onclick="xoaHet()">🗑 Xóa hết</button></span></div><div class="card mt row between" style="gap:8px"><b>🎨 Giao diện: ${esc((billTh() || [])[0] || '')} · ${esc(BILL_DC[billDc()][1])}</b><button class="btn btn-pink btn-sm" onclick="doiNenBill()">Đổi màu & trang trí</button></div><div class="card mt">${cardH('🏠', 'Thông tin chủ hụi (hiện trên bill)')}
     <div class="field"><label>Tên tiệm hụi</label><input class="inp" id="s_shop" value="${esc(S.owner.shop)}"></div>
     <div class="field"><label>Điện thoại</label><input class="inp" id="s_phone" value="${esc(S.owner.phone)}"></div>
     <div class="field"><label>Địa chỉ</label><input class="inp" id="s_addr" value="${esc(S.owner.address)}"></div>
@@ -1793,7 +1796,7 @@ if (CLOUD) {
   FB.onAuthStateChanged(fbAuth, async u => {
     if (fbUnsub) { fbUnsub(); fbUnsub = null; } fbUser = u;
     if (u) { fbSet('⏳ Đang tải dữ liệu…'); const ref = FB.doc(fbDb, 'owners', u.uid);
-      try { const sn = await FB.getDoc(ref); if (sn.exists() && sn.data().data) { fbApply(sn.data()); fbSet('☁️ Đã đồng bộ'); } else cloudPush(); } catch (e) { fbSet('⚠️ Không tải được dữ liệu – kiểm tra mạng'); }
+      try { const sn = await FB.getDoc(ref); if (sn.exists() && sn.data().data) { fbApply(sn.data()); S.uid = u.uid; fbSet('☁️ Đã đồng bộ'); } else { if (S.uid !== u.uid) { S = emptyS(); S.uid = u.uid; localStorage.setItem('hui_demo_v1', JSON.stringify(S)); } cloudPush(); } } catch (e) { fbSet('⚠️ Không tải được dữ liệu – kiểm tra mạng'); }
       fbUnsub = FB.onSnapshot(ref, sn => { const x = sn.data(); if (!x || !x.data || x.dev === DEV_ID || (x.t || 0) <= fbLastT) return; fbApply(x); fbSet('☁️ Đã đồng bộ');
         if (fbBusy()) { fbDefer = true; toast('🔄 Có dữ liệu mới từ máy khác – sẽ hiện khi bạn xong thao tác'); } else { render(); toast('🔄 Đã cập nhật dữ liệu từ máy khác'); } });
     }
