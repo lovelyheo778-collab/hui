@@ -452,11 +452,25 @@ const nhacItem = x => `<div class="list-item" style="gap:8px"><span style="flex:
 const pgTT = b => { if (b.huy) return 'huy'; if (b.xnGiao) return 'da'; const d = day(b.dayId), ng = d && d.loai === 'gop' ? ngayGiao(d, b.k) : b.ngayGiao; return ng && d0(new Date()) < d0(ng) ? 'cho' : 'chua'; };
 const pgNgayGiao = b => { const d = day(b.dayId); return d && d.loai === 'gop' ? ngayGiao(d, b.k) : b.ngayGiao ? new Date(b.ngayGiao) : new Date(b.t); };
 const chuaGiao = () => (S.bills || []).filter(b => pgTT(b) === 'chua' && day(b.dayId)).sort((a, b) => pgNgayGiao(a) - pgNgayGiao(b));
-const soNhac = () => nhacChot().length + chuaGiao().length;
+function chuaDong() { // hụi viên còn thiếu tiền các kỳ đã khui hoặc đã qua giờ chốt đóng
+  const now = new Date(), by = {};
+  S.days.forEach(d => { if (d.trangThai === 'ketthuc') return; const done = doneKy(S, d);
+    daysChans(S, d.id).forEach(c => { if (c.pass) return; for (let k = 1; k <= d.soKy; k++) { if (k > done && (d.trangThai !== 'chay' || isDau(d) || (d.loai === 'gop' && d.cachHot === 'dau') || hanDong(d, k) > now)) break; // đấu: chỉ tính kỳ đã khui (biết thăm)
+      const thieu = dueOf(S, d, c, k) - paidOf(S, c.id, k); if (thieu <= 0) continue;
+      const g = by[c.memberId] = by[c.memberId] || { m: member(c.memberId), tien: 0, items: [] }; g.tien += thieu; g.items.push({ d, k, c, thieu, han: hanDong(d, k) }); } }); });
+  return Object.values(by).filter(g => g.m).sort((a, b) => b.tien - a.tien);
+}
+const cdItem = g => { const ds = [...new Set(g.items.map(x => x.d.id))].map(id => day(id)); const cu = g.items.reduce((a, x) => x.han < a ? x.han : a, new Date());
+  return `<div class="list-item" style="gap:8px"><span style="flex:1;line-height:1.35"><b>${esc(g.m.name)}</b> <small>${esc(g.m.phone || '')}</small><br><small>Thiếu <b class="c-red">${money(g.tien)}</b> · ${g.items.length} kỳ · ${ds.map(d => tenDay(d)).join(', ')} · <b class="c-red">trễ ${treTxt(cu)}</b></small></span><div style="display:flex;flex-direction:column;gap:6px"><button class="btn btn-pink btn-sm" onclick="nhacDongHV('${g.m.id}')">💬 Nhắc</button><button class="btn btn-white btn-sm" onclick="closeModal();go('#/bill/${g.m.id}')">Bill ›</button></div></div>`; };
+window.nhacDongHV = async mid => { const g = chuaDong().find(x => x.m.id === mid); if (!g) return toast('Hụi viên đã đóng đủ');
+  const t = `🔔 NHẮC ĐÓNG HỤI\nHụi viên: ${g.m.name}\n` + g.items.map(x => `• ${x.d.ten} – kỳ ${x.k} (${fdate(kyDate(x.d, x.k))}) – chân ${x.c.stt}: ${money(x.thieu)}`).join('\n') + `\nTỔNG CÒN THIẾU: ${money(g.tien)}\nVui lòng đóng cho ${S.owner.shop}. Cảm ơn!`;
+  const r = await shareText('Nhắc đóng hụi', t); if (r !== 'cancel' && r !== 'fail') { log('Nhắc đóng hụi', `${g.m.name} – thiếu ${money(g.tien)}`); save(); } };
+const soNhac = () => nhacChot().length + chuaGiao().length + chuaDong().length;
 const pgItem = b => { const tt = pgTT(b), d = day(b.dayId); return `<div class="list-item" style="gap:8px"><span style="flex:1;line-height:1.35">${d ? tenDay(d) : esc(b.ten)} · kỳ ${b.k} <small>(${b.so})</small><br><small>👑 <b>${esc(b.hv)}</b> · giao <b class="c-green">${money(b.giao)}</b> · ${tt === 'da' ? `<span class="tag g">✔ Đã giao ${fdate(b.xnGiao)}</span>` : tt === 'cho' ? `<span class="tag o">⏳ Giao ngày ${fdate(pgNgayGiao(b))}</span>` : `<span class="tag r">Chưa giao</span>${pgNgayGiao(b) < d0(new Date()) ? ` <b class="c-red">trễ ${treTxt(pgNgayGiao(b))}</b>` : ''}`}</small></span><div style="display:flex;flex-direction:column;gap:6px"><button class="btn btn-white btn-sm" onclick="closeModal();go('#/phieu/${b.id}')">Phiếu ›</button>${tt === 'chua' ? `<button class="btn btn-pink btn-sm" onclick="xnBill('${b.id}','xnGiao')">✔ Đã giao</button>` : ''}</div></div>`; };
 window.xemNhac = () => { const ds = nhacChot(), cg = chuaGiao(); modal(`${cardH('🔔', 'Nhắc việc chủ hụi')}
   <div class="f-sec" style="margin-top:0">⏰ Chưa chốt người hốt (${ds.length})</div>${ds.length ? `<div class="f-note" style="margin:0 0 6px">Đã qua giờ khui nhưng chưa chốt – chưa có phiếu giao hụi, bill hụi viên chưa tính kỳ này.</div>${ds.map(nhacItem).join('')}` : '<div class="f-note">✔ Không có dây nào trễ chốt</div>'}
   <div class="f-sec">🧾 Phiếu giao hụi chưa giao (${cg.length})</div>${cg.length ? cg.map(pgItem).join('') : '<div class="f-note">✔ Đã giao hết</div>'}
+  ${(cd => `<div class="f-sec">💸 Hụi viên chưa đóng (${cd.length} người · ${money(cd.reduce((a, g) => a + g.tien, 0))})</div>${cd.length ? `<div class="f-note" style="margin:0 0 6px">Còn thiếu tiền các kỳ đã khui hoặc đã qua giờ chốt đóng. Bấm 💬 Nhắc để gửi tin Zalo.</div>` + cd.map(cdItem).join('') : '<div class="f-note">✔ Tất cả đã đóng đủ</div>'}`)(chuaDong())}
   <div class="grid g2 mt"><button class="btn btn-white btn-sm" onclick="closeModal();go('#/giaohui')">📋 Tất cả phiếu giao</button><button class="btn btn-white btn-sm" onclick="nhacLich()">📅 Nhắc trên lịch ĐT/máy tính</button></div>
   <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`); };
 setInterval(() => { const b = document.getElementById('bellBadge'); if (!b || !window.S) return; const n = soNhac(); b.textContent = n; b.style.display = n ? '' : 'none'; }, 60000);
@@ -494,6 +508,7 @@ R.home = () => {
   </div>
   <div class="wrap">
     ${(ds => ds.length ? `<div class="card" style="background:#fff4f4;border-color:#f5a3a3;margin-bottom:12px"><div class="row between" style="gap:8px;flex-wrap:wrap"><b class="c-red" style="font-size:17px">⏰ ${ds.length} dây quá giờ khui chưa chốt người hốt</b><button class="btn btn-white btn-sm" onclick="xemNhac()">Xem tất cả</button></div>${ds.slice(0, 3).map(nhacItem).join('')}</div>` : '')(nhacChot())}
+    ${(cd => cd.length ? `<div class="card" style="background:#fff7f0;border-color:#f3b27a;margin-bottom:12px"><div class="row between" style="gap:8px;flex-wrap:wrap"><b style="font-size:17px;color:#c43e00">💸 ${cd.length} hụi viên chưa đóng · ${money(cd.reduce((a, g) => a + g.tien, 0))}</b><button class="btn btn-white btn-sm" onclick="xemNhac()">Xem tất cả</button></div>${cd.slice(0, 3).map(cdItem).join('')}</div>` : '')(chuaDong())}
     ${(cg => cg.length ? `<div class="card" style="background:#fffaf0;border-color:#f5c97a;margin-bottom:12px"><div class="row between" style="gap:8px;flex-wrap:wrap"><b style="font-size:17px;color:#b26a00">🧾 ${cg.length} phiếu giao hụi chưa giao · ${money(cg.reduce((a, b) => a + (b.giao || 0), 0))}</b><button class="btn btn-white btn-sm" onclick="go('#/giaohui')">Xem tất cả</button></div>${cg.slice(0, 3).map(pgItem).join('')}</div>` : '')(chuaGiao())}
     <div class="row" style="align-items:stretch;gap:12px">
       <img src="assets/home_girl.jpg" style="width:300px;border-radius:24px;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)" class="hide-sm">
