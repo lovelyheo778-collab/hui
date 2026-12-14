@@ -1544,7 +1544,18 @@ function fmtMoneyInput(t) {
   if (t.id && t.id.startsWith('f_') && window.cfUpdate && $('#f_loai')) try { cfUpdate(); } catch (_) {}
 }
 // Bàn phím tiếng Việt trên máy tính (Telex/VNI, bộ gõ Windows) đang ghép chữ thì chưa định dạng, ghép xong mới định dạng
-document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]') || e.isComposing) return; fmtMoneyInput(t); });
-document.addEventListener('compositionend', e => { const t = e.target; if (t.matches && t.matches('input[data-money]')) setTimeout(() => fmtMoneyInput(t), 0); });
+// Dòng nhắc số tiền có dấu chấm ngay dưới ô (khi bộ gõ chưa cho định dạng trong ô)
+function moneyHint(t) {
+  let h = t.nextElementSibling && t.nextElementSibling.classList.contains('mhint') ? t.nextElementSibling : null;
+  const dg = t.value.replace(/\D/g, ''), f = dg ? dg.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+  const show = document.activeElement === t && dg.length >= 4 && t.value.replace(/đ/g, '').trim() !== f;
+  if (!show) { if (h) h.remove(); return; }
+  if (!h) { h = document.createElement('div'); h.className = 'mhint'; h.style.cssText = 'font-size:13px;font-weight:800;color:#7b2fbf;text-align:right;margin-top:2px'; t.after(h); }
+  h.textContent = '= ' + f + 'đ';
+}
+document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; if (!e.isComposing) fmtMoneyInput(t); moneyHint(t); });
+document.addEventListener('keyup', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; if (!e.isComposing && /^\d+$/.test(t.value.replace(/\./g, '')) && t.value !== t.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.')) fmtMoneyInput(t); moneyHint(t); });
+document.addEventListener('compositionend', e => { const t = e.target; if (t.matches && t.matches('input[data-money]')) setTimeout(() => { fmtMoneyInput(t); moneyHint(t); }, 0); });
+document.addEventListener('focusout', e => { const t = e.target; if (t.matches && t.matches('input[data-money]')) setTimeout(() => moneyHint(t), 0); });
 window.addEventListener('hashchange', () => { $$('.modal-bg').forEach(m => m.remove()); render(); window.scrollTo(0, 0); });
 load(); render();
