@@ -559,8 +559,8 @@ R.home = () => {
   const mems = new Set(S.chans.map(c => c.memberId)).size;
   const thu = S.pays.reduce((a, p) => a + p.amount, 0);
   const chi = S.kys.reduce((a, k) => { const d = day(k.dayId); return a + receiveOf(S, d, k.k, k.chanId).net; }, 0);
-  const tiles = [['📝', 'Tạo dây hụi', '#/create'], ['📋', 'Danh sách<br>dây hụi', '#/days'], ['👭', 'Hụi viên', '#/members'], ['👛', 'Thu chi', '#/collect/' + (running[0]?.id || S.days[0]?.id)], ['📒', 'Công nợ', '#/debt/' + S.days[0]?.id],
-    ['🎡', 'Vòng quay<br>Bốc thăm', '#/wheel/' + (S.days[1] || S.days[0])?.id], ['👑', 'Hốt hụi<br>& Trúng thăm', '#/hot/' + S.days[0]?.id], ['🧾', 'Phiếu<br>giao hụi', '#/giaohui'], ['⏩', 'Đóng trước<br>nhiều kỳ', '=dongTruoc'], ['⚖️', 'Tất toán<br>hụi viên', '#/tattoan/' + (S.chans[0]?.memberId || '')], ['🗓️', 'Lịch khui<br>& đóng hụi', '#/lich'], ['📣', 'Gửi thông báo', '!Gửi thông báo'], ['📊', 'Xuất Excel<br>Thống kê', '!Xuất Excel']];
+  const tiles = [['📝', 'Tạo dây hụi', '#/create'], ['📋', 'Danh sách<br>dây hụi', '#/days'], ['👭', 'Hụi viên', '#/members'], ['📒', 'Công nợ', '#/debt/' + S.days[0]?.id],
+    ['🎡', 'Vòng quay<br>Bốc thăm', '#/wheel/' + (S.days[1] || S.days[0])?.id], ['🧾', 'Phiếu<br>giao hụi', '#/giaohui'], ['⚖️', 'Tất toán<br>hụi viên', '#/tattoan/' + (S.chans[0]?.memberId || '')], ['🗓️', 'Lịch khui<br>& đóng hụi', '#/lich'], ['📊', 'Xuất Excel<br>Thống kê', '!Xuất Excel']];
   return `
   <div class="hdr home-hdr" style="height:120px">
     <div class="hdr-right" style="left:14px;right:auto"><button class="circle-btn" onclick="moMenu()">☰</button></div>
@@ -1893,7 +1893,7 @@ R.tattoan = (mid) => { const m = member(mid); if (!m) return R.members();
     ${ttoMode === 'chet' && X.chon.some(r => r.no > 0) ? `<div class="tt-ngay" style="text-align:center;position:relative">Các kỳ tới ngày đóng (còn nợ ${money(X.chon.reduce((a, r) => a + Math.max(0, r.no), 0))}) vẫn đóng theo phiếu đóng hụi hằng ngày</div>` : ''}`;
   return `${header('App Chủ Hụi', ttoMode === 'chet' ? '⚖️ Tất Toán Hụi Chết' : '🚪 Rút Hụi Sống', esc(m.name))}
   <div class="wrap"><div class="card" style="padding:10px 8px">
-    <div class="seg seg4" style="margin-bottom:8px">${b('⚖️ Tất toán hụi chết', "ttoMode='chet';ttoBo.clear();render()", ttoMode === 'chet')}${b('🚪 Rút hụi sống', "ttoMode='rut';ttoBo.clear();render()", ttoMode === 'rut')}</div>
+    <div class="seg seg4" style="margin-bottom:8px">${b('⚖️ Tất toán hụi chết', "ttoMode='chet';ttoBo.clear();render()", ttoMode === 'chet')}${b('🚪 Rút hụi sống', "ttoMode='rut';ttoBo.clear();render()", ttoMode === 'rut')}${b('⏩ Đóng trước', `dongTruoc('${ttoDay || ''}','${mid}')`, false)}</div>
     <div class="tto-f"><label>👤 Chọn hụi viên<select class="inp" onchange="ttoBo.clear();ttoDay='';go('#/tattoan/'+this.value)">${S.members.filter(x => S.chans.some(c => c.memberId === x.id)).map(x => `<option value="${x.id}" ${x.id === mid ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
       <label class="req">📋 Chọn dây hụi<select class="inp" onchange="ttoDay=this.value;ttoBo.clear();render()">${ds.length ? ds.map(i => `<option value="${i}" ${ttoDay === i ? 'selected' : ''}>${esc(day(i).ma ? day(i).ma + ' - ' + day(i).ten : day(i).ten)}</option>`).join('') : `<option>— Không có ${ttoMode === 'chet' ? 'hụi chết cần tất toán' : 'chân sống'} —</option>`}</select></label>
       <label>📅 Ngày đóng<input type="date" class="inp" value="${nd}" onchange="ttoNgay=this.value;render()"></label>
