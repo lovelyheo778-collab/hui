@@ -468,7 +468,7 @@ const cdItem = g => { const ds = [...new Set(g.items.map(x => x.d.id))].map(id =
 window.nhacDay = id => { const d = day(id); if (!d) return; // nhắc đóng / nhắc nợ 1 dây = gửi hình bill cho từng hụi viên còn thiếu
   const ms = [...new Set(daysChans(S, id).map(c => c.memberId))].map(mid => ({ m: member(mid), r: memberInDay(S, d, mid) })).filter(x => x.m && x.r.debt > 0).sort((a, b) => b.r.debt - a.r.debt);
   modal(`${cardH('🔔', 'Nhắc đóng tiền – ' + esc(d.ten))}${ms.length ? `<div class="nh-note">${ms.length} hụi viên còn thiếu · tổng <b class="c-red">${money(ms.reduce((a, x) => a + x.r.debt, 0))}</b> · bấm 💬 Gửi bill để gửi hình bill qua Zalo</div>${ms.map(x => `<div class="pay-line"><span><b>${esc(x.m.name)}</b><br><small>${x.r.chans.length} chân · thiếu ${money(x.r.debt)}${x.m.phone ? ' · ' + esc(x.m.phone) : ''}</small></span><button class="btn btn-pink btn-sm" onclick="nhacDongHV('${x.m.id}')">💬 Gửi bill</button></div>`).join('')}` : '<div class="nh-note">✔ Tất cả hụi viên dây này đã đóng đủ</div>'}<button class="btn btn-white mt" style="width:100%" onclick="closeModal()">Đóng</button>`); };
-window.inBill = () => { if (!$('#billBox')) return; document.body.classList.add('in-bill'); const b = $('.bill2'), tf = b && b.style.transform; if (b) b.style.transform = 'none';
+window.inBill = () => { if (!$('#billBox')) return; document.body.classList.add('in-bill'); const b = $('.bill2') || $('.tt-sheet'), tf = b && b.style.transform; if (b) b.style.transform = 'none';
   const xong = () => { document.body.classList.remove('in-bill'); if (b) b.style.transform = tf; window.removeEventListener('afterprint', xong); fitBill(); };
   window.addEventListener('afterprint', xong); setTimeout(() => { window.print(); setTimeout(xong, 1500); }, 100); toast('🖨️ Chọn máy in, hoặc "Lưu dưới dạng PDF"'); };
 window.inTrang = () => { document.body.classList.add('in-trang'); const xong = () => { document.body.classList.remove('in-trang'); window.removeEventListener('afterprint', xong); }; window.addEventListener('afterprint', xong); setTimeout(() => { window.print(); setTimeout(xong, 1500); }, 100); };
@@ -500,7 +500,7 @@ window.nhacDongHV = mid => { closeModal(); go('#/bill/' + mid); setTimeout(() =>
 // Bill hụi viên → hình ảnh (gửi Zalo / lưu hình)
 let h2cP = null;
 const loadH2C = () => h2cP = h2cP || new Promise((ok, no) => { if (window.html2canvas) return ok(); const sc = document.createElement('script'); sc.src = 'vendor/html2canvas.min.js'; sc.onload = ok; sc.onerror = () => { h2cP = null; no(new Error('load')); }; document.head.appendChild(sc); });
-async function billHinh() { await loadH2C(); const b = $('.bill2'); if (!b) throw new Error('nobill'); const f = b.parentElement, tf = b.style.transform, fh = f.style.height;
+async function billHinh() { await loadH2C(); const b = $('.bill2') || $('.tt-sheet'); if (!b) throw new Error('nobill'); const f = b.parentElement, tf = b.style.transform, fh = f.style.height;
   b.style.transform = 'none'; f.style.height = 'auto'; f.style.overflow = 'visible';
   try { return await html2canvas(b, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false }); } finally { b.style.transform = tf; f.style.height = fh; f.style.overflow = ''; } }
 window.guiBill = async (mid, why) => { const m = member(mid); if (!m) return; toast('⏳ Đang tạo hình bill…');
@@ -861,7 +861,7 @@ R.day = (id) => {
     <div class="acts mt">${[['💲', 'Thu tiền', `go('#/collect/${id}')`], ['👑', d.loai === 'hotky1' ? 'Giao hụi' : 'Hốt hụi', `go('#/hot/${id}')`], ['📒', 'Công nợ', `go('#/debt/${id}')`], ['👥', 'Thêm HV', `addMemberToDay('${id}')`], ['🔁', 'Sang chân', `dsSang('${id}')`]].map(([e, t, f]) => `<button class="tile sm" onclick="${f}"><span class="em">${e}</span>${t}</button>`).join('')}</div>
     <div class="seg seg4 mt">${[['cfg', '⚙️ Cấu hình'], ['hv', '👥 Hụi viên'], ['ky', '💰 Góp & hốt'], ['log', '🧾 Bill']].map(([k, t]) => `<button class="${dayTab === k ? 'on' : ''}" onclick="dayTab='${k}';render()">${t}</button>`).join('')}</div>
     <div class="card mt tbl-wrap">${dayTabContent(d, chans, done)}</div>
-    <div class="row mt" style="gap:8px;flex-wrap:wrap;justify-content:center">${[dayTab === 'cfg' ? null : ['📅 Lịch khui', `showSchedule('${id}')`], hotMode(d) === 'botham' || gopDau(d) ? [gopDau(d) ? '🎡 Không ai đấu – Quay' : '🎡 Quay thăm', `go('#/wheel/${id}')`] : null, ['📑 Sao chép dây', `go('#/create/copy-${id}')`], ['📗 Xuất Excel', `exportCSV('${id}')`]].filter(Boolean).map(([t, f]) => `<button class="btn btn-white btn-sm" onclick="${f}">${t}</button>`).join('')}</div>
+    <div class="row mt" style="gap:8px;flex-wrap:wrap;justify-content:center">${[dayTab === 'cfg' ? null : ['📅 Lịch khui', `showSchedule('${id}')`], hotMode(d) === 'botham' || gopDau(d) ? [gopDau(d) ? '🎡 Không ai đấu – Quay' : '🎡 Quay thăm', `go('#/wheel/${id}')`] : null, ['📋 Thông tin dây', `go('#/ttday/${id}')`], ['📑 Sao chép dây', `go('#/create/copy-${id}')`], ['📗 Xuất Excel', `exportCSV('${id}')`]].filter(Boolean).map(([t, f]) => `<button class="btn btn-white btn-sm" onclick="${f}">${t}</button>`).join('')}</div>
   </div>`;
 };
 function cfgView(d, chans) {
@@ -1682,7 +1682,7 @@ R.bill = (mid) => {
   <div class="bottom-bar footer-actions"><button class="btn btn-pink" onclick="inBill()">🖨️ In / Lưu PDF</button><button class="btn btn-white" onclick="guiBill('${mid}')">🖼️ Lưu hình</button><button class="btn btn-white" onclick="guiBill('${mid}')">💬 Gửi qua Zalo</button></div>
   </div>`;
 };
-function fitBill() { const b = $('.bill2'); if (!b) return; const f = b.parentElement; b.style.transform = 'none'; const sc = Math.min(1, f.clientWidth / Math.max(1000, b.scrollWidth)); b.style.transform = `scale(${sc})`; b.style.margin = sc < 1 ? '0' : '0 auto'; f.style.height = Math.ceil(b.offsetHeight * sc) + 'px'; }
+function fitBill() { const b = $('.bill2') || $('.tt-sheet'); if (!b) return; const f = b.parentElement; b.style.transform = 'none'; const sc = Math.min(1, f.clientWidth / Math.max(b.classList.contains('tt-sheet') ? 660 : 1000, b.scrollWidth)); b.style.transform = `scale(${sc})`; b.style.margin = sc < 1 ? '0' : '0 auto'; f.style.height = Math.ceil(b.offsetHeight * sc) + 'px'; }
 window.addEventListener('resize', fitBill);
 function drawFakeQR() { const cv = $('#qrCv'); if (!cv) return; const g = cv.getContext('2d'); const n = 25, s = cv.width / n; let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.width); g.fillStyle = '#222';
@@ -1735,6 +1735,43 @@ R.settings = () => `${header('App Chủ Hụi', '⚙️ Cài Đặt Ứng Dụng
   </div></div>`;
 
 /* ---- Xuất dữ liệu ---- */
+/* ---- Thông tin dây hụi (1 tờ: danh sách chân, sống/chết, ngày, kỳ, thăm, tiền đóng, tiền hốt) ---- */
+function ttRows(d) { const cs = daysChans(S, d.id), done = doneKy(S, d), rows = [], used = new Set();
+  for (let k = 1; k <= done; k++) { const ky = kyOf(S, d.id, k); if (!ky) continue; const c = cs.find(x => x.id === ky.chanId); used.add(ky.chanId);
+    const song = cs.find(x => x.id !== ky.chanId && (!wonKy(S, x) || wonKy(S, x) > k)); const tham = ky.tham ?? thamMD(d);
+    rows.push({ c, k, dt: new Date(ky.date || kyDate(d, k)), sc: 'X', tham, dong: song ? dueOf(S, d, song, k) : d.gop - tham, hot: receiveOf(S, d, k, ky.chanId).net }); }
+  const xk = d.xepKy || [];
+  for (let k = done + 1; k <= d.soKy; k++) { const stt = xk[k - 1]; const c = stt && cs.find(x => x.stt === stt && !used.has(x.id) && !wonKy(S, x)); if (!c) continue; used.add(c.id); rows.push({ c, dt: kyDate(d, k), sc: 'V', kk: k }); }
+  cs.filter(c => !used.has(c.id)).forEach(c => rows.push({ c, dt: null, sc: 'V' }));
+  return rows; }
+const ttThao = d => d.kieuThao === 'ky1' ? `Thu kỳ 1: ${money(thaoChan(d))}` : d.thaoDV === 'pt' ? `Mỗi lần hốt: ${d.thaoPt || 0}%` : d.thaoDV === 'chan' ? `Mỗi chân: ${money(d.hoaHong || 0)}` : `Mỗi lần hốt: ${money(d.hoaHong || 0)}`;
+const ttHotCuoi = d => { const n = daysChans(S, d.id).length; return (n - 1) * d.gop - (d.kieuThao === 'ky1' ? 0 : thaoOf(d, (n - 1) * d.gop, n - 1)) - (d.tienDan || 0); };
+R.ttday = (id) => { const d = day(id), rows = ttRows(d), t = new Date(), m = n => n == null ? '' : money(n).replace('đ', '');
+  const tot = rows.reduce((a, r) => (a.tham += r.tham || 0, a.dong += r.dong || 0, a.hot += r.hot || 0, a), { tham: 0, dong: 0, hot: 0 });
+  return `${header('App Chủ Hụi', '📋 Thông Tin Dây Hụi', esc(d.ten))}
+  <div class="wrap"><div class="card" style="padding:8px 10px;margin-bottom:8px"><div class="row" style="gap:6px;flex-wrap:wrap;justify-content:center">${daySelect(id, '#/ttday/')}</div></div>
+  <div class="bill-fit"><div class="tt-sheet" id="billBox">
+    <div class="tt-chu"><b>Chủ Hụi: ${esc(S.owner.name)}</b><b>SĐT: ${esc(S.owner.phone || '')}</b></div>
+    <h2>THÔNG TIN DÂY HỤI</h2><div class="tt-ngay">Ngày: ${fdate(t)}</div>
+    <div class="tt-info"><span>Dây:</span><b>${esc(d.ma ? d.ma + ' – ' + d.ten : d.ten)}</b><span>Kỳ Hạn:</span><b class="bl">${esc(chuKyName(d))}</b><span></span><b>Thu Thảo</b>
+      <span>Số Kỳ:</span><b>${d.soKy} Kỳ</b><span>Mãn Kỳ:</span><b class="bl">${fdate(kyDate(d, d.soKy))}</b><span></span><b class="rd">${ttThao(d)}</b>
+      <span>Ngày Mở:</span><b class="bl">${fdate(d.batDau)}</b><span>${isDau(d) ? 'Thăm Sàn' : 'Thăm'}:</span><b class="rd">${m(isDau(d) ? d.giaSan || 0 : thamMD(d))}</b><span></span><b class="gr">Hốt Cuối: ${m(ttHotCuoi(d))}</b></div>
+    <table class="tt-tb"><tr><th>STT</th><th>TÊN HỤI VIÊN</th><th>S / C</th><th>NGÀY</th><th>KỲ</th><th>THĂM</th><th>TIỀN ĐÓNG</th><th>TIỀN HỐT</th></tr>
+      ${rows.map((r, i) => `<tr><td>${i + 1}</td><td class="l">${esc(memberName(r.c))}${daysChans(S, id).filter(x => x.memberId === r.c.memberId).length > 1 ? ` <small>(c${r.c.stt})</small>` : ''}</td><td class="${r.sc === 'X' ? 'sc-x' : 'sc-v'}">${r.sc}</td><td class="${r.sc === 'X' ? 'rd' : ''}">${r.dt ? fdate(r.dt) : '<small>Chờ hốt</small>'}</td><td>${r.k || ''}</td><td>${r.k ? m(r.tham) : ''}</td><td>${r.k ? m(r.dong) : ''}</td><td class="rd">${r.k ? m(r.hot) : ''}</td></tr>`).join('')}
+      <tr class="tt-tong"><td colspan="5">TỔNG:</td><td class="bl">${m(tot.tham)}</td><td>${m(tot.dong)}</td><td class="rd">${m(tot.hot)}</td></tr></table>
+    <div class="tt-foot">${esc(S.owner.shop)} · X = chân chết (đã hốt) · V = chân sống</div>
+  </div></div>
+  <div class="bottom-bar footer-actions"><button class="btn btn-pink" onclick="inBill()">🖨️ In / Lưu PDF</button><button class="btn btn-white" onclick="guiTT('${id}')">🖼️ Lưu hình</button><button class="btn btn-white" onclick="guiTT('${id}')">💬 Gửi Zalo</button><button class="btn btn-white" onclick="ttCSV('${id}')">📗 Xuất Excel</button></div></div>`; };
+window.guiTT = async id => { const d = day(id); toast('⏳ Đang tạo hình…'); let cv; try { cv = await billHinh(); } catch (e) { return toast('⚠️ Không tạo được hình'); }
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `thong-tin-day-${(d.ma || d.ten).replace(/\s+/g, '-')}.png`, { type: 'image/png' }), url = URL.createObjectURL(blob);
+  window.__billFile = file; window.__billUrl = url; window.__billWhy = 'tt'; window.__billMid = '';
+  modal(`${cardH('📋', 'Thông tin dây – ' + esc(d.ten))}<img src="${url}" style="width:100%;border-radius:10px;border:1px solid #ddd"><div class="grid g2 mt"><button class="btn btn-pink" onclick="shareBill()">💬 Gửi Zalo</button><button class="btn btn-white" onclick="taiBill()">🖼️ Lưu hình</button></div><div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`); };
+window.ttCSV = id => { const d = day(id), rows = ttRows(d); const out = [[`Chủ hụi: ${S.owner.name}`, `SĐT: ${S.owner.phone || ''}`], ['THÔNG TIN DÂY HỤI', 'Ngày: ' + fdate(new Date())], ['Dây', d.ten, 'Kỳ hạn', chuKyName(d), 'Thu thảo', ttThao(d)], ['Số kỳ', d.soKy, 'Mãn kỳ', fdate(kyDate(d, d.soKy)), 'Hốt cuối', ttHotCuoi(d)], ['Ngày mở', fdate(d.batDau), 'Thăm', isDau(d) ? d.giaSan || 0 : thamMD(d)], [],
+    ['STT', 'Tên hụi viên', 'S/C', 'Ngày', 'Kỳ', 'Thăm', 'Tiền đóng', 'Tiền hốt']];
+  rows.forEach((r, i) => out.push([i + 1, memberName(r.c), r.sc, r.dt ? fdate(r.dt) : 'Chờ hốt', r.k || '', r.k ? r.tham : '', r.k ? r.dong : '', r.k ? r.hot : '']));
+  out.push(['TỔNG', '', '', '', '', rows.reduce((a, r) => a + (r.tham || 0), 0), rows.reduce((a, r) => a + (r.dong || 0), 0), rows.reduce((a, r) => a + (r.hot || 0), 0)]);
+  const csv = '﻿' + out.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `thong-tin-day-${(d.ma || d.ten).replace(/\s+/g, '-')}.csv`; a.click(); toast('📗 Đã xuất file Excel'); };
 window.exportCSV = (dayId) => {
   const ds = dayId ? [day(dayId)] : S.days; const rows = [['Dây', 'Chân', 'Hụi viên', 'SĐT', 'Đã đóng', 'Công nợ', 'Trạng thái']];
   ds.forEach(d => daysChans(S, d.id).forEach(c => { const s = chanStats(S, d, c); const m = member(c.memberId); rows.push([d.ten, c.stt, m.name, m.phone, s.paid, s.debt, s.song ? 'Sống' : 'Chết kỳ ' + s.won]); }));
@@ -1750,7 +1787,7 @@ function render(keepFocus) {
   if (CLOUD && !fbReady) { $('#app').innerHTML = `<div class="wrap narrow"><div class="card" style="text-align:center;margin-top:80px"><div style="font-size:40px">☁️</div><b>Đang kết nối máy chủ…</b></div></div>`; return; }
   if (!(CLOUD ? fbUser : localStorage.getItem('hui_login')) && name !== 'login') { location.hash = '#/login'; return; }
   if (CLOUD && fbUser && name === 'login') { location.hash = '#/home'; return; }
-  const fn = ['collect', 'debt', 'hot', 'wheel', 'day'].includes(name) && !day(arg) ? () => `${header('App Chủ Hụi', '📋 Chưa có dây hụi')}<div class="wrap narrow"><div class="card" style="text-align:center"><div class="empty">Chưa có dây hụi nào (hoặc dây đã bị xóa).</div><button class="btn btn-pink mt" onclick="go('#/create')">＋ Tạo dây hụi</button></div></div>` : R[name] || R.home;
+  const fn = ['collect', 'debt', 'hot', 'wheel', 'day', 'ttday'].includes(name) && !day(arg) ? () => `${header('App Chủ Hụi', '📋 Chưa có dây hụi')}<div class="wrap narrow"><div class="card" style="text-align:center"><div class="empty">Chưa có dây hụi nào (hoặc dây đã bị xóa).</div><button class="btn btn-pink mt" onclick="go('#/create')">＋ Tạo dây hụi</button></div></div>` : R[name] || R.home;
   const focusId = keepFocus && document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement : null;
   const pos = focusId ? focusId.selectionStart : 0; const ph = focusId && focusId.placeholder;
   $('#app').innerHTML = fn(arg) + (name === 'home' ? `<div style="text-align:center;color:#666;font-size:12px;margin:10px 0 24px">${CLOUD && fbUser ? `<span id="fbState">${fbState}</span> · ${esc(fbUser.email || '')}<br>` : ''}Phiên bản ${window.APP_VER || ''}</div>` : '') + (name !== 'home' && name !== 'login' ? `<div class="go-home"><button class="btn btn-white" onclick="go('#/home')">🏠 Về trang chủ</button></div>` : '');

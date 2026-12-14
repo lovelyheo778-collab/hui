@@ -514,3 +514,19 @@ body[class*="al-"] .stat{position:relative}
   @page { size: A4 landscape; margin: 6mm; } }
 @media print { body.in-trang .bottom-bar, body.in-trang .go-home, body.in-trang .back, body.in-trang .hdr-right, body.in-trang #leDeco, body.in-trang .roses, body.in-trang #toast { display: none !important; } }
 @media print { body.in-bill #billBox { zoom: .82; break-inside: avoid; } body.in-bill { background: #fff !important; } }
+/* Thông tin dây hụi – 1 tờ */
+.tt-sheet { width: 660px; background: #fff; color: #111; font-family: Arial, Helvetica, sans-serif; padding: 16px 14px 10px; box-sizing: border-box; transform-origin: 0 0; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; border: 1px solid #ddd; }
+.tt-sheet .tt-chu b { display: block; font-size: 14px; }
+.tt-sheet h2 { text-align: center; color: #1565c0; font-family: 'Times New Roman', serif; font-size: 24px; margin: 4px 0 0; letter-spacing: .5px; }
+.tt-sheet .tt-ngay { text-align: center; font-size: 12px; margin-bottom: 10px; }
+.tt-sheet .tt-info { display: grid; grid-template-columns: 62px 1fr 66px 1fr 6px 1.2fr; gap: 6px 6px; font-size: 11px; margin-bottom: 8px; align-items: center; }
+.tt-sheet .tt-info span { font-weight: 700; } .tt-sheet .tt-info b { font-weight: 700; }
+.tt-sheet .bl { color: #1565c0; } .tt-sheet .rd { color: #d50000; } .tt-sheet .gr { color: #2e7d32; }
+.tt-sheet .tt-tb { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.tt-sheet .tt-tb th { background: #dde3f3; border: 1px solid #9aa5c0; padding: 5px 3px; font-size: 12px; }
+.tt-sheet .tt-tb td { border: 1px solid #b7bdcc; padding: 4px 4px; text-align: center; font-weight: 700; white-space: nowrap; }
+.tt-sheet .tt-tb td.l { text-align: left; white-space: normal; max-width: 190px; }
+.tt-sheet .tt-tb td.sc-x { background: #f00; color: #fff; } .tt-sheet .tt-tb td.sc-v { background: #12a537; color: #fff; }
+.tt-sheet .tt-tb tr.tt-tong td { background: #e6e6e6; font-weight: 800; }
+.tt-sheet .tt-foot { text-align: center; font-size: 10px; color: #777; margin-top: 6px; }
+@media print { body.in-bill .tt-sheet { zoom: 1 !important; border: 0; } }
