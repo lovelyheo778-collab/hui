@@ -559,7 +559,7 @@ R.home = () => {
   const thu = S.pays.reduce((a, p) => a + p.amount, 0);
   const chi = S.kys.reduce((a, k) => { const d = day(k.dayId); return a + receiveOf(S, d, k.k, k.chanId).net; }, 0);
   const tiles = [['📝', 'Tạo dây hụi', '#/create'], ['📋', 'Danh sách<br>dây hụi', '#/days'], ['👭', 'Hụi viên', '#/members'], ['👛', 'Thu chi', '#/collect/' + (running[0]?.id || S.days[0]?.id)], ['📒', 'Công nợ', '#/debt/' + S.days[0]?.id],
-    ['🎡', 'Vòng quay<br>Bốc thăm', '#/wheel/' + (S.days[1] || S.days[0])?.id], ['👑', 'Hốt hụi<br>& Trúng thăm', '#/hot/' + S.days[0]?.id], ['🧾', 'Phiếu<br>giao hụi', '#/giaohui'], ['⚖️', 'Tất toán<br>hụi viên', '#/tattoan/' + (S.chans[0]?.memberId || '')], ['📚', 'Lịch sử<br>tất toán', '#/tatoanls'], ['🗓️', 'Lịch khui<br>& đóng hụi', '#/lich'], ['📣', 'Gửi thông báo', '!Gửi thông báo'], ['📊', 'Xuất Excel<br>Thống kê', '!Xuất Excel']];
+    ['🎡', 'Vòng quay<br>Bốc thăm', '#/wheel/' + (S.days[1] || S.days[0])?.id], ['👑', 'Hốt hụi<br>& Trúng thăm', '#/hot/' + S.days[0]?.id], ['🧾', 'Phiếu<br>giao hụi', '#/giaohui'], ['⚖️', 'Tất toán<br>hụi viên', '#/tattoan/' + (S.chans[0]?.memberId || '')], ['🗓️', 'Lịch khui<br>& đóng hụi', '#/lich'], ['📣', 'Gửi thông báo', '!Gửi thông báo'], ['📊', 'Xuất Excel<br>Thống kê', '!Xuất Excel']];
   return `
   <div class="hdr home-hdr" style="height:120px">
     <div class="hdr-right" style="left:14px;right:auto"><button class="circle-btn" onclick="moMenu()">☰</button></div>
@@ -1579,7 +1579,7 @@ R.members = () => `${header('App Chủ Hụi', '👥 Quản Lý Hụi Viên', 'H
     <div style="position:absolute;right:14px;top:12px"><button class="btn btn-green btn-sm" onclick="newMember()">＋ Thêm hụi viên</button></div>
     <table class="t"><tr><th>STT</th><th>Tên</th><th>SĐT</th><th>Số dây</th><th>Số chân</th><th>Sống</th><th>Chết</th><th>Công nợ</th><th>Phiếu</th></tr>
     ${S.members.map((m, i) => { let dc = 0, ch = 0, so = 0, de = 0; S.days.forEach(d => { const r = memberInDay(S, d, m.id); if (r.chans.length) { dc++; ch += r.chans.length; so += r.song; de += r.debt; } });
-      return `<tr><td>${i + 1}</td><td class="l">${esc(m.name)}</td><td>${esc(m.phone)}</td><td>${dc}</td><td>${ch}</td><td class="c-green">${so}</td><td class="c-red">${ch - so}</td><td class="${de > 0 ? 'c-red' : ''}">${money(de)}</td><td><button class="btn btn-pink btn-sm" onclick="go('#/bill/${m.id}')">🧾 Phiếu đóng hụi</button> <button class="btn btn-white btn-sm" onclick="go('#/tattoan/${m.id}')">⚖️ Tất toán</button></td></tr>`; }).join('')}
+      return `<tr><td>${i + 1}</td><td class="l">${esc(m.name)}</td><td>${esc(m.phone)}</td><td>${dc}</td><td>${ch}</td><td class="c-green">${so}</td><td class="c-red">${ch - so}</td><td class="${de > 0 ? 'c-red' : ''}">${money(de)}</td><td><button class="btn btn-pink btn-sm" onclick="go('#/bill/${m.id}')">🧾 Phiếu đóng hụi</button></td></tr>`; }).join('')}
     </table></div></div>`;
 window.newMember = () => { modal(`${cardH('👤', 'Thêm hụi viên')}<div class="field"><label>Tên</label><input class="inp" id="nm_n"></div><div class="field"><label>SĐT</label><input class="inp" id="nm_p"></div><div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Hủy</button><button class="btn btn-pink" onclick="if(!$('#nm_n').value.trim())return toast('Nhập tên');S.members.push({id:uid('m'),name:$('#nm_n').value.trim(),phone:$('#nm_p').value.trim()});log('Thêm hụi viên',$('#nm_n').value);save();closeModal();render()">✔ Lưu</button></div>`); };
 
