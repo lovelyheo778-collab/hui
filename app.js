@@ -1006,7 +1006,7 @@ R.collect = (id) => {
       <div class="grid g5" style="gap:8px">${mini('👥', 'bg-green', 'Tổng', chans.length + ' chân', 'c-red')}${mini('✔', 'bg-green', 'Đã đóng', nPaid, 'c-green')}${mini('✖', 'bg-red', 'Chưa đóng', chans.length - nPaid, 'c-red')}${mini('🪙', 'bg-orange', 'Đã thu', money(paid), 'c-red')}${mini('💲', 'bg-blue', 'Còn thu', money(tot - paid), 'c-red')}</div>
     </div>
   </div>
-  <div class="grid mt" style="grid-template-columns:1.5fr 1fr">
+  <div class="grid mt" style="grid-template-columns:minmax(0,2fr) minmax(290px,1fr)">
     ${coPhat(d) && new Date() > hanDong(d, k) && rows.some(r => { const l = lateOf(S, d, r.c, k); return l && l.tre; }) ? `<div class="card" style="background:#fff1f1;border-color:#f5a3a3"><div class="row between" style="gap:8px;flex-wrap:wrap"><b class="c-red">⏰ Đã qua giờ chốt ${d.gioChot || '20:00'} ngày ${fdate(hanDong(d, k))} – ${rows.filter(r => { const l = lateOf(S, d, r.c, k); return l && l.tre; }).length} chân trễ. Tiền phạt đã cộng vào phiếu đóng hụi.</b><button class="btn btn-pink btn-sm" onclick="dsPhat('${id}',${k})">📣 Gửi báo phạt Zalo</button></div></div>` : ''}
     <div class="card tbl-wrap">${cardH('👥', 'Danh sách hụi viên - Kỳ ' + k)}
       <table class="t"><tr><th><input type="checkbox" onchange="collectAll(this.checked)"></th><th>Chân</th><th>Tên hụi viên</th><th>SĐT</th><th>Phải đóng</th><th>Đã đóng</th><th>Trạng thái</th></tr>

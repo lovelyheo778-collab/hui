@@ -587,3 +587,21 @@ body[class*="al-"] .stat{position:relative}
 }
 .tt-v2 .tt-g tr.tt-man td { background: #ffe9a6 !important; }
 .tt-v2 .tt-g th { line-height: 1.15; }
+/* ===== GỌN GÀNG (máy tính) ===== */
+@media (min-width:701px){
+  .grid:has(> .stat){grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px!important}
+  .stat{padding:7px 10px;gap:8px;border-radius:16px}
+  .stat .bub{width:38px;height:38px;font-size:18px}
+  .stat .lb{font-size:13px}.stat .v{font-size:19px}
+  .stat.mini{padding:6px 4px}.stat.mini .bub{width:30px;height:30px;font-size:15px}.stat.mini .v{font-size:16px}.stat.mini .lb{font-size:12px}
+  .tiles{gap:8px!important}
+  .tiles:not(:has(> :nth-child(7))),.acts:not(:has(> :nth-child(7))){grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+  .tiles:has(> :nth-child(7)){grid-template-columns:repeat(7,minmax(0,1fr))!important}
+  .tile,.acts .tile{font-size:13px;line-height:1.2;padding:8px 4px 7px;border-radius:14px}
+  .tile .em,.tile.sm .em,.acts .tile .em{font-size:26px;margin-bottom:3px}
+  .bottom-bar .btn,.footer-actions .btn,.btn-lg{font-size:17px!important;padding:8px 20px!important;min-height:0}
+  .big-money{font-size:24px!important}
+  .list-item .bub{width:34px!important;height:34px!important}
+}
+.tbl-wrap{overflow-x:auto}
+table.t td .tag{white-space:normal;line-height:1.2}
