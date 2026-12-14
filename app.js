@@ -1535,13 +1535,16 @@ function render(keepFocus) {
   drawFakeQR();
 }
 // Ô nhập tiền: tự thêm dấu chấm ngăn cách hàng nghìn khi gõ
-document.addEventListener('input', e => {
-  const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return;
+function fmtMoneyInput(t) {
   const after = t.value.slice(t.selectionEnd || t.value.length).replace(/\D/g, '').length;
   const dg = t.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
   t.value = dg ? dg.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
   let pos = t.value.length, cnt = 0; while (cnt < after && pos > 0) { pos--; if (/\d/.test(t.value[pos])) cnt++; }
   try { t.setSelectionRange(pos, pos); } catch (_) {}
-});
+  if (t.id && t.id.startsWith('f_') && window.cfUpdate && $('#f_loai')) try { cfUpdate(); } catch (_) {}
+}
+// Bàn phím tiếng Việt trên máy tính (Telex/VNI, bộ gõ Windows) đang ghép chữ thì chưa định dạng, ghép xong mới định dạng
+document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]') || e.isComposing) return; fmtMoneyInput(t); });
+document.addEventListener('compositionend', e => { const t = e.target; if (t.matches && t.matches('input[data-money]')) setTimeout(() => fmtMoneyInput(t), 0); });
 window.addEventListener('hashchange', () => { $$('.modal-bg').forEach(m => m.remove()); render(); window.scrollTo(0, 0); });
 load(); render();
