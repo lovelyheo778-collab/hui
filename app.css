@@ -359,3 +359,6 @@ table.b2{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
 .b2-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px}
 .b2-note{font-size:14px;font-weight:700;background:#fbf6ff;border:1px dashed #c06ad8;border-radius:10px;padding:8px 12px;flex:1}
 .b2-qr{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;text-align:center;border:1px solid #d7b8e6;border-radius:10px;padding:6px 10px}
+.bill2{transform-origin:0 0;margin:0;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.bill2 *{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.b2 td,.b2 th{white-space:nowrap}.b2 td.note{white-space:normal;max-width:110px}

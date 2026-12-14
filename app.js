@@ -1499,7 +1499,7 @@ R.bill = (mid) => {
   <div class="bottom-bar footer-actions"><button class="btn btn-pink" onclick="soon('In / Lưu PDF')">🖨️ In / Lưu PDF</button><button class="btn btn-white" onclick="soon('Lưu hình')">🖼️ Lưu hình</button><button class="btn btn-white" onclick="soon('Gửi qua Zalo')">💬 Gửi qua Zalo</button><button class="btn btn-white" onclick="soon('Link xem bill có mã xác minh')">🔗 Tạo link xem bill</button></div>
   </div>`;
 };
-function fitBill() { const b = $('.bill2'); if (!b) return; const w = b.parentElement.clientWidth; b.style.zoom = Math.min(1, w / 1000); }
+function fitBill() { const b = $('.bill2'); if (!b) return; const f = b.parentElement, sc = Math.min(1, f.clientWidth / 1000); b.style.transform = `scale(${sc})`; b.style.margin = sc < 1 ? '0' : '0 auto'; f.style.height = Math.ceil(b.offsetHeight * sc) + 'px'; }
 window.addEventListener('resize', fitBill);
 function drawFakeQR() { const cv = $('#qrCv'); if (!cv) return; const g = cv.getContext('2d'); const n = 25, s = cv.width / n; let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.width); g.fillStyle = '#222';
@@ -1573,7 +1573,7 @@ function render(keepFocus) {
   $('#app').innerHTML = fn(arg) + (name === 'home' ? `<div style="text-align:center;color:#666;font-size:12px;margin:10px 0 24px">${CLOUD && fbUser ? `<span id="fbState">${fbState}</span> · ${esc(fbUser.email || '')}<br>` : ''}Phiên bản ${window.APP_VER || ''}</div>` : '') + (name !== 'home' && name !== 'login' ? `<div class="go-home"><button class="btn btn-white" onclick="go('#/home')">🏠 Về trang chủ</button></div>` : '');
   if (ph) { const el = $$('input').find(i => i.placeholder === ph); if (el) { el.focus(); el.setSelectionRange(pos, pos); } }
   $$('table.t').forEach(t => { if (!t.parentElement.classList.contains('scroll')) { const w = document.createElement('div'); w.className = 'scroll'; t.before(w); w.appendChild(t); } });
-  drawFakeQR(); fitBill();
+  drawFakeQR(); fitBill(); setTimeout(fitBill, 300);
 }
 // Ô nhập tiền: tự thêm dấu chấm ngăn cách hàng nghìn khi gõ
 // Máy tính (chuột): không sửa ô khi đang gõ để bộ gõ tiếng Việt không bị lỗi – hiện dòng nhắc có dấu chấm, rời ô mới định dạng. Điện thoại: định dạng ngay trong ô.
