@@ -295,8 +295,11 @@ function billData(mid) {
     let dong = Math.max(0, r.debt + quaHan), hot = 0; const cg = ky && choGiao(d, k); r.chans.forEach(c => { if (ky && ky.chanId === c.id && !cg) hot += receiveOf(S, d, k, c.id).net; });
     const tham = d.loai === 'dau' && ky ? ky.tham : 0;
     const thamSong = tham * r.chans.filter(c => !wonKy(S, c)).length;
-    const thao = (k >= 1 || hanDong(d, 1) <= new Date()) && !(kyOf(S, d.id, 2)) ? Math.min(dong, r.chans.filter(c => wonKy(S, c) !== 1).length * thaoK1(d, 1)) : 0;
-    lines.push({ d, k, ky, r, dong, hot, tham, thamSong, cg, thao });
+    let thao = (k >= 1 || hanDong(d, 1) <= new Date()) && !(kyOf(S, d.id, 2)) ? Math.min(dong, r.chans.filter(c => wonKy(S, c) !== 1).length * thaoK1(d, 1)) : 0;
+    let tt = null; { const TTN = ['Đóng dứt (tất toán)', 'Tất toán dây'], ps = S.pays.filter(p => TTN.includes(p.note) && r.chans.some(c => c.id === p.chanId)), rut = r.chans.filter(c => c.pass && c.pass.rut);
+      const het = r.chans.every(c => c.pass || (d.trangThai === 'ketthuc' && ps.length) || (wonKy(S, c) && (() => { let x = 0; for (let q = 1; q <= d.soKy; q++) x += dueOf(S, d, c, q) - paidOf(S, c.id, q); return x <= 0; })()));
+      if (het && (ps.length || rut.length)) { const ts = ps.map(p => p.t).concat(rut.map(c => c.pass.t)).sort(); tt = ts[ts.length - 1]; dong = 0; thao = 0; } }
+    lines.push({ d, k, ky, r, dong, hot, tham, thamSong, cg, thao, tt });
     tot.song += r.song; tot.chet += r.chet; tot.duong += r.duong; tot.am += r.am; tot.dong += dong; tot.hot += hot; tot.tham += thamSong; tot.chan += r.chans.length;
   });
   const phs = phatNo(mid), phT = phs.reduce((a, x) => a + x.tien, 0); tot.dong += phT;
@@ -1655,10 +1658,10 @@ R.bill = (mid) => {
   const today = new Date();
   const sm = (v, c) => `<td class="${c || ''}">${v}</td>`;
   const row = (l, i) => { const hotNay = l.ky && l.r.chans.some(c => c.id === l.ky.chanId), xong = l.k >= l.d.soKy && !l.dong && !l.hot;
-    return `<tr class="${xong ? 'xong' : ''}"><td>${i}</td><td class="l" style="border-left:5px solid ${mauDay(l.d)}">${tenDay(l.d)}<div class="sub" style="color:${mauDay(l.d)}">${esc(loaiName(l.d))}</div></td>
+    return `<tr class="${l.tt ? 'tto' : xong ? 'xong' : ''}"><td>${i}</td><td class="l" style="border-left:5px solid ${mauDay(l.d)}">${tenDay(l.d)}<div class="sub" style="color:${mauDay(l.d)}">${esc(loaiName(l.d))}</div></td>
       <td><b>${money(l.d.gop)}</b><div class="sub">(K1: ${fdate(l.d.batDau)})</div></td><td><b>${l.k}</b> / ${l.d.soKy}<div class="sub">(${l.r.chans.length}p)</div></td><td>${l.ky ? fdate(kyDate(l.d, l.k)) : '—'}</td>
       <td>${l.tham ? money(l.thamSong) + `<div class="sub c-blue">(${money(l.tham)})</div>` : ''}</td>${sm(l.r.chet || '', 'c-red')}${sm(l.r.song || '', 'c-green')}
-      <td class="${l.r.chet && !l.r.song ? 'c-red' : 'c-green'} b">${xong ? '<small>Đã mãn hụi</small>' : money(l.dong - l.thao)}</td><td class="c-green b">${l.hot ? money(l.hot) : l.cg && hotNay ? `<small>⏳ Giao ${fdate(ngayGiao(l.d, l.k))}</small>` : ''}</td>
+      <td class="${l.r.chet && !l.r.song ? 'c-red' : 'c-green'} b">${l.tt ? `<small class="tto-lb">Đã tất toán<br>(${fdate(l.tt).replace(/\/(\d\d)(\d\d)$/, '/$2')})</small>` : xong ? '<small>Đã mãn hụi</small>' : money(l.dong - l.thao)}</td><td class="c-green b">${l.hot ? money(l.hot) : l.cg && hotNay ? `<small>⏳ Giao ${fdate(ngayGiao(l.d, l.k))}</small>` : ''}</td>
       <td class="note">${hotNay ? '<b class="c-red">👑 Hốt kỳ này</b>' : lanTxt(l)}</td></tr>${l.thao ? `<tr class="thao"><td></td><td class="l" style="border-left:5px solid ${mauDay(l.d)}">${tenDay(l.d)}</td><td colspan="6" class="note">🎁 Góp thảo kỳ 1 (${l.r.chans.filter(c => wonKy(S, c) !== 1).length} chân × ${money(thaoK1(l.d, 1))}${lanOf(l.d, 1) > 1 ? ` · ${money(Math.floor(thaoK1(l.d, 1) / lanOf(l.d, 1)))}/lần` : ''})</td><td class="c-red b">${money(l.thao)}</td><td></td><td class="note">Góp thảo${lanOf(l.d, 1) > 1 ? ` lần: ${lanOf(l.d, 1)}` : ''}</td></tr>` : ''}`; };
   const hui = lines.filter(l => l.d.loai !== 'gop'), gop = lines.filter(l => l.d.loai === 'gop'); let n = 0;
   return `<div class="hdr" style="height:90px"><button class="back" onclick="history.back()">←</button><div class="titles"><div class="pill-title">🧾 Phiếu Đóng Hụi</div></div></div>
