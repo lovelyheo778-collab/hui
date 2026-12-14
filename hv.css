@@ -135,3 +135,8 @@ html { background: #ffe9a8; } body.hvapp { min-height: 100vh; }
 .sh-ll small { color: #8a7a60; }
 .sh-st.hot { background: #ffd6e3; color: #c2185b; }
 @media (max-width:700px){ .sh-tb td, .sh-tb th { font-size: 10.5px; padding: 4px 3px; } .sh-st { font-size: 10px; padding: 1px 5px; } }
+.hv-testbar { max-width: 1200px; margin: 6px auto; padding: 6px 10px; border-radius: 12px; background: #e3f0ff; border: 1.5px dashed #5b8def; color: #1a3d8f; font-size: 12px; font-weight: 700; text-align: center; }
+.hv-testbar button { margin-left: 6px; border: 0; border-radius: 10px; padding: 3px 10px; background: #5b8def; color: #fff; font-weight: 800; font-size: 12px; cursor: pointer; }
+.hv-tpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+.hv-tpick button { border: 1.5px solid var(--hbd, #f0c36d); background: #fffdf5; border-radius: 12px; padding: 6px 8px; text-align: left; cursor: pointer; font: inherit; }
+.hv-tpick button b { display: block; font-size: 13px; } .hv-tpick button small { font-size: 11px; color: #8a7a60; }

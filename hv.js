@@ -1,8 +1,9 @@
 /* ====== APP HỤI VIÊN — đăng nhập SĐT + OTP · gộp dữ liệu nhiều chủ hụi (chủ hụi gửi theo SĐT) ====== */
 'use strict';
 let HVL = [], hvUser = null, hvReady = !CLOUD, hvUnsub = null, ME = '', HVOWN = '', hvConf = null, hvRecap = null, hvAuth = null, hvDb = null;
-const hvDemo = () => localStorage.getItem('hv_demo') === '1';
-const hvPhone = () => hvDemo() ? '+84974040299' : (hvUser && hvUser.phoneNumber) || '';
+const hvTest = () => localStorage.getItem('hv_test') || ''; // chế độ TEST: vào bằng SĐT không cần OTP, đọc dữ liệu App Chủ Hụi trên cùng máy
+const hvDemo = () => localStorage.getItem('hv_demo') === '1' || !!hvTest();
+const hvPhone = () => hvTest() ? hvTest() : hvDemo() ? '+84974040299' : (hvUser && hvUser.phoneNumber) || '';
 const phoneVN = p => String(p || '').replace(/^\+84/, '0').replace(/(\d{4})(\d{3})(\d+)/, '$1 $2 $3');
 const LS = (k, v) => v === undefined ? (() => { try { return JSON.parse(localStorage.getItem('hv_' + k)); } catch (e) { return null; } })() : localStorage.setItem('hv_' + k, JSON.stringify(v));
 const D0 = () => { const x = new Date(); x.setHours(0, 0, 0, 0); return x; };
@@ -31,7 +32,14 @@ function hvDemoList() {
   mk('HỤI MẸ RUBY', 'Mẹ Ruby', '0909 789 123', [2], s => { s.days[0].ten = 'Hụi tuần N1tr'; });
   setTimeout(() => { go = _go; }, 1500); S = s0; return (window.__hvDemo = out);
 }
-const OWN = () => hvDemo() ? hvDemoList() : HVL;
+function hvChuLocal() { try { const x = JSON.parse(localStorage.getItem('hui_demo_v1')); return x && x.days ? x : null; } catch (e) { return null; } }
+function hvTestList() { // dữ liệu của SĐT test lấy từ App Chủ Hụi trên máy này (chỉ phần của hụi viên đó, tên người khác vẫn ẩn)
+  if (window.__hvTest) return window.__hvTest; const raw = hvChuLocal(), out = []; if (!raw) return (window.__hvTest = out);
+  const s0 = S; try { S = raw; fixS(); S.members.filter(m => normPhone(m.phone) === hvTest() && S.chans.some(c => c.memberId === m.id)).forEach(m => out.push({ uid: 'test' + out.length, shop: S.owner.shop, mid: m.id, data: JSON.stringify(hvSubset(m.id)), t: Date.now() })); } catch (e) { console.warn(e); }
+  S = s0; return (window.__hvTest = out);
+}
+addEventListener('focus', () => { if (hvTest()) { window.__hvTest = null; if (typeof render === 'function') render(); } }); // quay lại từ App Chủ Hụi → lấy dữ liệu mới
+const OWN = () => hvTest() ? hvTestList() : hvDemo() ? hvDemoList() : HVL;
 function ld(x) { if (!x._S) { S = JSON.parse(x.data); fixS(); x._S = S; } S = x._S; ME = x.mid; HVOWN = x.uid; if (!member(ME)) ME = (S.members[0] || {}).id; return x; }
 const ldU = uid => ld(OWN().find(x => x.uid === uid));
 const hvOff = () => new Set(LS('off') || []);
@@ -306,8 +314,8 @@ window.hvLich = () => { // file lịch .ics: nhắc trước hạn đóng / hố
   hvAll(x => hotList(x)).filter(h => h.st === 'hot' && h.dt >= t).forEach(h => ev.push(`BEGIN:VEVENT\nUID:hvhot-${h.d.id}-${h.k}@hui\nDTSTAMP:${ics(new Date())}\nDTSTART:${ics(new Date(+h.dt + 8 * 36e5))}\nDURATION:PT15M\nSUMMARY:Hốt hụi ${h.d.ten} – kỳ ${h.k}\nBEGIN:VALARM\nTRIGGER:-P${s.hot}DT1H\nACTION:DISPLAY\nDESCRIPTION:Sắp tới ngày hốt hụi\nEND:VALARM\nEND:VEVENT`));
   if (!ev.length) return toast('Không có lịch nào sắp tới');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//hui//hv//VI\n${ev.join('\n')}\nEND:VCALENDAR`.replace(/\n/g, '\r\n')], { type: 'text/calendar' })); a.download = 'lich-dong-hui.ics'; a.click(); toast('📅 Mở file vừa tải để thêm vào lịch'); };
-window.hvOut = async () => { closeModal(); if (hvDemo()) { localStorage.removeItem('hv_demo'); window.__hvDemo = null; } else if (hvAuth) await FB.signOut(hvAuth); go('#/login'); render(); };
-window.hvXemThu = () => { localStorage.setItem('hv_demo', '1'); go('#/home'); render(); };
+window.hvOut = async () => { closeModal(); if (hvDemo()) { localStorage.removeItem('hv_demo'); localStorage.removeItem('hv_test'); window.__hvDemo = null; window.__hvTest = null; } else if (hvAuth) await FB.signOut(hvAuth); go('#/login'); render(); };
+window.hvXemThu = () => { localStorage.removeItem('hv_test'); window.__hvTest = null; localStorage.setItem('hv_demo', '1'); go('#/home'); render(); };
 
 /* ---------- đăng nhập OTP ---------- */
 const H_LOGIN = () => `${hvTop('Đăng Nhập', 'Xem dây hụi · bill · lịch đóng · lịch hốt của tất cả chủ hụi')}
@@ -317,7 +325,16 @@ const H_LOGIN = () => `${hvTop('Đăng Nhập', 'Xem dây hụi · bill · lịc
     <button class="hv-btn o" style="width:100%" onclick="hvVerify()">Xác nhận</button><button class="hv-btn w" style="width:100%;margin-top:8px" onclick="hvConf=null;render()">↩ Đổi số / gửi lại mã</button>`
   : `<div class="field"><label>📞 Số điện thoại</label><input class="inp" id="hvPh" type="tel" inputmode="tel" autocomplete="tel" placeholder="VD: 0974 123 456" value="${esc(localStorage.getItem('hv_ph') || '')}" onkeydown="if(event.key==='Enter')hvSend()"></div>
     <button class="hv-btn o" style="width:100%" id="hvSendBtn" onclick="hvSend()">Nhận mã OTP</button><div class="f-note">Dùng <b>đúng số điện thoại chủ hụi đã lưu</b> cho bạn. Mã OTP gửi qua tin nhắn SMS.</div>`)
+  + card('🧪 Vào thử bằng SĐT (không cần OTP – chỉ để test)', hvTestPick())
   + card('', `<button class="hv-btn w" style="width:100%" onclick="hvXemThu()">👀 Xem thử bằng dữ liệu mẫu</button>`)}</div>`;
+function hvTestPick() { const raw = hvChuLocal(); const ms = raw ? raw.members.filter(m => normPhone(m.phone) && (raw.chans || []).some(c => c.memberId === m.id)) : [];
+  return `<div class="f-note" style="margin:0 0 6px">Lấy dữ liệu từ <b>App Chủ Hụi đang đăng nhập trên máy này</b> (cùng trình duyệt). Chủ hụi nhập SĐT cho hụi viên, thêm vào dây → ở đây nhập SĐT đó để xem như hụi viên thấy.</div>
+    <div class="field"><label>📞 SĐT hụi viên</label><input class="inp" id="hvTPh" type="tel" inputmode="tel" placeholder="VD: 0974 123 456" onkeydown="if(event.key==='Enter')hvVaoTest()"></div>
+    <button class="hv-btn o" style="width:100%" onclick="hvVaoTest()">🧪 Vào thử</button>
+    ${ms.length ? `<div class="f-note" style="margin:8px 0 4px">Hoặc chọn nhanh hụi viên có SĐT (${ms.length}):</div><div class="hv-tpick">${ms.map(m => `<button onclick="hvVaoTest('${esc(m.phone)}')"><b>${esc(m.name)}</b><small>${esc(m.phone)}</small></button>`).join('')}</div>` : raw ? '<div class="f-note">Trên máy này App Chủ Hụi chưa có hụi viên nào có SĐT đầy đủ và đang ở trong dây.</div>' : '<div class="f-note">Máy này chưa mở App Chủ Hụi – mở và tạo dây trước.</div>'}`; }
+window.hvVaoTest = ph => { const raw = ph || ($('#hvTPh') || {}).value, p = normPhone(raw); if (!p) return toast('⚠️ Số điện thoại chưa đúng (10 số, bắt đầu bằng 0)');
+  localStorage.setItem('hv_test', p); window.__hvTest = null; if (!hvTestList().length) { localStorage.removeItem('hv_test'); window.__hvTest = null; return toast('⚠️ Không tìm thấy hụi viên có SĐT này trong dây nào của App Chủ Hụi trên máy này'); }
+  toast('🧪 Đang xem như hụi viên ' + phoneVN(p)); go('#/home'); render(); };
 window.hvSend = async () => {
   const raw = $('#hvPh').value, ph = normPhone(raw); if (!ph) return toast('⚠️ Số điện thoại chưa đúng (10 số, bắt đầu bằng 0)');
   if (!CLOUD) return toast('Bản này chưa nối máy chủ – bấm "Xem thử"'); localStorage.setItem('hv_ph', raw.trim());
@@ -353,7 +370,7 @@ render = function () {
   if (name === 'login') { S = null; html = H_LOGIN(); }
   else if (!OWN().length) html = `${hvTop('Chưa có dữ liệu', 'Số ' + esc(phoneVN(hvPhone())))}<div class="hv-main" style="max-width:560px;margin:0 auto">${card('📭 Chưa có dây hụi', `<b>Chưa có dây hụi nào gắn với số điện thoại này.</b><div class="f-note">Nhờ chủ hụi nhập <b>đúng số điện thoại</b> của bạn trong danh sách hụi viên của App Chủ Hụi, dữ liệu sẽ tự hiện ở đây.</div><button class="hv-btn o" style="width:100%" onclick="hvShareSo()">📤 Gửi số cho chủ hụi</button><button class="hv-btn w" style="width:100%;margin-top:8px" onclick="hvOut()">🚪 Đăng xuất</button>`)}</div>`;
   else { const key = H[name] ? name : 'home'; const tl = TITLE[key]; let body; try { body = H[key](a1, a2); } catch (e) { console.error(e); body = card('', '<div class="empty">⚠️ Lỗi hiển thị – thử tải lại</div>'); }
-    html = hvTop(tl[0], tl[1]) + hvTabs(key === 'pg' ? 'bill' : key) + body + '<span class="hv-cat">😺</span>'; }
+    html = hvTop(tl[0], tl[1]) + (hvTest() ? `<div class="hv-testbar">🧪 Đang TEST bằng SĐT <b>${esc(phoneVN(hvTest()))}</b> (dữ liệu App Chủ Hụi trên máy này) <button onclick="hvOut()">Thoát</button></div>` : '') + hvTabs(key === 'pg' ? 'bill' : key) + body + '<span class="hv-cat">😺</span>'; }
   $('#app').innerHTML = html + `<div style="text-align:center;color:#7a5a20;font-size:12px;margin:14px 0 24px">App Hụi Viên · Phiên bản ${window.APP_VER || ''}</div>`;
   // bỏ các phần chỉ chủ hụi dùng
   $$('.hv-card.bill .hdr, .hv-card.bill .go-home').forEach(x => x.remove());
