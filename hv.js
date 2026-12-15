@@ -494,7 +494,7 @@ window.hvDayForm = (uid, did) => { const db = selfDB(); if (!db.list.length) ret
   const x = uid && db.list.find(y => 'self_' + y.id === uid) || db.list[db.list.length - 1]; uid = 'self_' + x.id;
   const d = did ? x.S.days.find(y => y.id === did) : null, coKy = d && (x.S.kys.some(k => k.dayId === d.id) || x.S.pays.some(p => p.dayId === d.id));
   const v = (k, df) => d && d[k] != null ? d[k] : df;
-  const myStt = d ? x.S.chans.filter(c => c.dayId === d.id && c.memberId === 'me').map(c => c.stt).join(', ') : '1';
+  const myStt = d ? x.S.chans.filter(c => c.dayId === d.id && c.memberId === 'me').map(c => c.stt).join(', ') : '';
   const opt = (arr, cur) => arr.map(([k, t]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${t}</option>`).join('');
   const F = (id, lb, ctl, cls) => `<div class="field ${cls || ''}" id="w_${id}"><label id="lb_${id}">${lb}</label>${ctl}</div>`;
   const m = modal(`${cardH(d ? '✏️' : '➕', d ? 'Sửa dây hụi' : 'Thêm dây hụi')}
@@ -506,8 +506,9 @@ window.hvDayForm = (uid, did) => { const db = selfDB(); if (!db.list.length) ret
     ${F('cachHot', 'Cách chọn người hốt', `<select class="inp" id="dfCH">${opt(GOPHOT.map(([k, t]) => [k, t]), v('cachHot', 'xepky') === 'botham' ? 'thamcd' : v('cachHot', 'xepky'))}</select>`)}
     <div class="grid g2">${F('gop', 'Tiền hụi (1 chân/kỳ) *', moneyIn('dfGop', v('gop'), 'VD: 1.000.000'))}${F('tham', 'Mức thăm mỗi kỳ', moneyIn('dfTham', v('thamCD'), '0 = không trừ'))}</div>
     <div class="grid g2">${F('tienDan', 'Tiền dằn (trừ khi hốt, nếu có)', moneyIn('dfDan', v('tienDan'), 'VD: 0'))}${F('lanGop', 'Số ngày góp / kỳ', `<input class="inp" id="dfLG" inputmode="numeric" value="${+v('lanGop', 0) > 1 ? v('lanGop') : ''}" placeholder="Trống = tự theo số ngày của kỳ">`)}${F('giaSan', 'Thăm kêu tối thiểu', moneyIn('dfGS', v('giaSan'), 'VD: 400.000'))}${F('giaoSau', 'Giao tiền sau khui (ngày)', `<input class="inp" id="dfGiao" inputmode="numeric" value="${v('giaoSau', '') || ''}" placeholder="Trống = ngày cuối chu kỳ">`)}</div>
-    <div class="grid g2">${F('chan', 'Tổng số chân *', `<input class="inp" id="dfChan" inputmode="numeric" value="${v('soKy', '')}" placeholder="VD: 12" ${coKy ? 'disabled' : ''}>`)}${F('my', 'STT chân của tôi', `<input class="inp" id="dfMy" value="${esc(myStt)}" placeholder="VD: 3 hoặc 3, 7">`)}</div>
-    ${coKy ? '<div class="f-note" style="margin:-4px 0 6px">Dây đã có kỳ / tiền đóng – không đổi loại, số chân được. <b>Thêm chân</b>: ghi thêm STT vào ô "STT chân của tôi".</div>' : ''}
+    <div class="grid g2">${F('chan', 'Tổng số chân *', `<input class="inp" id="dfChan" inputmode="numeric" value="${v('soKy', '')}" placeholder="VD: 12" ${coKy ? 'disabled' : ''}>`)}${F('soMy', 'Số chân của tôi *', `<input class="inp" id="dfSoMy" inputmode="numeric" value="${d ? x.S.chans.filter(c => c.dayId === d.id && c.memberId === 'me').length : 1}" placeholder="VD: 2">`)}</div>
+    ${F('my', 'STT chân của tôi (không bắt buộc)', `<input class="inp" id="dfMy" value="${esc(myStt)}" placeholder="Trống = tự xếp. VD: 3, 7">`)}
+    ${coKy ? '<div class="f-note" style="margin:-4px 0 6px">Dây đã có kỳ / tiền đóng – không đổi loại, số chân được. <b>Thêm chân</b>: tăng ô "Số chân của tôi".</div>' : ''}
     <div class="grid g2">${F('ck', 'Chu kỳ khui', `<select class="inp" id="dfCk">${opt(CHUKY_OPTS, v('chuKy', 'thang'))}</select>`)}${F('soNg', 'Số ngày / lần', `<input class="inp" id="dfSoNg" inputmode="numeric" value="${v('soNgay', '') || ''}">`)}${F('ngK', 'Ngày khui trong tháng', `<input class="inp" id="dfNgK" value="${esc(v('ngayKhui', '5'))}" placeholder="VD: 5 hoặc 5, 20">`)}</div>
     <div class="grid g2">${F('bd', 'Ngày khui kỳ 1 *', `<input class="inp" id="dfBd" type="date" value="${v('batDau', ymd(new Date()))}">`)}${F('gio', 'Giờ khui', `<input class="inp" id="dfGio" type="time" value="${(v('gioKhui', ['19:00'])[0]) || ''}">`)}</div>
     <div class="f-sec" style="margin-top:4px">💰 Tiền thảo</div>
@@ -530,7 +531,10 @@ window.hvDayForm = (uid, did) => { const db = selfDB(); if (!db.list.length) ret
   m.addEventListener('change', upd); upd();
   $('#dfOk', m).onclick = () => { const u = d ? uid : val('dfChu'), lo = coKy ? d.loai : val('dfLoai'), hk = lo === 'hotky1', ch = val('dfCH'), ct = val('dfCT'), ten = val('dfTen'), gop = num('dfGop'), soKy = coKy ? d.soKy : num('dfChan');
     if (!ten) return toast('⚠️ Nhập tên dây'); if (!gop) return toast('⚠️ Nhập tiền hụi'); if (soKy < (hk ? 1 : 2) || soKy > 400) return toast(hk ? '⚠️ Nhập số ngày góp' : '⚠️ Số chân từ 2 đến 400'); if (!val('dfBd')) return toast('⚠️ Chọn ngày');
-    const my = hk ? [1] : [...new Set(val('dfMy').split(/[^\d]+/).filter(Boolean).map(Number))]; if (!my.length || my.some(n => n < 1 || n > soKy)) return toast(`⚠️ STT chân của tôi phải từ 1 đến ${soKy}`);
+    const my = hk ? [1] : [...new Set(val('dfMy').split(/[^\d]+/).filter(Boolean).map(Number))]; if (my.some(n => n < 1 || n > soKy)) return toast(`⚠️ STT chân của tôi phải từ 1 đến ${soKy}`);
+    if (!hk) { const eSo = $('#dfSoMy', m), nMy = eSo.value !== eSo.defaultValue || !my.length ? num('dfSoMy') || 1 : my.length; if (nMy > soKy) return toast(`⚠️ Số chân của tôi tối đa ${soKy}`);
+      const csX = d ? x.S.chans.filter(c => c.dayId === d.id) : [], ok = i => { const c = csX.find(y => y.stt === i); return !c || c.memberId === 'me' || !x.S.kys.some(k => k.chanId === c.id); };
+      if (my.length > nMy) my.splice(nMy); for (let i = 1; i <= soKy && my.length < nMy; i++) if (!my.includes(i) && ok(i)) my.push(i); if (my.length < nMy) return toast('⚠️ Không đủ chân trống'); }
     if (coKy && !hk) { const cs = x.S.chans.filter(c => c.dayId === d.id), old = cs.filter(c => c.memberId === 'me'), bo = old.filter(c => !my.includes(c.stt));
       if (bo.some(c => x.S.kys.some(k => k.chanId === c.id) || x.S.pays.some(p => p.chanId === c.id))) return toast('⚠️ Không bỏ được chân đã có tiền đóng / đã hốt');
       if (my.some(n => { const c = cs.find(y => y.stt === n); return c && c.memberId !== 'me' && x.S.kys.some(k => k.chanId === c.id); })) return toast('⚠️ Chân này người khác đã hốt – chọn STT khác'); }
@@ -663,7 +667,7 @@ window.hvDaNhan2 = (uid, did, k) => selfEdit(uid, s => { const ky = s.kys.find(y
 function cachTinh(d, k, p, cS, cC, N, th1) { const nS = cS.length, nC = cC.length, nA = nS + nC; if (!nA) return '';
   const tham = dauLike(d) ? (p.ky ? p.ky.tham || 0 : 0) : p.tham || 0, hui = d.gop * nA, tru = tham * nS, thuc = hui - tru, thao = th1 * nS, tong = thuc + thao, f = v => money(Math.round(v / N));
   const row = (a, v, cls) => `<tr class="${cls || ''}"><td>${a}</td><td>${money(v)}</td>${N > 1 ? `<td>${f(v)}/ngày</td>` : ''}</tr>`;
-  return `<div class="hv-sub">🧮 Cách tính kỳ ${k}${nA > 1 ? ` (${nA} chân${nC ? `: ${nS} sống, ${nC} chết` : ''})` : ''}</div><table class="ct-tb"><tr><th>Khoản tiền</th><th>${nA > 1 ? 'Tổng ' + nA + ' chân' : '1 chân'}</th>${N > 1 ? `<th>Chia ${N} ngày</th>` : ''}</tr>
+  return `${nA === 1 ? `<div class="f-note">Bạn đang có <b>1 chân</b> trong dây này. Chơi nhiều chân: bấm <b>✏️ Sửa</b> dây → ô <b>Số chân của tôi</b>.</div>` : ''}<div class="hv-sub">🧮 Cách tính kỳ ${k}${nA > 1 ? ` (${nA} chân${nC ? `: ${nS} sống, ${nC} chết` : ''})` : ''}</div><table class="ct-tb"><tr><th>Khoản tiền</th><th>${nA > 1 ? 'Tổng ' + nA + ' chân' : '1 chân'}</th>${N > 1 ? `<th>Chia ${N} ngày</th>` : ''}</tr>
     ${row('Tiền hụi' + (nA > 1 ? ` (${nA} × ${money(d.gop)})` : ''), hui)}${nS && tham ? row('Trừ thăm' + (nS > 1 ? ` (${nS} chân sống)` : ''), -tru) : ''}${row('Tiền góp thực tế', thuc, 'b')}${thao ? row('Thảo kỳ 1' + (nS > 1 ? ` (${nS} × ${money(th1)})` : ''), thao) : ''}${row('Tổng góp kỳ ' + k, tong, 'tong')}</table>
     ${Math.abs(tong - p.due) > 1 ? `<div class="f-note">Số phải góp thực tế: <b>${money(p.due)}</b></div>` : ''}${k === 1 && th1 ? `<div class="f-note" style="margin:4px 0 0">Từ kỳ 2: hết thảo kỳ 1 → mỗi chân sống góp <b>${money(d.gop - tham)}</b> ${lanGopN(d, 2) > 1 ? ` (${money(Math.round((d.gop - tham) / lanGopN(d, 2)))}/ngày)` : ''}.</div>` : ''}${dauLike(d) && !p.ky ? '<div class="f-note">Thăm chỉ biết khi khui – số trên là tối đa.</div>' : ''}`; }
 function hvPhieuGop(uid, did, k) { const d = day(did), p = phieuOf(d, k), N = p.N, td = d0(new Date()), bd = d0(lanNgay(d, k, 1)), kt = d0(lanNgay(d, k, N));
