@@ -163,7 +163,7 @@ H.day = (uid, did) => {
   const cnt = (k, v) => all.filter(y => (k === 'loai' ? y.d.loai : ttOf(y.d)) === v).length;
   const chip = (k, v, t) => { const n = v === 'all' ? all.length : cnt(k, v); return n || v === 'all' || DF[k] === v ? `<button class="${DF[k] === v ? 'on' : ''}" onclick="DF.${k}='${v}';render()">${t} <small>${n}</small></button>` : ''; };
   const TT_TAG = { tamdung: '<span class="sh-st vang">⏸ Tạm dừng</span>', ketthuc: '<span class="sh-st xam">🏁 Kết thúc</span>' };
-  const left = chuFilter() + card(`📚 Danh sách dây hụi (${ds.length}/${all.length})`, `<input class="inp hv-q" placeholder="🔍 Tìm tên dây / chủ hụi" oninput="hvLoc(this,'.hv-day-ls')">
+  const left = chuFilter() + card(`📚 Danh sách dây hụi (${ds.length}/${all.length})`, `${hvSelf() ? `<button class="hv-btn day-add" onclick="hvDayForm()">➕ Tạo dây hụi mới</button>` : ''}<input class="inp hv-q" placeholder="🔍 Tìm tên dây / chủ hụi" oninput="hvLoc(this,'.hv-day-ls')">
       <div class="df-chips">${chip('tt', 'all', 'Tất cả')}${chip('tt', 'chay', '▶️ Đang chơi')}${chip('tt', 'tamdung', '⏸ Tạm dừng')}${chip('tt', 'ketthuc', '🏁 Kết thúc')}</div>
       <div class="df-chips">${chip('loai', 'all', 'Mọi loại')}${chip('loai', 'dau', 'Đấu')}${chip('loai', 'gop', 'Góp')}${chip('loai', 'codinh', 'Xếp kỳ')}${chip('loai', 'botham', 'Thăm CĐ')}${chip('loai', 'hotky1', 'Hốt kỳ 1')}${chip('loai', 'tuychinh', 'Tùy chỉnh')}</div>
       <div class="hv-day-ls">${ds.map(y => `<div class="hv-it c${y.x.ci} ${y === cur ? 'on' : ''}" data-s="${esc((y.d.ten + ' ' + y.x._S.owner.name + ' ' + (y.x._S.owner.shop || '')).toLowerCase())}" onclick="window.hvCuon=1;go('#/day/${y.x.uid}/${y.d.id}')"><span class="av" style="color:${mauDay(y.d)}">💰</span><div class="tx"><b style="color:${mauDay(y.d)}">${esc(y.d.ten)}</b> ${TT_TAG[ttOf(y.d)] || ''}<br>Chủ hụi: ${esc(y.x._S.owner.name)} · ${esc(loaiName(y.d))}<br>💵 ${money(y.d.gop)} · ${y.d.soChan} chân · Kỳ ${y.done}/${y.d.soKy} (còn ${Math.max(0, y.d.soKy - y.done)})<br>🦶 Bạn: ${y.song ? `<span class="c-green">${y.song} sống</span>` : ''}${y.song && y.chet ? ', ' : ''}${y.chet ? `<span class="c-red">${y.chet} chết</span>` : ''}</div>${y.x.self ? `<button class="day-pen" title="Sửa dây" onclick="event.stopPropagation();hvDayForm('${y.x.uid}','${y.d.id}')">✏️</button>` : ''}<span class="ar">›</span></div>`).join('') || '<div class="empty">Không có dây phù hợp</div>'}</div>`);
@@ -185,7 +185,7 @@ H.day = (uid, did) => {
       card('👑 Lịch hốt hụi', hs.map(h => kv('🏆 ' + (h.st === 'dahot' ? 'Ngày hốt' : h.st === 'hot' ? 'Ngày hốt (đã xếp)' : 'Kỳ khui tới'), fdate(h.dt) + ' ' + tt(HOT_TT, h.st)) + kv('💰 Kỳ / tiền', pad(h.k) + '/' + pad(d.soKy) + (h.tien != null ? ' · ' + money(h.tien) : ''))).join('') + kv('🎁 Hình thức', esc(HINH_THUC[hotMode(d)] || loaiName(d)))))
     + (cur.x.self ? '' : soHuiCard(d, ''))
     + qk([['🔍', 'Xem chân<br>của bạn', `hvChan('${cur.x.uid}','${d.id}')`], ['🕘', 'Lịch sử<br>đóng tiền', `hvLs('${cur.x.uid}','${d.id}')`], ['📜', 'Chi tiết<br>dây hụi', `hvCt('${cur.x.uid}','${d.id}')`], ['📝', 'Ghi chú<br>riêng', `hvNote('${d.id}')`], ['🧾', 'Xem bill<br>đóng hụi', `go('#/bill/${cur.x.uid}/')`]]);
-  return two(left + addBtn, right);
+  return two(left, right);
 };
 /* ---------- Thông tin dây · chân của tôi · tiền góp ---------- */
 const giaoOf = (d, k) => d.loai === 'gop' ? ngayGiao(d, k) : kyDate(d, k);
