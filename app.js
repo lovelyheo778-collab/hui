@@ -443,6 +443,41 @@ const lgVal = () => [($('#lgEmail').value || '').trim(), $('#lgPass').value];
 window.fbLogin = async () => { const [em, pw] = lgVal(); if (!em) return toast('⚠️ Nhập email'); try { await FB.signInWithEmailAndPassword(fbAuth, em, pw); toast('🎉 Đăng nhập thành công'); } catch (e) { toast('⚠️ ' + fbErr(e)); } };
 window.fbRegister = async () => { const [em, pw] = lgVal(); if (!em) return toast('⚠️ Nhập email và mật khẩu rồi bấm Tạo tài khoản'); try { await FB.createUserWithEmailAndPassword(fbAuth, em, pw); toast('🎉 Đã tạo tài khoản mới – dữ liệu trống, vào Cài đặt bấm 📦 Dữ liệu mẫu nếu muốn thử nhanh'); } catch (e) { toast('⚠️ ' + fbErr(e)); } };
 window.fbForgot = async () => { const [em] = lgVal(); if (!em) return toast('⚠️ Nhập email trước'); try { await FB.sendPasswordResetEmail(fbAuth, em); toast('📧 Đã gửi email đặt lại mật khẩu'); } catch (e) { toast('⚠️ ' + fbErr(e)); } };
+/* ---- NHẬP DỮ LIỆU từ app khác (mã nhập do trợ lý chép từ hình chụp) ----
+ Mã = JSON: { "loai":"chu"|"hv", ... }. Mỗi dây: { ten, loai:"dau|gop|codinh|botham", gop, thao, tham (thăm cố định), soChan, soKy, chuKy, soNgay, batDau:"YYYY-MM-DD", gio,
+   chans:["Tên|SĐT", ...] (chủ hụi: theo STT) | my:[STT của tôi] (hụi viên),
+   kys:[{ k, hot: STT | "toi", tham, ngay }], chuaDong:[k | "k:STT"] (kỳ chưa đóng; mặc định các kỳ đã khui đều đã đóng) } */
+function nhapDocMa(txt) { const t = String(txt || '').trim().replace(/^[^{]*/, '').replace(/[^}]*$/, ''); try { return JSON.parse(t); } catch (e) { return null; } }
+function nhapDay(s, o, memId) { // tạo dây + chân + kỳ + tiền đóng vào s; memId(stt) → memberId
+  const soChan = +o.soChan || (o.chans || []).length; if (!o.ten || !(+o.gop) || soChan < 2) throw new Error('Dây "' + (o.ten || '?') + '" thiếu tên / tiền hụi / số chân');
+  const loai = ['dau', 'gop', 'codinh', 'botham'].includes(o.loai) ? o.loai : 'dau';
+  const d = { id: uid('d'), ten: o.ten, ma: o.ma || '', loai, chuKy: o.chuKy || 'thang', soNgay: +o.soNgay || 1, soChan, soKy: +o.soKy || soChan, gop: +o.gop, hoaHong: +o.thao || 0, thaoDV: 'd', kieuThao: 'khihot',
+    thamCD: loai === 'botham' ? +o.tham || 0 : 0, cachHot: loai === 'gop' ? 'xepky' : loai === 'botham' ? 'thamcd' : 'dau', batDau: o.batDau || ymd(new Date()), gioKhui: o.gio ? [o.gio] : ['19:00'], buoi: ['chieu'],
+    phiThamGia: 0, buoc: 10000, giaSan: 0, tienDan: 0, trangThai: 'chay', quyDinh: o.ghiChu || '', bankId: (s.banks[0] || {}).id || '' };
+  s.days.push(d); const cs = []; for (let i = 1; i <= soChan; i++) { const c = { id: uid('c'), dayId: d.id, memberId: memId(i), stt: i }; cs.push(c); s.chans.push(c); }
+  const S0 = S; S = s; try {
+    (o.kys || []).slice().sort((a, b) => a.k - b.k).forEach(x => { const st = x.hot === 'toi' ? (cs.find(c => c.memberId === 'me' && !wonKy(s, c)) || {}).stt : +x.hot;
+      let c = cs.find(c2 => c2.stt === st && !wonKy(s, c2)); if (!c) c = cs.find(c2 => c2.memberId !== 'me' && !wonKy(s, c2)); if (!c) throw new Error('Dây "' + o.ten + '": kỳ ' + x.k + ' không còn chân sống để hốt');
+      if (x.ngay && x.ngay !== ymd(kyDate(d, x.k))) { d.lich = d.lich || {}; d.lich[x.k] = x.ngay; }
+      s.kys.push({ id: uid('k'), dayId: d.id, k: +x.k, chanId: c.id, tham: loai === 'gop' || loai === 'codinh' ? 0 : (x.tham != null ? +x.tham : d.thamCD), cach: loai === 'dau' ? 'dau' : 'xepky', date: kyDate(d, +x.k).toISOString(), bids: [] }); });
+    const no = new Set((o.chuaDong || []).map(String)), done = doneKy(s, d);
+    for (let k = 1; k <= done; k++) cs.forEach(c => { if (no.has(String(k)) || no.has(k + ':' + c.stt)) return; const a = dueOf(s, d, c, k); if (a > 0) s.pays.push({ id: uid('p'), dayId: d.id, chanId: c.id, k, amount: a, method: 'tm', note: 'Nhập từ app cũ', t: kyDate(d, k).toISOString() }); });
+  } finally { S = S0; }
+  if (d.trangThai === 'chay' && doneKy(s, d) >= d.soKy) d.trangThai = 'ketthuc';
+  return d;
+}
+const NHAP_HD = `<div class="f-note" style="margin:0 0 6px">Dán <b>mã nhập</b> (trợ lý chép từ hình chụp app cũ của bạn) vào ô dưới rồi bấm <b>Xem trước</b>. Dữ liệu được <b>thêm vào</b>, không xóa dây đang có.</div><textarea class="inp" id="nhMa" rows="7" placeholder='{"loai":"chu","day":[...]}' style="font-family:monospace;font-size:12px"></textarea><div id="nhXem" class="f-note"></div>`;
+// App Chủ Hụi
+window.nhapDuLieu = () => { const m = modal(`${cardH('📥', 'Nhập dữ liệu từ app khác')}${NHAP_HD}<div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Hủy</button><button class="btn btn-white" id="nhXemBtn">👁 Xem trước</button><button class="btn btn-pink" id="nhOk" disabled>📥 Nhập</button></div>`);
+  const thu = () => { const o = nhapDocMa($('#nhMa', m).value); if (!o || !Array.isArray(o.day)) throw new Error('Mã chưa đúng – kiểm tra lại đã dán đủ'); const s = JSON.parse(JSON.stringify(S)), n0 = s.members.length;
+    if (o.chuHui && !s.days.length) Object.assign(s.owner, { name: o.chuHui.ten || s.owner.name, shop: o.chuHui.shop || s.owner.shop, phone: o.chuHui.sdt || s.owner.phone });
+    const ds = o.day.map(x => nhapDay(s, x, i => { const [ten, sdt] = String((x.chans || [])[i - 1] || ('Chân ' + i)).split('|').map(v => (v || '').trim());
+      let mm = s.members.find(y => y.name.toLowerCase() === ten.toLowerCase() && (!sdt || !y.phone || normPhone(y.phone) === normPhone(sdt)));
+      if (!mm) { mm = { id: uid('m'), name: ten, phone: sdt || '', joined: ymd(new Date()) }; s.members.push(mm); } else if (sdt && !mm.phone) mm.phone = sdt; return mm.id; }));
+    return { s, ds, moi: s.members.length - n0 }; };
+  $('#nhXemBtn', m).onclick = () => { try { const r = thu(); $('#nhXem', m).innerHTML = `✅ Đọc được <b>${r.ds.length} dây</b>, thêm <b>${r.moi} hụi viên mới</b>:<br>` + r.ds.map(d => `• ${esc(d.ten)} – ${money(d.gop)} · ${d.soChan} chân · đã khui ${r.s.kys.filter(k => k.dayId === d.id).length}/${d.soKy} kỳ`).join('<br>'); $('#nhOk', m).disabled = false; } catch (e) { $('#nhXem', m).innerHTML = `<span class="c-red">⚠️ ${esc(e.message)}</span>`; $('#nhOk', m).disabled = true; } };
+  $('#nhOk', m).onclick = () => { try { const r = thu(); S = r.s; log('Nhập dữ liệu', r.ds.length + ' dây'); save(); closeModal(); toast(`📥 Đã nhập ${r.ds.length} dây`); go('#/days'); render(); } catch (e) { toast('⚠️ ' + e.message); } };
+};
 window.xoaHet = () => askConfirm('Xóa TOÀN BỘ dây hụi, hụi viên, thu chi, phiếu của tài khoản này? Không khôi phục được.', () => { const u = S.uid, o = S.owner, bk = S.banks; S = emptyS(); S.uid = u; S.owner = o; S.banks = bk; save(); toast('🗑 Đã xóa hết dữ liệu'); go('#/home'); });
 window.xoaDayHet = () => askConfirm(`Xóa TẤT CẢ ${S.days.length} dây hụi (kèm kỳ khui, tiền đóng, phiếu giao, tất toán)? Hụi viên, tên tiệm, ngân hàng được GIỮ LẠI để tạo dây mới. Không khôi phục được.`, () => { S.days = []; S.chans = []; S.kys = []; S.pays = []; S.bills = []; S.tatToan = []; S.sangs = []; S.phat = []; S.hvBao = []; S.logs = []; save(); toast('🗑 Đã xóa hết dây hụi – tạo dây mới nhé'); go('#/home'); });
 window.duLieuMau = () => askConfirm('Thay dữ liệu hiện tại bằng dữ liệu mẫu (4 dây, 12 hụi viên) để thử?', () => { const u = S.uid; S = seed(); S.uid = u; save(); toast('📦 Đã tải dữ liệu mẫu'); go('#/home'); });
@@ -1737,7 +1772,7 @@ R.license = () => `${header('Bản quyền ứng dụng', '', 'Một số điệ
   </div>
   <div class="card mt"><b>ℹ️ Lưu ý:</b> 1 số điện thoại dùng cả 2 app • Bản quyền 2 app riêng biệt • Mua PRO app nào chỉ mở khóa app đó. (Bản demo: bản quyền chỉ mô phỏng – bản chính kiểm tra tại máy chủ.)</div></div>`;
 R.settings = () => `${header('App Chủ Hụi', '⚙️ Cài Đặt Ứng Dụng')}
-  <div class="wrap"><div class="card mt" style="background:#fff6f6;border-color:#f5b5b5"><span><b>🗑 Dữ liệu</b><br><small>${S.days.length} dây · ${S.members.length} hụi viên – xóa để bắt đầu từ đầu, hoặc tải dữ liệu mẫu để thử</small></span><span class="dl-btns"><button class="btn btn-white btn-sm" onclick="duLieuMau()">📦 Dữ liệu mẫu</button><button class="btn btn-white btn-sm" onclick="xoaDayHet()">🗑 Xóa dây (giữ HV)</button><button class="btn btn-white btn-sm" onclick="xoaHet()">🗑 Xóa hết</button></span></div><div class="card mt row between" style="gap:8px"><b>🎨 Giao diện: ${esc((billTh() || [])[0] || '')} · ${esc(BILL_DC[billDc()][1])}</b><button class="btn btn-pink btn-sm" onclick="doiNenBill()">Đổi màu & trang trí</button></div><div class="card mt">${cardH('🏠', 'Thông tin chủ hụi (hiện trên bill)')}
+  <div class="wrap"><div class="card mt" style="background:#fff6f6;border-color:#f5b5b5"><span><b>🗑 Dữ liệu</b><br><small>${S.days.length} dây · ${S.members.length} hụi viên – xóa để bắt đầu từ đầu, hoặc tải dữ liệu mẫu để thử</small></span><span class="dl-btns"><button class="btn btn-white btn-sm" onclick="nhapDuLieu()">📥 Nhập dữ liệu</button><button class="btn btn-white btn-sm" onclick="duLieuMau()">📦 Dữ liệu mẫu</button><button class="btn btn-white btn-sm" onclick="xoaDayHet()">🗑 Xóa dây (giữ HV)</button><button class="btn btn-white btn-sm" onclick="xoaHet()">🗑 Xóa hết</button></span></div><div class="card mt row between" style="gap:8px"><b>🎨 Giao diện: ${esc((billTh() || [])[0] || '')} · ${esc(BILL_DC[billDc()][1])}</b><button class="btn btn-pink btn-sm" onclick="doiNenBill()">Đổi màu & trang trí</button></div><div class="card mt">${cardH('🏠', 'Thông tin chủ hụi (hiện trên bill)')}
     <div class="field"><label>Tên tiệm hụi</label><input class="inp" id="s_shop" value="${esc(S.owner.shop)}"></div>
     <div class="field"><label>Điện thoại</label><input class="inp" id="s_phone" value="${esc(S.owner.phone)}"></div>
     <div class="field"><label>Địa chỉ</label><input class="inp" id="s_addr" value="${esc(S.owner.address)}"></div>

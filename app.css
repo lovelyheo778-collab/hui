@@ -659,6 +659,6 @@ table.t td .tag{white-space:normal;line-height:1.2}
   .stat .lb{font-size:11.5px}
   .stat.mini .bub{width:36px;height:36px;font-size:19px}.stat.mini .lb{font-size:11px}
 }
-.dl-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.dl-btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
 .dl-btns .btn{width:100%;padding:6px 4px;font-size:12px;line-height:1.15;white-space:normal}
 .dl-btns small{font-size:10px;font-weight:700}
