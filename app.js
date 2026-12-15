@@ -2172,4 +2172,8 @@ if (CLOUD && !window.HV) {
   window.addEventListener('hashchange', () => { fbDefer = false; });
   document.addEventListener('focusout', () => setTimeout(() => { if (fbDefer && !fbBusy()) { fbDefer = false; render(); } }, 300));
 }
+// 👁 nút hiện / ẩn mật khẩu cho mọi ô mật khẩu (cả App Chủ Hụi và App Hụi Viên)
+function pwEyes(root) { (root || document).querySelectorAll('input[type=password]:not([data-eye])').forEach(i => { i.dataset.eye = 1; const w = document.createElement('span'); w.className = 'pw-wrap'; i.parentNode.insertBefore(w, i); w.appendChild(i);
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'pw-eye'; b.title = 'Hiện mật khẩu'; b.textContent = '👁'; b.onclick = e => { e.preventDefault(); const an = i.type === 'password'; i.type = an ? 'text' : 'password'; b.textContent = an ? '🙈' : '👁'; b.title = an ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'; i.focus(); }; w.appendChild(b); }); }
+new MutationObserver(() => pwEyes()).observe(document.documentElement, { childList: true, subtree: true });
 if (!window.HV) { load(); render(); }
