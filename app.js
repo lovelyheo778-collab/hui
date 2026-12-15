@@ -1177,7 +1177,7 @@ function bothamCard(d, id, k, song) {
 const giamTxt = d => `người âm trên ${money(d.amNguong ?? d.gop)} còn ${d.mucAm ?? 30}% cơ hội trúng`;
 const gopDau = d => hotMode(d) === 'dau';
 // Hụi góp: khui chốt người hốt → hụi viên còn lại góp hết chu kỳ → giao tiền vào ngày cuối chu kỳ (= ngày khui kỳ sau)
-const ngayGiao = (d, k) => addDays(kyDate(d, k + 1), -1); // ngày góp cuối của chu kỳ: khui ngày 1, chu kỳ 5 ngày → giao ngày 5
+const ngayGiao = (d, k) => d.giaoSau > 0 ? addDays(kyDate(d, k), +d.giaoSau) : addDays(kyDate(d, k + 1), -1); // ngày góp cuối của chu kỳ: khui ngày 1, chu kỳ 5 ngày → giao ngày 5
 const d0 = x => { const t = new Date(x); t.setHours(0, 0, 0, 0); return t; };
 const choGiao = (d, k) => d.loai === 'gop' && d0(new Date()) < d0(ngayGiao(d, k));
 const luatGop = d => d.loai === 'gop' ? 'Kỳ hốt: người hốt được trừ kỳ này – không phải đóng; hụi viên còn lại góp bình thường. Ngày giao tiền (cuối chu kỳ góp) mới hiện số tiền thực nhận. Từ kỳ sau người hốt góp lại bình thường.' : '';
