@@ -248,3 +248,5 @@ html { background: #ffe9a8; } body.hvapp { min-height: 100vh; }
 .hvapp .dk-khac{margin-top:8px;border:1px dashed #d9b8f0;border-radius:12px;padding:6px 10px}
 .hvapp .dk-khac summary{font-weight:800;font-size:13px;color:#7a3fb0;cursor:pointer}
 .hvapp .day-add{width:100%;margin:0 0 8px;background:linear-gradient(135deg,#ff7a2f,#e8501a);color:#fff;font-size:16px;font-weight:900;padding:11px;border:0;border-radius:14px;box-shadow:0 3px 0 #b8400f}
+.hvapp .hot-pick{cursor:pointer;background:#fff6e0;border-radius:10px;padding:6px 8px!important}
+.hvapp .hot-pick{display:flex;justify-content:space-between;align-items:center}.hvapp .hot-pick>span:last-child{margin-left:auto;text-align:right}

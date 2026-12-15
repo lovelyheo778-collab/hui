@@ -218,7 +218,7 @@ function dayInfo(x, d) { const done = selfDone(d), cs = memberInDay(S, d, ME).ch
     + `<button class="hv-btn w" style="width:100%;margin-top:8px" onclick="hvLs('${x.uid}','${d.id}')">🕘 Lịch sử góp tiền</button>`);
   return duo(info, chan, tien); }
 /* ---------- Sổ hụi của dây: từng kỳ ai hốt, thăm, mình đóng bao nhiêu + lời/lỗ ---------- */
-const autoKy = d => d.loai !== 'hotky1' && !dauLike(d) && hotMode(d) === 'xepky'; // xếp kỳ + thăm cố định: tự khui theo lịch, không cần ghi kết quả
+const autoKy = d => d.loai !== 'hotky1' && !dauLike(d) && ['xepky', 'botham'].includes(hotMode(d)); // xếp kỳ + thăm cố định: tự khui theo lịch, không cần ghi kết quả
 const selfDone = d => d.loai === 'hotky1' || autoKy(d) ? (() => { const t = D0(); let n = 0; for (let k = 1; k <= d.soKy; k++) if (d0(kyDate(d, k)) <= t) n = k; return Math.max(n, d.loai === 'hotky1' ? 0 : doneKy(S, d)); })() : doneKy(S, d);
 function soHui(d) { const r = memberInDay(S, d, ME), cs = r.chans, my = new Set(cs.map(c => c.id)), done = selfDone(d), all = daysChans(S, d.id), hk1 = d.loai === 'hotky1';
   const rows = []; for (let k = 1; k <= d.soKy; k++) { const ky = kyOf(S, d.id, k), c = ky ? all.find(x => x.id === ky.chanId) : cs.find(x => wonP(S, x) === k), mine = c && my.has(c.id);
@@ -563,7 +563,7 @@ window.hvDayForm = (uid, did) => { const db = selfDB(); if (!db.list.length) ret
       if (coKy && !hk) s.chans.filter(c => c.dayId === dd.id).forEach(c => { c.memberId = my.includes(c.stt) ? 'me' : 'x'; });
       if (!coKy) { s.chans = s.chans.filter(c => c.dayId !== dd.id); if (hk) { const c = { id: uid0('c'), dayId: dd.id, memberId: 'me', stt: 1 }; s.chans.push(c); dd.nguoiNhan = c.id; dd.ngayGiao = new Date(dd.batDau + 'T08:00').toISOString(); }
         else for (let i = 1; i <= soKy; i++) s.chans.push({ id: uid0('c'), dayId: dd.id, memberId: my.includes(i) ? 'me' : 'x', stt: i }); }
-      setTimeout(() => go('#/day/' + u + '/' + dd.id), 0); }, d ? '✔ Đã lưu dây' : hk ? '🎉 Đã thêm dây HK1 – mỗi ngày bấm Đánh dấu đã đóng' : '🎉 Đã thêm dây – ghi kỳ khui mỗi lần chủ hụi khui nhé'); };
+      setTimeout(() => go('#/day/' + u + '/' + dd.id), 0); }, d ? '✔ Đã lưu dây' : hk ? '🎉 Đã thêm dây HK1 – mỗi ngày bấm Đánh dấu đã đóng' : (autoKy(o) ? '🎉 Đã thêm dây – app tự khui theo lịch' : '🎉 Đã thêm dây – ghi kỳ khui mỗi lần chủ hụi khui nhé')); };
 };
 window.hvDayXoa = (uid, did) => askConfirm('Xóa dây này và mọi kỳ, tiền đóng đã ghi?', () => selfEdit(uid, s => { s.days = s.days.filter(d => d.id !== did); s.chans = s.chans.filter(c => c.dayId !== did); s.kys = s.kys.filter(k => k.dayId !== did); s.pays = s.pays.filter(p => p.dayId !== did); setTimeout(() => go('#/day'), 0); }, '🗑 Đã xóa dây'));
 
@@ -591,6 +591,21 @@ window.hvGhiKy = (uid, did) => { ldU(uid); const d = day(did), done = doneKy(S, 
       if (dong) daysChans(s, did).filter(c => c.memberId === 'me').forEach(c => { const a = dueOf(s, dd, c, k) - paidOf(s, c.id, k); if (a > 0) s.pays.push({ id: uid0('p'), dayId: did, chanId: c.id, k, amount: a, method: 'tm', note: 'Tự ghi', t: new Date(ng + 'T12:00').toISOString() }); });
     }, `✔ Đã ghi kỳ ${pad(k)}`); };
 };
+function hotRow(uid, d, k, p) { if (!autoKy(d) || !isSelf(uid)) return ''; const cs = daysChans(S, d.id), w = p.ky ? cs.find(c => c.id === p.ky.chanId) : cs.find(c => wonP(S, c) === k);
+  const t = w && w.memberId === ME ? `<b class="c-green">👑 Tôi hốt – chân ${w.stt}</b>` : '<b>👥 Người khác</b>';
+  return `<div class="hv-kv hot-pick" onclick="hvChonHot('${uid}','${d.id}',${k})"><span>👑 Người hốt</span><span>${t} <small class="c-blue">đổi ›</small></span></div>`; }
+window.hvChonHot = (uid, did, k) => { ldU(uid); const d = day(did), ky = kyOf(S, did, k), cs = daysChans(S, did), cur = ky ? ky.chanId : (cs.find(c => wonP(S, c) === k) || {}).id;
+  const mine = cs.filter(c => c.memberId === ME && (!wonKy(S, c) || wonKy(S, c) === k)), curMe = cs.some(c => c.id === cur && c.memberId === ME);
+  const m = modal(`${cardH('👑', `Người hốt kỳ ${pad(k)} – ${esc(d.ten)}`)}<div class="f-note" style="margin:0 0 6px">Thăm cố định <b>${money(thamMD(d))}</b>. Người khác hốt thì không cần chọn.</div>
+    <button class="hv-btn ${curMe ? 'w' : 'o'}" style="width:100%;margin-top:6px" onclick="hvDatHot('${uid}','${did}',${k},'x')">👥 Người khác${curMe ? '' : ' ✔'}</button>
+    ${mine.map(c => `<button class="hv-btn ${c.id === cur ? 'o' : 'w'}" style="width:100%;margin-top:6px" onclick="hvDatHot('${uid}','${did}',${k},'${c.id}')">👑 Tôi hốt – chân ${c.stt}${c.id === cur ? ' ✔' : ''}</button>`).join('') || '<div class="empty">Các chân của bạn đã hốt hết</div>'}
+    <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`); };
+window.hvDatHot = (uid, did, k, ai) => selfEdit(uid, s => { const dd = s.days.find(y => y.id === did); let kk = s.kys.find(y => y.dayId === did && y.k === k);
+  const fr = daysChans(s, did).filter(c => c.memberId !== 'me' && (!wonKy(s, c) || wonKy(s, c) === k)), cc = kk && s.chans.find(c => c.id === kk.chanId);
+  const cid = ai !== 'x' ? ai : cc && cc.memberId !== 'me' ? cc.id : (fr.find(c => wonP(s, c) === k) || fr.find(c => !wonP(s, c)) || fr[0] || {}).id;
+  if (!cid) return toast('⚠️ Không còn chân người khác');
+  if (!kk) { kk = { id: uid0('k'), dayId: did, k, chanId: cid, tham: thamMD(dd), cach: 'xepky', date: kyDate(dd, k).toISOString(), bids: [] }; s.kys.push(kk); } else kk.chanId = cid;
+  setTimeout(() => { document.querySelectorAll('.modal-bg').forEach(e => e.remove()); hvPhieu(uid, did, k); }, 0); }, ai === 'x' ? '✔ Kỳ ' + pad(k) + ': người khác hốt' : '👑 Kỳ ' + pad(k) + ': bạn hốt');
 window.hvSuaKy = (uid, did, k) => { ldU(uid); const d = day(did), ky = kyOf(S, did, k) || (autoKy(d) ? { k, chanId: (daysChans(S, did).find(c => wonP(S, c) === k) || {}).id, tham: thamMD(d) } : null); if (!ky) return toast('Kỳ này chưa ghi');
   const cs = daysChans(S, did), w0 = c => { const w = wonKy(S, c); return !w || w === k; }, mine = cs.filter(c => c.memberId === ME && w0(c)), others = cs.filter(c => c.memberId !== ME && w0(c)), cur = cs.find(c => c.id === ky.chanId);
   const thOn = !(!dauLike(d) && !(d.loai === 'gop' && d.cachHot === 'dau') && !thamMD(d) && !ky.tham);
@@ -710,7 +725,7 @@ function hvPhieuGop(uid, did, k) { const d = day(did), p = phieuOf(d, k), N = p.
   const m = modal(`${cardH('🧾', esc(d.ten))}
     <div class="gd-hd"><div><b>KỲ ${k}/${d.soKy} – ${N} NGÀY GÓP</b><span class="gd-bd ${badge[1]}">${badge[0]}</span></div><div class="gd-2"><div><small>Ngày bắt đầu</small><b>${fdate(bd)}</b></div><div><small>Ngày kết thúc</small><b>${fdate(kt)}</b></div></div></div>
     ${p.hot ? `<div class="phieu-top hot">👑 Kỳ này bạn hốt (chân ${p.hot.stt}) · thực nhận <b>${money(p.nhan)}</b><br><small>Giao tiền ${fdate(giaoOf(d, k))} · ${p.ky && p.ky.daNhan ? '✅ Đã nhận ' + fdate(p.ky.daNhan) : td < d0(giaoOf(d, k)) ? '⏳ Chờ giao' : '💰 Tới ngày giao – chưa nhận'}</small> ${p.ky ? `<button class="btn-sm" onclick="hvDaNhan2('${uid}','${did}',${k})">${p.ky && p.ky.daNhan ? '↩ Chưa nhận' : '✅ Đã nhận tiền'}</button>` : '<br><small>(theo thứ tự xếp kỳ)</small>'}</div>` : ''}
-    <div class="ps">
+    <div class="ps">${hotRow(uid, d, k, p).replace('class="hv-kv hot-pick"', 'class="ps-r hot-pick"')}
     <div class="ps-r"><span>Đóng phí</span><b class="ps-big ${p.con ? 'c-red' : 'c-green'}">${p.con ? 'Chưa đóng' : 'Đã xong'}</b>${p.con ? `<button class="ps-x" title="Góp xong" onclick="hvGopNhanh('${uid}','${did}',${k},${p.con},'Góp xong')">$</button>` : ''}</div>
     ${r('Chân sống', nm(cS) + (cS.length > 1 ? ` · ${cS.length} chân` : ''))}${cC.length ? r('Chân chết', nm(cC) + (cC.length > 1 ? ` · ${cC.length} chân` : '')) : ''}
     ${r('Tổng phải góp', money(p.due), 'c-red')}${r('Tổng đã góp', money(p.paid), 'c-green')}${p.paid > p.due ? r('Góp dư', money(p.paid - p.due), 'c-blue') : ''}
@@ -731,7 +746,7 @@ window.hvPhieu = (uid, did, k, full) => { ldU(uid); const d = day(did), p = phie
   if (!full && p.N > 1 && p.due > 0) return hvPhieuGop(uid, did, k);
   const m = modal(`${cardH('🧾', `Phiếu kỳ ${pad(k)}/${pad(d.soKy)} – ${esc(d.ten)}`)}
     <div class="phieu-top ${p.hot ? 'hot' : ''}">${p.hot ? `👑 <b>HỐT HỤI</b>${p.ky ? '' : ' <small>(theo xếp kỳ)</small>'} – chân ${p.hot.stt}${p.nhan ? ` · nhận <b>${money(p.nhan)}</b>` : ''}` : `💵 <b>ĐÓNG HỤI</b>${p.uoc ? ' <small>(kỳ chưa khui – tạm tính)</small>' : ''}`}</div>
-    ${kv('🗓️ Ngày khui', fdate(p.date))}${d.loai === 'gop' ? kv('💰 Ngày giao tiền', fdate(giaoOf(d, k))) : ''}${p.hot && d.loai !== 'hotky1' ? (rc => kv('👑 Tiền hốt', money(rc.total)) + (rc.hoaHong ? kv('✂️ Thảo trừ', '−' + money(rc.hoaHong)) : '') + (rc.dan ? kv('➖ Tiền dằn', '−' + money(rc.dan)) : '') + kv('🎁 Thực nhận', `<span class="c-green">${money(rc.net)}</span>`)
+    ${kv('🗓️ Ngày khui', fdate(p.date))}${hotRow(uid, d, k, p)}${d.loai === 'gop' ? kv('💰 Ngày giao tiền', fdate(giaoOf(d, k))) : ''}${p.hot && d.loai !== 'hotky1' ? (rc => kv('👑 Tiền hốt', money(rc.total)) + (rc.hoaHong ? kv('✂️ Thảo trừ', '−' + money(rc.hoaHong)) : '') + (rc.dan ? kv('➖ Tiền dằn', '−' + money(rc.dan)) : '') + kv('🎁 Thực nhận', `<span class="c-green">${money(rc.net)}</span>`)
       + kv('📦 Giao tiền', p.ky && p.ky.daNhan ? `<span class="c-green">✅ Đã nhận ${fdate(p.ky.daNhan)}</span>` : d0(new Date()) < d0(giaoOf(d, k)) ? `⏳ Chờ giao (${fdate(giaoOf(d, k))})` : '<span class="c-red">💰 Đã tới ngày giao – chưa nhận</span>')
       + `<div class="f-note" style="margin:4px 0">Kỳ bạn hốt: chân ${p.hot.stt} <b>không phải góp</b> kỳ này. Các kỳ sau góp đủ ${money(d.gop)}/kỳ.${d.loai === 'gop' ? ` Tiền nhận chỉ tính vào ngày giao ${fdate(giaoOf(d, k))}.` : ''}</div>`)(receiveOf(S, d, k, p.hot.id)) : ''}${kv('🎯 Thăm kêu', p.ky || !dauLike(d) ? money(p.tham || 0) : `${money(p.tham || 0)} <small>(tối thiểu – tạm tính)</small>`)}
     ${p.nSong ? kv(`💚 Tiền sống (${p.nSong} chân)`, money(p.song)) : ''}${p.nChet ? kv(`❤️ Tiền chết (${p.nChet} chân)`, money(p.chet)) : ''}
