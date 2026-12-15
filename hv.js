@@ -64,8 +64,11 @@ function kyList(x, from, to) { const t = D0(), out = [];
   myDays().forEach(d => { const cs = memberInDay(S, d, ME).chans, done = selfDone(d);
     for (let k = 1; k <= d.soKy; k++) { const dt = kyDate(d, k); if (dt < from || dt > to) continue; if (k > done && d.trangThai !== 'chay') continue;
       const due = cs.reduce((a, c) => a + dueOf(S, d, c, k), 0); if (!due) continue; const paid = cs.reduce((a, c) => a + Math.min(paidOf(S, c.id, k), dueOf(S, d, c, k)), 0);
-      const st = paid >= due ? 'da' : sameDay(dt, t) ? 'nay' : dt < t ? (k <= done ? 'qua' : 'cho') : (dt - t <= 3 * 864e5 ? 'sap' : 'chua');
-      out.push({ x, d, k, dt, due, paid, st, uoc: k > done && dauLike(d) }); } });
+      let st = paid >= due ? 'da' : sameDay(dt, t) ? 'nay' : dt < t ? (k <= done ? 'qua' : 'cho') : (dt - t <= 3 * 864e5 ? 'sap' : 'chua'), no = st === 'qua' || st === 'nay' ? due - paid : 0;
+      const N = d.loai === 'gop' ? lanGopN(d, k) : 1; if (N > 1 && st !== 'da' && d0(dt) <= t) { // hụi góp: chỉ cần góp đủ tới hôm nay
+        const ng = Math.min(N, Math.floor((t - d0(dt)) / 864e5) + 1), need = lanCum(due, N, ng), truoc = lanCum(due, N, ng - 1); no = Math.max(0, need - paid);
+        st = ng >= N ? (paid >= need ? 'da' : sameDay(lanNgay(d, k, N), t) ? 'nay' : 'qua') : paid >= need ? 'dang' : paid >= truoc ? 'nay' : 'qua'; }
+      out.push({ x, d, k, dt, due, paid, st, no, uoc: k > done && dauLike(d) }); } });
   return out; }
 function hotList(x) { const out = [];
   myDays().forEach(d => { const done = doneKy(S, d); memberInDay(S, d, ME).chans.forEach(c => { const w = wonKy(S, c);
@@ -75,7 +78,7 @@ function hotList(x) { const out = [];
     else if (d.trangThai === 'chay' && done < d.soKy && !out.some(h => h.d === d && h.st === 'cothe')) out.push({ x, d, c, k: done + 1, dt: kyDate(d, done + 1), tien: null, st: 'cothe' }); }); });
   return out; }
 const HOT_TT = { dahot: ['Đã hốt', 'tt-da'], hot: ['Sắp hốt', 'tt-hot'], cothe: ['Có thể hốt', 'tt-sap'] };
-const KY_TT = { da: ['Đã đóng', 'tt-da'], nay: ['Hạn hôm nay', 'tt-nay'], qua: ['Quá hạn', 'tt-qua'], sap: ['Sắp đến hạn', 'tt-sap'], chua: ['Chưa đến hạn', 'tt-chua'], cho: ['Chờ chủ hụi chốt', 'tt-cho'] };
+const KY_TT = { da: ['Đã đóng', 'tt-da'], nay: ['Hạn hôm nay', 'tt-nay'], qua: ['Quá hạn', 'tt-qua'], sap: ['Sắp đến hạn', 'tt-sap'], chua: ['Chưa đến hạn', 'tt-chua'], cho: ['Chờ chủ hụi chốt', 'tt-cho'], dang: ['Đang góp – đủ tới hôm nay', 'tt-da'] };
 const tt = (m, s) => `<span class="tt ${m[s][1]}">${m[s][0]}</span>`;
 const baoKey = (uid, mid, k) => 'bao_' + uid + '_' + mid + '_' + k;
 function billList(x) { const out = [], t = new Date(); const { gs } = billGroups(ME);
@@ -93,7 +96,7 @@ const BILL_KIND = { dong: 'Bill đóng tiền', giao: 'Phiếu giao hụi (hốt
 const hvSet = () => Object.assign({ dong: 1, hot: 1, app: true, bill: true }, LS('set') || {});
 function hvNoti() { const s = hvSet(), t = D0(), N = [];
   if (s.app) {
-    const ky = hvAll(x => kyList(x, new Date(t - 30 * 864e5), new Date(+t + (s.dong + 1) * 864e5 - 1))).filter(i => i.st !== 'da' && i.st !== 'cho');
+    const ky = hvAll(x => kyList(x, new Date(t - 30 * 864e5), new Date(+t + (s.dong + 1) * 864e5 - 1))).filter(i => i.st !== 'da' && i.st !== 'cho' && i.st !== 'dang');
     const by = {}; ky.forEach(i => { const k = dkey(i.dt); (by[k] = by[k] || []).push(i); });
     Object.entries(by).forEach(([k, a]) => { const dt = new Date(k + 'T00:00'), n = Math.round((dt - t) / 864e5);
       N.push({ id: 'd' + k + a.length, ty: 'dong', ic: '🔔', title: n < 0 ? 'Quá hạn đóng tiền' : 'Nhắc đóng tiền', tag: n < 0 ? 'Quá hạn' : n ? `Còn ${n} ngày` : 'Hôm nay', text: `Bạn có ${a.length} dây ${n < 0 ? 'chưa đóng' : 'đến hạn đóng'} ngày ${fdate(dt)}: ${[...new Set(a.map(i => i.d.ten))].join(', ')} – ${money(a.reduce((x, i) => x + i.due - i.paid, 0))}.`, t: n < 0 ? dt : new Date(+dt - s.dong * 864e5 + 8 * 36e5), go: '#/lich' }); });
@@ -120,8 +123,8 @@ function chuFilter(cnt) { const off = hvOff(); return card('👥 Chọn chủ h�
 window.hvTog = uid => { const o = hvOff(); o.has(uid) ? o.delete(uid) : o.add(uid); if (o.size >= OWN().length) { toast('Cần chọn ít nhất 1 chủ hụi'); return render(); } LS('off', [...o]); render(); };
 function cal(y, m, marks, sel, fn) { const f = new Date(y, m, 1), st = (f.getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate(), t = dkey(new Date()); let h = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((x, i) => `<div class="hd ${i === 6 ? 'cn' : ''}">${x}</div>`).join('');
   for (let i = 0; i < st; i++) h += '<div class="dd e"></div>';
-  for (let d = 1; d <= n; d++) { const k = y + '-' + pad(m + 1) + '-' + pad(d), mk = marks[k] || [], cn = (st + d - 1) % 7 === 6; const top = ['nay', 'qua', 'hot', 'sap', 'chua', 'cho', 'cothe', 'da', 'dahot'].find(s => mk.includes(s));
-    h += `<div class="dd ${cn ? 'cn' : ''} ${k === t ? 'today' : ''} ${k === sel ? 'sel' : ''} ${top ? 'f-' + (top === 'cho' || top === 'cothe' ? 'sap' : top) : ''}" onclick="${fn}('${k}')">${d}${mk.length ? `<span class="dots">${[...new Set(mk)].slice(0, 4).map(s => `<i class="dt-${s === 'cho' || s === 'cothe' ? 'sap' : s}"></i>`).join('')}</span>` : ''}</div>`; }
+  for (let d = 1; d <= n; d++) { const k = y + '-' + pad(m + 1) + '-' + pad(d), mk = marks[k] || [], cn = (st + d - 1) % 7 === 6; const top = ['nay', 'qua', 'hot', 'sap', 'chua', 'cho', 'cothe', 'dang', 'da', 'dahot'].find(s => mk.includes(s));
+    h += `<div class="dd ${cn ? 'cn' : ''} ${k === t ? 'today' : ''} ${k === sel ? 'sel' : ''} ${top ? 'f-' + (top === 'cho' || top === 'cothe' ? 'sap' : top === 'dang' ? 'da' : top) : ''}" onclick="${fn}('${k}')">${d}${mk.length ? `<span class="dots">${[...new Set(mk)].slice(0, 4).map(s => `<i class="dt-${s === 'cho' || s === 'cothe' ? 'sap' : s === 'dang' ? 'da' : s}"></i>`).join('')}</span>` : ''}</div>`; }
   return `<div class="hv-cal">${h}</div>`; }
 const MON = { lich: { y: new Date().getFullYear(), m: new Date().getMonth() }, hot: { y: new Date().getFullYear(), m: new Date().getMonth() } };
 const monNav = key => { const st = MON[key]; return `<div class="hv-mon"><button onclick="hvMon('${key}',-1)">‹</button><b>📅 Tháng ${st.m + 1} / ${st.y}</b><button onclick="hvMon('${key}',1)">›</button></div>`; };
@@ -134,13 +137,13 @@ const kv = (a, b) => `<div class="hv-kv"><span>${a}</span><b>${b}</b></div>`;
 const H = {};
 H.home = () => {
   const ds = hvAll(x => myDays().map(d => ({ x, d, r: memberInDay(S, d, ME) })));
-  const due = ds.reduce((a, y) => a + y.r.due, 0), paid = ds.reduce((a, y) => a + y.r.paid, 0), no = ds.reduce((a, y) => a + Math.max(0, y.r.debt), 0);
+  const due = ds.reduce((a, y) => a + y.r.due, 0), paid = ds.reduce((a, y) => a + y.r.paid, 0), no = hvAll(x => kyList(x, new Date(2000, 0, 1), D0())).reduce((a, i) => a + i.no, 0);
   const t = D0(); const ky = hvAll(x => kyList(x, new Date(t - 60 * 864e5), new Date(+t + 60 * 864e5))).filter(i => i.st !== 'da').sort((a, b) => a.dt - b.dt);
   const hot = hvAll(x => hotList(x)).filter(h => h.st !== 'dahot' && h.dt >= t).sort((a, b) => (a.st === 'hot' ? 0 : 1) - (b.st === 'hot' ? 0 : 1) || a.dt - b.dt);
   const bills = hvAll(x => billList(x)).filter(b => b.kind !== 'thu').sort((a, b) => b.dt - a.dt).slice(0, 4);
   const h1 = hot[0], tk = dkey(t), homNay = ky.filter(i => dkey(i.dt) === tk).reduce((a, i) => a + i.due - i.paid, 0);
   const duKien = hvAll(x => myDays().filter(d => d.trangThai !== 'ketthuc' && d.loai !== 'hotky1').map(d => { const done = selfDone(d); return memberInDay(S, d, ME).chans.filter(c => !wonKy(S, c)).reduce((a, c) => { const xk = (d.xepKy || []).indexOf(c.stt) + 1; return a + Math.max(0, receiveOf(S, d, xk > done ? xk : Math.min(done + 1, d.soKy), c.id).net); }, 0); })).reduce((a, v) => a + v, 0);
-  const sap = [], seen = {}; ky.filter(i => i.st === 'qua' || i.st === 'nay' || i.dt - t <= 7 * 864e5).forEach(i => { const id = i.x.uid + i.d.id + (i.st === 'sap' || i.st === 'chua' ? 'f' : 'q'); if (seen[id]) { seen[id].them++; seen[id].tong += i.due - i.paid; return; } seen[id] = Object.assign({}, i, { them: 0, tong: i.due - i.paid }); sap.push(seen[id]); });
+  const sap = [], seen = {}; ky.filter(i => i.st !== 'dang' && (i.st === 'qua' || i.st === 'nay' || i.dt - t <= 7 * 864e5)).forEach(i => { const id = i.x.uid + i.d.id + (i.st === 'sap' || i.st === 'chua' ? 'f' : 'q'); if (seen[id]) { seen[id].them++; seen[id].tong += i.no || i.due - i.paid; return; } seen[id] = Object.assign({}, i, { them: 0, tong: i.no || i.due - i.paid }); sap.push(seen[id]); });
   const ORD = { qua: 0, nay: 1, cho: 2, sap: 3, chua: 4 }; sap.sort((a, b) => ORD[a.st] - ORD[b.st] || a.dt - b.dt); const chay = ds.filter(y => (y.d.trangThai || 'chay') === 'chay').length;
   const left = card('', `<div class="hv-row"><img src="assets/acct_girl.jpg" style="width:72px;height:72px;border-radius:50%;border:3px solid var(--h1);object-fit:cover"><div><div style="font-size:18px;font-weight:900">Hụi viên: <span style="color:var(--h2)">${esc(myName())}</span></div><div style="font-weight:800">📞 ${esc(phoneVN(hvPhone()))} ✅</div></div></div>`)
     + card(`👥 Chủ hụi đang tham gia (${OWN().length})`, (OWN().length > 1 ? `<input class="inp hv-q" placeholder="🔍 Tìm chủ hụi: tên / số điện thoại" oninput="hvLoc(this,'.hv-chu-ls')">` : '') + `<div class="hv-chu-ls">` + hvAll(x => `<div class="hv-it c${x.ci}" data-s="${esc((S.owner.name + ' ' + S.owner.shop + ' ' + (S.owner.phone || '') + ' ' + (S.owner.phone || '').replace(/\D/g, '')).toLowerCase())}" onclick="hvChiChu('${x.uid}')"><span class="av">${OWN_IC[x.ci]}</span><div class="tx"><b>Chủ hụi: ${esc(S.owner.name)}</b><br>🏠 ${esc(S.owner.shop)}<br>📞 ${esc(S.owner.phone || '—')} · Đang tham gia: ${myDays().length} dây</div><span class="ar">›</span></div>`, 1).join('') + '</div>'
@@ -247,7 +250,7 @@ window.hvNote = did => { const m = modal(`${cardH('📝', 'Ghi chú riêng')}<di
 /* ---------- 3. Lịch đóng tiền ---------- */
 H.lich = () => { const st = MON.lich, f = new Date(st.y, st.m, 1), l = new Date(st.y, st.m + 1, 0, 23, 59);
   const all = hvAll(x => kyList(x, f, l)).sort((a, b) => a.dt - b.dt); let ky = all;
-  if (LF.lich === 'sap') ky = ky.filter(i => ['sap', 'nay', 'chua', 'cho'].includes(i.st)); if (LF.lich === 'qua') ky = ky.filter(i => i.st === 'qua');
+  if (LF.lich === 'sap') ky = ky.filter(i => ['sap', 'nay', 'chua', 'cho', 'dang'].includes(i.st)); if (LF.lich === 'qua') ky = ky.filter(i => i.st === 'qua');
   const mk = {}; ky.forEach(i => (mk[dkey(i.dt)] = mk[dkey(i.dt)] || []).push(i.st));
   const show = st.sel ? ky.filter(i => dkey(i.dt) === st.sel) : ky; const t = D0(); const gan = all.filter(i => i.st !== 'da' && i.dt >= t)[0] || all.filter(i => i.st !== 'da')[0];
   const sum = (a, fn) => a.reduce((x, i) => x + fn(i), 0);
