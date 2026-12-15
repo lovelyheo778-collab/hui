@@ -787,7 +787,7 @@ const bnDate = () => BN.ngay ? new Date(BN.ngay + 'T12:00') : new Date();
 function bnRows(x, D) { ld(x); const end = new Date(D); end.setHours(23, 59, 59, 999); const day0 = d0(D), out = [];
   const paidBy = (d, k, cs) => S.pays.filter(p => p.dayId === d.id && p.k === k && cs.some(c => c.id === p.chanId) && (!p.t || new Date(p.t) <= end)).reduce((a, p) => a + p.amount, 0);
   myDays().forEach(d => { if (d.trangThai === 'ketthuc') return; const cs = memberInDay(S, d, ME).chans, hk1 = d.loai === 'hotky1';
-    let k = 0; const kmax = hk1 || dauLike(d) ? d.soKy : selfDone(d); /* hụi đấu: kỳ chưa nhập thăm vẫn vào bill, tạm tính thăm tối thiểu */ for (let q = 1; q <= kmax; q++) if (kyDate(d, q) <= end) k = q; const N = lanGopN(d, k || 1);
+    let k = 0; const kmax = d.soKy; /* xem được bill cả ngày tương lai; hụi đấu chưa nhập thăm tạm tính thăm tối thiểu */ for (let q = 1; q <= kmax; q++) if (kyDate(d, q) <= end) k = q; const N = lanGopN(d, k || 1);
     let hot = 0, hotK = 0; if (!hk1) cs.forEach(c => { const w = wonP(S, c); if (w && +d0(giaoOf(d, w)) === +day0) { hot += receiveOf(S, d, w, c.id).net; hotK = w; } });
     if (!k && !hot) return;
     const prev = 0, prevK = []; /* bill ngày: chỉ tính tiền của đúng ngày đang xem, không cộng nợ kỳ trước */
