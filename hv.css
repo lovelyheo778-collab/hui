@@ -263,3 +263,5 @@ html { background: #ffe9a8; } body.hvapp { min-height: 100vh; }
 .bn-btns .hv-btn b{font-size:18px}.bn-btns .hv-btn small{display:block;font-size:11px;font-weight:600;opacity:.9}
 .bn-tb tr.bn-k1 td{background:#eef1ff!important}
 .c-blue{color:#3b5bdb}
+.bn-foot.nhan{background:linear-gradient(180deg,#e3efff,#c5dcff);color:#17469c}
+.bn-foot.nhan b{color:#1e5fd0}.bn-foot.nhan small{color:#2a4f8f}
