@@ -2,7 +2,9 @@
 'use strict';
 let HVL = [], hvUser = null, hvReady = !CLOUD, hvUnsub = null, ME = '', HVOWN = '', hvConf = null, hvRecap = null, hvAuth = null, hvDb = null;
 const hvTest = () => localStorage.getItem('hv_test') || ''; // chế độ TEST: vào bằng SĐT không cần OTP, đọc dữ liệu App Chủ Hụi trên cùng máy
-const hvSelf = () => localStorage.getItem('hv_selfin') === '1' && !!(() => { try { return JSON.parse(localStorage.getItem('hv_self_v1')).acc; } catch (e) { return null; } })();
+const HV_MAIL = '@hv.sohui.vn', hvMail = ph => normPhone(ph).replace('+84', '0') + HV_MAIL; // tài khoản hụi viên: SĐT + mật khẩu (Firebase email ẩn theo SĐT)
+const hvSelfUser = () => !!(hvUser && hvUser.email && hvUser.email.endsWith(HV_MAIL));
+const hvSelf = () => CLOUD ? hvSelfUser() : localStorage.getItem('hv_selfin') === '1' && !!(() => { try { return JSON.parse(localStorage.getItem('hv_self_v1')).acc; } catch (e) { return null; } })();
 const hvDemo = () => localStorage.getItem('hv_demo') === '1' || !!hvTest() || hvSelf();
 const hvPhone = () => hvSelf() ? normPhone(selfDB().acc.phone) : hvTest() ? hvTest() : hvDemo() ? '+84974040299' : (hvUser && hvUser.phoneNumber) || '';
 const phoneVN = p => String(p || '').replace(/^\+84/, '0').replace(/(\d{4})(\d{3})(\d+)/, '$1 $2 $3');
@@ -288,7 +290,7 @@ const HC = [['', '#ff9800', 'Vàng'], ['hong', '#f06292', 'Hồng'], ['tim', '#a
 H.cd = () => { const s = hvSet(), mau = LS('mau') || '', fs = LS('fs') || '';
   const line = (i, t, f) => `<div class="hv-it" style="padding:6px 10px" onclick="${f}"><span style="font-size:22px">${i}</span><div class="tx"><b style="font-size:14px">${t}</b></div><span class="ar">›</span></div>`;
   const left = card('👤 Thông tin tài khoản', `<div class="hv-row"><img src="assets/acct_girl.jpg" style="width:70px;height:70px;border-radius:50%;border:3px solid var(--h1);object-fit:cover"><div><div style="font-size:19px;font-weight:900;color:#c2185b">${esc(myName())}</div><div style="font-weight:800">📞 ${esc(phoneVN(hvPhone()))}</div><div style="font-weight:700;font-size:13px">👥 ${OWN().length} chủ hụi đã liên kết</div></div></div>`)
-    + card('🛡️ Bảo mật tài khoản', kv('🔐 Đăng nhập', 'Số điện thoại + mã OTP') + `<div class="f-note">Không cần mật khẩu – đăng nhập máy mới sẽ nhận mã OTP qua SMS.</div>`)
+    + card('🛡️ Bảo mật tài khoản', hvSelf() ? kv('🔐 Đăng nhập', CLOUD ? 'Số điện thoại + mật khẩu' : 'Mã PIN trên máy này') + `<div class="f-note">${CLOUD ? 'Sổ hụi tự ghi lưu trên máy chủ – đăng nhập máy khác vẫn thấy đủ.' : 'Sổ hụi lưu trên máy này.'}</div>${CLOUD ? `<div class="self-st" id="selfSt">${selfSt}</div>` : ''}` : kv('🔐 Đăng nhập', 'Số điện thoại + mã OTP') + `<div class="f-note">Không cần mật khẩu – đăng nhập máy mới sẽ nhận mã OTP qua SMS.</div>`)
     + card('🎧 Hỗ trợ', OWN().map(x => { ld(x); return line('📞', 'Gọi chủ hụi ' + esc(S.owner.name), `location.href='tel:${esc(String(S.owner.phone || '').replace(/[^\d+]/g, ''))}'`); }).join('') + line('📤', 'Gửi số của tôi cho chủ hụi mới', 'hvShareSo()'));
   const right = card('🔔 Cài đặt nhắc hạn', setRow('🗓️ Nhắc trước hạn đóng tiền', selN('dong', s.dong)) + setRow('🗓️ Nhắc trước hạn hốt hụi', selN('hot', s.hot)) + setRow('🔔 Nhắc khi có bill / phiếu mới', swK('bill', s.bill)) + setRow('🔔 Thông báo trên App', swK('app', s.app)) + `<button class="hv-btn o" style="width:100%;margin-top:8px" onclick="hvLich()">📅 Thêm lịch nhắc vào điện thoại</button>`)
     + card('🎨 Tùy chỉnh hiển thị', setRow('🎨 Giao diện màu sắc', `<span style="display:flex;gap:4px">${HC.map(([k, c, t]) => `<button title="${t}" onclick="LS('mau','${k}');render()" style="width:30px;height:30px;border-radius:10px;border:3px solid ${mau === k ? '#333' : '#fff'};background:${c};cursor:pointer;color:#fff;font-weight:900;box-shadow:0 1px 3px rgba(0,0,0,.3)">${mau === k ? '✔' : ''}</button>`).join('')}</span>`)
@@ -316,7 +318,8 @@ window.hvLich = () => { // file lịch .ics: nhắc trước hạn đóng / hố
   hvAll(x => hotList(x)).filter(h => h.st === 'hot' && h.dt >= t).forEach(h => ev.push(`BEGIN:VEVENT\nUID:hvhot-${h.d.id}-${h.k}@hui\nDTSTAMP:${ics(new Date())}\nDTSTART:${ics(new Date(+h.dt + 8 * 36e5))}\nDURATION:PT15M\nSUMMARY:Hốt hụi ${h.d.ten} – kỳ ${h.k}\nBEGIN:VALARM\nTRIGGER:-P${s.hot}DT1H\nACTION:DISPLAY\nDESCRIPTION:Sắp tới ngày hốt hụi\nEND:VALARM\nEND:VEVENT`));
   if (!ev.length) return toast('Không có lịch nào sắp tới');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//hui//hv//VI\n${ev.join('\n')}\nEND:VCALENDAR`.replace(/\n/g, '\r\n')], { type: 'text/calendar' })); a.download = 'lich-dong-hui.ics'; a.click(); toast('📅 Mở file vừa tải để thêm vào lịch'); };
-window.hvOut = async () => { closeModal(); if (hvDemo()) { localStorage.removeItem('hv_selfin'); window.__hvSelf = null; localStorage.removeItem('hv_demo'); localStorage.removeItem('hv_test'); window.__hvDemo = null; window.__hvTest = null; } else if (hvAuth) await FB.signOut(hvAuth); go('#/login'); render(); };
+window.hvOut = async () => { closeModal(); hvTkMode = 'vao'; if (CLOUD && hvSelfUser()) { const db = selfDB(); if (db.synced && db.synced >= (db.t || 0)) localStorage.removeItem(SELF_K); window.__hvSelf = null; selfLastT = 0; await FB.signOut(hvAuth); go('#/login'); render(); return; }
+  if (hvDemo()) { localStorage.removeItem('hv_selfin'); window.__hvSelf = null; localStorage.removeItem('hv_demo'); localStorage.removeItem('hv_test'); window.__hvDemo = null; window.__hvTest = null; } else if (hvAuth) await FB.signOut(hvAuth); go('#/login'); render(); };
 window.hvXemThu = () => { localStorage.removeItem('hv_test'); window.__hvTest = null; localStorage.setItem('hv_demo', '1'); go('#/home'); render(); };
 
 /* ---------- đăng nhập OTP ---------- */
@@ -357,13 +360,28 @@ if (CLOUD) {
     if (u && u.phoneNumber) { hvReady = false;
       hvUnsub = FB.onSnapshot(FB.collection(hvDb, 'hv', u.phoneNumber, 'chu'), qs => { HVL = []; qs.forEach(sn => { const x = sn.data(); if (x && x.data) HVL.push({ uid: sn.id, shop: x.shop, mid: x.mid, data: x.data, t: x.t }); });
         const first = !hvReady; hvReady = true; if (first || !$('.modal-bg')) render(); if (!first) toast('🔄 Chủ hụi vừa cập nhật'); }, e => { console.warn(e); hvReady = true; render(); toast('⚠️ Không tải được dữ liệu'); });
-    } else { hvReady = true; render(); } });
+    } else if (hvSelfUser()) { hvReady = false; selfListen(u); } else { hvReady = true; render(); } });
 }
 
 /* ---------- SỔ HỤI TỰ GHI: hụi viên tự tạo tài khoản, tự thêm chủ hụi + dây, ghi kỳ khui, đánh dấu đã đóng (lưu trên máy) ---------- */
 const SELF_K = 'hv_self_v1';
 function selfDB() { try { const x = JSON.parse(localStorage.getItem(SELF_K)); if (x && x.list) return x; } catch (e) {} return { acc: null, list: [] }; }
-function selfSave(db) { localStorage.setItem(SELF_K, JSON.stringify(db)); window.__hvSelf = null; }
+function selfSave(db, noPush) { if (!noPush) db.t = Date.now(); localStorage.setItem(SELF_K, JSON.stringify(db)); window.__hvSelf = null; if (!noPush) selfPush(); }
+const HV_DEV = Math.random().toString(36).slice(2, 10); let selfTimer = null, selfLastT = 0, selfSt = '';
+function selfPush() { if (!CLOUD || !hvSelfUser()) return; clearTimeout(selfTimer); selfTimer = setTimeout(async () => { const db = selfDB(), u = hvUser;
+  const data = JSON.stringify({ acc: { name: db.acc && db.acc.name, phone: db.acc && db.acc.phone }, list: db.list }); if (data.length > 950000) return selfStatus('⚠️ Sổ quá lớn – chưa lưu lên máy chủ được');
+  try { await FB.setDoc(FB.doc(hvDb, 'hvself', u.uid), { data, t: db.t, dev: HV_DEV }); selfLastT = db.t; db.synced = db.t; localStorage.setItem(SELF_K, JSON.stringify(db)); selfStatus('☁️ Đã lưu lên máy chủ'); }
+  catch (e) { console.warn(e); selfStatus(/permission/i.test(e.code || e.message) ? '⚠️ Chưa lưu lên máy chủ (máy chủ chưa cho phép) – vẫn lưu trên máy này' : '⚠️ Chưa lưu lên máy chủ – kiểm tra mạng, vẫn lưu trên máy này'); } }, 700); }
+function selfStatus(t) { selfSt = t; const el = $('#selfSt'); if (el) el.textContent = t; }
+function selfListen(u) { let first = true; const ref = FB.doc(hvDb, 'hvself', u.uid);
+  hvUnsub = FB.onSnapshot(ref, sn => { const x = sn.data(), loc = selfDB();
+    if (x && x.data) { if (x.dev !== HV_DEV && (x.t || 0) > selfLastT && (first ? (x.t || 0) >= (loc.uid === u.uid ? loc.t || 0 : 0) : true)) { const r = JSON.parse(x.data); selfSave({ uid: u.uid, acc: Object.assign({}, r.acc), list: r.list || [], t: x.t, synced: x.t }, true); selfLastT = x.t; selfStatus('☁️ Đã đồng bộ');
+        if (!first) { if ($('.modal-bg')) toast('🔄 Sổ hụi vừa cập nhật từ máy khác'); else { render(); toast('🔄 Đã cập nhật từ máy khác'); } } }
+      else if (first && loc.uid === u.uid && (loc.t || 0) > (x.t || 0)) selfPush(); }
+    else if (first) { if (loc.uid && loc.uid !== u.uid) { loc.list = []; loc.acc = null; } loc.uid = u.uid; loc.acc = loc.acc || { name: u.displayName || 'Hụi viên', phone: hvMail2ph(u.email) }; selfSave(loc); } // tài khoản mới: đưa sổ đang có trên máy lên
+    if (first) { first = false; hvReady = true; render(); } },
+  e => { console.warn(e); selfStatus('⚠️ Chưa tải được sổ từ máy chủ – đang dùng dữ liệu trên máy'); if (first) { first = false; const loc = selfDB(); if (loc.uid !== u.uid) { loc.uid = u.uid; loc.acc = loc.acc || { name: u.displayName || 'Hụi viên', phone: hvMail2ph(u.email) }; selfSave(loc, true); } hvReady = true; render(); } }); }
+const hvMail2ph = m => String(m || '').replace(HV_MAIL, '');
 function hvSelfList() { if (window.__hvSelf) return window.__hvSelf; const db = selfDB();
   return (window.__hvSelf = db.list.map(x => ({ uid: 'self_' + x.id, shop: x.S.owner.shop || x.S.owner.name, mid: 'me', data: JSON.stringify(x.S), t: x.t, self: true }))); }
 const isSelf = uid => /^self_/.test(uid || '');
@@ -375,7 +393,26 @@ const num = id => +String(val(id)).replace(/[^\d]/g, '') || 0;
 const moneyIn = (id, v, ph) => `<input class="inp" id="${id}" inputmode="numeric" value="${v ? Number(v).toLocaleString('vi-VN') : ''}" placeholder="${ph || ''}" oninput="const n=this.value.replace(/[^\\d]/g,'');this.value=n?(+n).toLocaleString('vi-VN'):''">`;
 
 // đăng ký / đăng nhập tài khoản hụi viên trên máy
-function selfLoginCard() { const db = selfDB(), a = db.acc;
+let hvTkMode = 'vao';
+function selfCloudCard() { const db = selfDB(), moi = hvTkMode === 'tao', b = (k, t) => `<button class="${hvTkMode === k ? 'on' : ''}" onclick="hvTkMode='${k}';render()">${t}</button>`;
+  return card('👤 Tài khoản hụi viên', `<div class="tk-seg">${b('vao', '🔓 Đăng nhập')}${b('tao', '✨ Tạo tài khoản')}</div>
+    <div class="f-note" style="margin:0 0 6px">${moi ? 'Tự ghi & theo dõi các dây hụi của chủ hụi bạn đang chơi. Sổ hụi <b>lưu trên máy chủ</b> – đổi máy, cài lại vẫn còn.' : 'Đăng nhập bằng số điện thoại + mật khẩu đã tạo – trên mọi máy đều thấy sổ hụi của bạn.'}</div>
+    ${moi ? `<div class="field"><label>Họ tên</label><input class="inp" id="saTen" value="${esc(db.acc && !db.uid ? db.acc.name : '')}" placeholder="VD: Ngọc Anh"></div>` : ''}
+    <div class="field"><label>📞 Số điện thoại</label><input class="inp" id="saPh" type="tel" inputmode="tel" value="${esc(localStorage.getItem('hv_sph') || (db.acc && !db.uid ? db.acc.phone : '') || '')}" placeholder="VD: 0974 123 456"></div>
+    <div class="field"><label>🔒 Mật khẩu ${moi ? '(ít nhất 6 ký tự)' : ''}</label><input class="inp" id="saPw" type="password" placeholder="${moi ? 'VD: 6 số dễ nhớ' : 'Mật khẩu'}" onkeydown="if(event.key==='Enter')${moi ? 'hvDangKy' : 'hvDangNhap'}()"></div>
+    ${moi ? '<div class="field"><label>🔒 Nhập lại mật khẩu</label><input class="inp" id="saPw2" type="password"></div>' : ''}
+    <button class="hv-btn o" style="width:100%" id="saBtn" onclick="${moi ? 'hvDangKy' : 'hvDangNhap'}()">${moi ? '✨ Tạo tài khoản' : '🔓 Đăng nhập'}</button>
+    ${db.list.length && !db.uid ? `<div class="f-note">📦 Máy này có sổ tự ghi (${db.list.length} chủ hụi) – tạo tài khoản sẽ đưa sổ này lên máy chủ.</div>` : ''}`); }
+const hvFbErr = e => ({ 'auth/invalid-credential': 'Sai số điện thoại hoặc mật khẩu', 'auth/wrong-password': 'Sai mật khẩu', 'auth/user-not-found': 'Số này chưa có tài khoản – bấm Tạo tài khoản', 'auth/email-already-in-use': 'Số này đã có tài khoản – bấm Đăng nhập', 'auth/weak-password': 'Mật khẩu ít nhất 6 ký tự', 'auth/too-many-requests': 'Thử sai nhiều lần – đợi ít phút', 'auth/network-request-failed': 'Không có mạng' })[e.code] || (e.code || e.message);
+window.hvDangKy = async () => { const name = val('saTen'), ph = val('saPh'), pw = $('#saPw').value;
+  if (!name) return toast('⚠️ Nhập họ tên'); if (!normPhone(ph)) return toast('⚠️ Số điện thoại chưa đúng (10 số)'); if (pw.length < 6) return toast('⚠️ Mật khẩu ít nhất 6 ký tự'); if (pw !== $('#saPw2').value) return toast('⚠️ Nhập lại mật khẩu chưa khớp');
+  const db = selfDB(); if (db.uid) { db.list = []; delete db.uid; } db.acc = { name, phone: ph }; selfSave(db, true); localStorage.setItem('hv_sph', ph); localStorage.removeItem('hv_demo'); localStorage.removeItem('hv_test');
+  const bt = $('#saBtn'); bt.disabled = true; bt.textContent = '⏳ Đang tạo…';
+  try { await FB.createUserWithEmailAndPassword(hvAuth, hvMail(ph), pw); toast('🎉 Đã tạo tài khoản – sổ hụi lưu trên máy chủ'); go('#/home'); } catch (e) { bt.disabled = false; bt.textContent = '✨ Tạo tài khoản'; toast('⚠️ ' + hvFbErr(e)); } };
+window.hvDangNhap = async () => { const ph = val('saPh'), pw = $('#saPw').value; if (!normPhone(ph)) return toast('⚠️ Số điện thoại chưa đúng (10 số)'); if (!pw) return toast('⚠️ Nhập mật khẩu');
+  localStorage.setItem('hv_sph', ph); localStorage.removeItem('hv_demo'); localStorage.removeItem('hv_test'); const bt = $('#saBtn'); bt.disabled = true; bt.textContent = '⏳ Đang đăng nhập…';
+  try { await FB.signInWithEmailAndPassword(hvAuth, hvMail(ph), pw); toast('🎉 Đăng nhập thành công'); go('#/home'); } catch (e) { bt.disabled = false; bt.textContent = '🔓 Đăng nhập'; toast('⚠️ ' + hvFbErr(e)); } };
+function selfLoginCard() { if (CLOUD) return selfCloudCard(); const db = selfDB(), a = db.acc;
   if (!a) return card('👤 Tạo tài khoản hụi viên', `<div class="f-note" style="margin:0 0 6px">Tự ghi & theo dõi các dây hụi của chủ hụi bạn đang chơi – kể cả chủ hụi không dùng app. Dữ liệu lưu trên máy này.</div>
     <div class="field"><label>Họ tên</label><input class="inp" id="saTen" placeholder="VD: Ngọc Anh"></div>
     <div class="field"><label>📞 Số điện thoại</label><input class="inp" id="saPh" type="tel" inputmode="tel" placeholder="VD: 0974 123 456"></div>
@@ -490,8 +527,8 @@ function selfDayBar(x, d) { const done = doneKy(S, d);
     <button onclick="hvXoaKy('${x.uid}','${d.id}')" ${done ? '' : 'disabled'}><i>↩️</i>Xóa kỳ cuối</button>
     <button onclick="hvDayForm('${x.uid}','${d.id}')"><i>✏️</i>Sửa dây</button>
     <button onclick="hvChuForm('${x.uid}')"><i>👤</i>Sửa chủ hụi</button>
-    <button onclick="hvDayXoa('${x.uid}','${d.id}')"><i>🗑️</i>Xóa dây</button></div></div>`; }
-const selfEmpty = () => `${hvTop('Sổ hụi của tôi', esc(selfDB().acc.name) + ' · ' + esc(phoneVN(hvPhone())))}<div class="hv-main" style="max-width:560px;margin:0 auto">${card('👋 Bắt đầu ghi sổ hụi', `<div style="font-weight:700;line-height:1.6">1️⃣ Thêm <b>chủ hụi</b> bạn đang chơi<br>2️⃣ Thêm <b>dây hụi</b>: tiền hụi, số chân, chu kỳ, ngày khui, chân của bạn<br>3️⃣ Mỗi lần khui: bấm <b>Ghi kỳ khui</b> (ai hốt, thăm bao nhiêu)<br>→ App tự tính tiền phải đóng, lịch đóng, lịch hốt, lời / lỗ, nhắc hạn.</div><button class="hv-btn o" style="width:100%;margin-top:10px" onclick="hvChuForm()">➕ Thêm chủ hụi & dây đầu tiên</button><button class="hv-btn w" style="width:100%;margin-top:8px" onclick="hvOut()">🚪 Đăng xuất</button>`)}</div>`;
+    <button onclick="hvDayXoa('${x.uid}','${d.id}')"><i>🗑️</i>Xóa dây</button></div>${CLOUD ? `<div class="self-st" id="selfSt">${selfSt || '☁️ Sổ lưu trên máy chủ'}</div>` : '<div class="self-st">💾 Sổ lưu trên máy này</div>'}</div>`; }
+const selfEmpty = () => `${hvTop('Sổ hụi của tôi', esc((selfDB().acc || {}).name || '') + ' · ' + esc(phoneVN(hvPhone())))}<div class="hv-main" style="max-width:560px;margin:0 auto">${card('👋 Bắt đầu ghi sổ hụi', `<div style="font-weight:700;line-height:1.6">1️⃣ Thêm <b>chủ hụi</b> bạn đang chơi<br>2️⃣ Thêm <b>dây hụi</b>: tiền hụi, số chân, chu kỳ, ngày khui, chân của bạn<br>3️⃣ Mỗi lần khui: bấm <b>Ghi kỳ khui</b> (ai hốt, thăm bao nhiêu)<br>→ App tự tính tiền phải đóng, lịch đóng, lịch hốt, lời / lỗ, nhắc hạn.</div><button class="hv-btn o" style="width:100%;margin-top:10px" onclick="hvChuForm()">➕ Thêm chủ hụi & dây đầu tiên</button><button class="hv-btn w" style="width:100%;margin-top:8px" onclick="hvOut()">🚪 Đăng xuất</button>`)}</div>`;
 
 render = function () {
   const h = location.hash.replace(/^#\/?/, '') || 'home'; const [name, a1, a2] = h.split('/');
@@ -499,7 +536,7 @@ render = function () {
   document.body.className = 'hvapp' + (LS('mau') ? ' hc-' + LS('mau') : '') + (LS('fs') ? ' fs-' + LS('fs') : '');
   const inOk = hvDemo() || (CLOUD && hvUser);
   if (!inOk && name !== 'login') { location.hash = '#/login'; return; }
-  if (CLOUD && !hvReady && !hvDemo()) { $('#app').innerHTML = hvTop('Đang tải dữ liệu…'); return; }
+  if (CLOUD && !hvReady && (hvSelfUser() || !hvDemo())) { $('#app').innerHTML = hvTop('Đang tải dữ liệu…'); return; }
   if (inOk && name === 'login') { location.hash = '#/home'; return; }
   let html;
   if (name === 'login') { S = null; html = H_LOGIN(); }

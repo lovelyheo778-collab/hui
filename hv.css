@@ -147,3 +147,7 @@ html { background: #ffe9a8; } body.hvapp { min-height: 100vh; }
 .self-btns button.pri { background: linear-gradient(180deg, #ff9a3c, #f57c00); color: #fff; border-color: #e06d00; }
 .self-btns button:disabled { opacity: .45; cursor: default; }
 @media (min-width: 701px) { .self-btns { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.tk-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.tk-seg button { border: 2px solid var(--hbd, #f0c36d); background: #fffdf5; border-radius: 12px; padding: 7px 4px; font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit; color: #6b4a00; }
+.tk-seg button.on { background: linear-gradient(180deg, #ff9a3c, #f57c00); color: #fff; border-color: #e06d00; }
+.self-st { text-align: center; font-size: 12px; font-weight: 700; color: #7a5a20; margin: 4px 0; }

@@ -1648,8 +1648,8 @@ function billGroups(mid) { // chia bill hụi viên theo tài khoản nhận / b
   gs.forEach(g => { const t = { song: 0, chet: 0, duong: 0, am: 0, dong: 0, hot: 0, tham: 0, chan: 0 };
     g.lines.forEach(l => { t.song += l.r.song; t.chet += l.r.chet; t.duong += l.r.duong; t.am += l.r.am; t.dong += l.dong; t.hot += l.hot; t.tham += l.thamSong; t.chan += l.r.chans.length; });
     g.phT = g.phs.reduce((a, x) => a + x.tien, 0); t.dong += g.phT; g.tot = t; g.net = t.dong - t.hot;
-    const bIds = [...new Set(g.lines.map(l => l.d.bankId))]; g.bank = bankById(mode === 'tk' || mode === 'tkbuoi' ? g.key.split('|')[0] : bIds.length === 1 ? bIds[0] : defB);
-    const bu = g.key.split('|')[1] || (mode === 'buoi' ? g.key : '');
+    const bIds = [...new Set(g.lines.map(l => l.d.bankId))]; g.bank = bankById(mode === 'tk' || mode === 'tkbuoi' ? String(g.key).split('|')[0] : bIds.length === 1 ? bIds[0] : defB) || { id: '', bank: '', no: '', holder: '' };
+    const bu = String(g.key).split('|')[1] || (mode === 'buoi' ? g.key : '');
     g.ten = mode === 'all' ? 'Tất cả dây' : [mode !== 'buoi' ? `🏦 ${g.bank.bank} ${String(g.bank.no || '').slice(-4)}` : '', bu ? BUOI_TXT[bu] : ''].filter(Boolean).join(' · '); });
   const order = { sang: 0, chieu: 1 }; if (mode === 'buoi') gs.sort((a, b) => order[a.key] - order[b.key]);
   return { gs, mode };
