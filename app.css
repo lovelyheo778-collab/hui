@@ -669,3 +669,6 @@ table.t td .tag{white-space:normal;line-height:1.2}
 #lgEmail,#lgPhone,#lgPass,#saPh,#saTen,#saPw,#saPw2{font-size:19px!important;padding:14px 16px!important;min-height:56px;width:100%;box-sizing:border-box}
 #saPin{min-height:56px}
 #lgEmail,#lgPhone,#lgPass,#saPh,#saTen,#saPw,#saPw2,#saPin,.pw-wrap{flex:1 1 100%;min-width:0;max-width:100%}
+.chips .chip-giao{background:linear-gradient(135deg,#2fb35a,#1f9a48)!important;color:#fff!important;font-weight:800;cursor:pointer;box-shadow:0 3px 0 #17773a}
+.chips .chip-giao i{font-style:normal;background:#ff3b5c;color:#fff;border-radius:10px;padding:0 7px;margin-left:4px;font-size:.85em}
+.chips .chip-giao.ok{background:#e8f8ee!important;color:#1f9a48!important;box-shadow:none}
