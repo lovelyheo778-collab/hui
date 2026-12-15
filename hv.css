@@ -255,3 +255,6 @@ html { background: #ffe9a8; } body.hvapp { min-height: 100vh; }
 .ct-nav button:last-child{background:#fff;color:#6a2fb8;border:2px solid #c9a8f0;box-shadow:none}
 .sc-s{color:#1f9a48!important;font-weight:800}
 .sc-c{color:#8e2fd0!important;font-weight:800}
+.bn-tb tr.bn-hot td{background:#fff6c4!important}
+.bn-tb tr.bn-hot td:first-child,.bn-tb tr.bn-hot td:nth-child(2){background:#fff6c4!important}
+.bn-tb tr.bn-hot.bn-xong td{opacity:1}
