@@ -215,7 +215,7 @@ function dayInfo(x, d) { const done = selfDone(d), cs = memberInDay(S, d, ME).ch
   return duo(info, chan, tien); }
 /* ---------- Sổ hụi của dây: từng kỳ ai hốt, thăm, mình đóng bao nhiêu + lời/lỗ ---------- */
 const autoKy = d => d.loai !== 'hotky1' && !dauLike(d) && hotMode(d) === 'xepky'; // xếp kỳ + thăm cố định: tự khui theo lịch, không cần ghi kết quả
-const selfDone = d => d.loai === 'hotky1' || autoKy(d) ? (() => { const t = D0(); let n = 0; for (let k = 1; k <= d.soKy; k++) if (kyDate(d, k) <= t) n = k; return Math.max(n, d.loai === 'hotky1' ? 0 : doneKy(S, d)); })() : doneKy(S, d);
+const selfDone = d => d.loai === 'hotky1' || autoKy(d) ? (() => { const t = D0(); let n = 0; for (let k = 1; k <= d.soKy; k++) if (d0(kyDate(d, k)) <= t) n = k; return Math.max(n, d.loai === 'hotky1' ? 0 : doneKy(S, d)); })() : doneKy(S, d);
 function soHui(d) { const r = memberInDay(S, d, ME), cs = r.chans, my = new Set(cs.map(c => c.id)), done = selfDone(d), all = daysChans(S, d.id), hk1 = d.loai === 'hotky1';
   const rows = []; for (let k = 1; k <= d.soKy; k++) { const ky = kyOf(S, d.id, k), c = ky ? all.find(x => x.id === ky.chanId) : cs.find(x => wonP(S, x) === k), mine = c && my.has(c.id);
     const due = cs.reduce((a, x) => a + dueOf(S, d, x, k), 0), paid = cs.reduce((a, x) => a + paidOf(S, x.id, k), 0);
