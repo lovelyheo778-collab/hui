@@ -668,3 +668,4 @@ table.t td .tag{white-space:normal;line-height:1.2}
 .pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;font-size:22px;cursor:pointer;padding:6px 8px;line-height:1}
 #lgEmail,#lgPhone,#lgPass,#saPh,#saTen,#saPw,#saPw2{font-size:19px!important;padding:14px 16px!important;min-height:56px;width:100%;box-sizing:border-box}
 #saPin{min-height:56px}
+#lgEmail,#lgPhone,#lgPass,#saPh,#saTen,#saPw,#saPw2,#saPin,.pw-wrap{flex:1 1 100%;min-width:0;max-width:100%}

@@ -432,7 +432,7 @@ const loginCloud = () => `
   ${header('App Chủ Hụi', '', 'Quản lý dây hụi chuyên nghiệp – Dễ dàng – Minh bạch', { noBack: true })}
   <div class="wrap"><div class="card login">
     ${cardH('🔐', 'Đăng nhập / Tạo tài khoản')}
-    <div class="field"><label>📞 Số điện thoại</label><input class="inp" id="lgEmail" inputmode="tel" autocomplete="username" placeholder="VD: 0912 345 678"><div class="f-note" style="margin:4px 0 0">Tài khoản cũ tạo bằng email: nhập email vào ô này.</div></div>
+    <div class="field"><label>📞 Số điện thoại</label><input class="inp" id="lgEmail" inputmode="tel" autocomplete="username" placeholder="VD: 0912 345 678"></div><div class="f-note" style="margin:-4px 0 8px">Tài khoản cũ tạo bằng email: nhập email vào ô này.</div>
     <div class="field"><label>🔒 Mật khẩu</label><input class="inp" id="lgPass" type="password" autocomplete="current-password" placeholder="Ít nhất 6 ký tự" onkeydown="if(event.key==='Enter')fbLogin()"></div>
     <div style="text-align:center;margin-top:14px"><button class="btn btn-purple btn-lg" style="width:100%" onclick="fbLogin()">Đăng Nhập</button></div>
     <div class="grid g2 mt"><button class="btn btn-white" onclick="fbRegister()">👤 Tạo tài khoản mới</button><button class="btn btn-white" onclick="fbForgot()">🔑 Quên mật khẩu</button></div>
