@@ -102,9 +102,9 @@ const hvUnread = () => { const r = hvRead(); return hvNoti().filter(n => !r.has(
 
 /* ---------- khung trang ---------- */
 const TABS = [['home', '🏠', 'Trang chủ'], ['day', '📚', 'Dây hụi của tôi'], ['lich', '📅', 'Lịch đóng tiền'], ['hot', '👑', 'Lịch hốt hụi'], ['bill', '🧾', 'Bill / Phiếu thu'], ['tb', '🔔', 'Thông báo'], ['cd', '⚙️', 'Cài đặt']];
-const TITLE = { home: ['Trang Chủ', 'Quản lý dây hụi tham gia, theo dõi đóng tiền và lịch hốt'], day: ['Dây Hụi Của Tôi', 'Xem chi tiết các dây hụi đang tham gia, lịch đóng và lịch hốt'], lich: ['Lịch Đóng Tiền', 'Theo dõi lịch đóng tiền tất cả dây hụi đang tham gia'], hot: ['Lịch Hốt Hụi', 'Theo dõi lịch hốt, thứ tự và kết quả hốt của các dây hụi'], bill: ['Bill / Phiếu Thu', 'Xem, chọn và thanh toán bill đóng hụi nhanh – chính xác'], tb: ['Thông Báo & Nhắc Hạn', 'Nhận thông báo quan trọng, nhắc đóng – nhắc hốt đúng hạn'], cd: ['Cài Đặt & Cá Nhân', 'Quản lý tài khoản, cài đặt nhắc hạn và tùy chỉnh ứng dụng'], pg: ['Phiếu Giao Hụi', 'Phiếu chủ hụi giao tiền hốt cho bạn'] };
+const TITLE = { dong: ['Đóng / Hốt Hụi', 'Phiếu từng kỳ · góp tiền · chân của tôi · tổng kết chủ hụi'], home: ['Trang Chủ', 'Quản lý dây hụi tham gia, theo dõi đóng tiền và lịch hốt'], day: ['Dây Hụi Của Tôi', 'Xem chi tiết các dây hụi đang tham gia, lịch đóng và lịch hốt'], lich: ['Lịch Đóng Tiền', 'Theo dõi lịch đóng tiền tất cả dây hụi đang tham gia'], hot: ['Lịch Hốt Hụi', 'Theo dõi lịch hốt, thứ tự và kết quả hốt của các dây hụi'], bill: ['Bill / Phiếu Thu', 'Xem, chọn và thanh toán bill đóng hụi nhanh – chính xác'], tb: ['Thông Báo & Nhắc Hạn', 'Nhận thông báo quan trọng, nhắc đóng – nhắc hốt đúng hạn'], cd: ['Cài Đặt & Cá Nhân', 'Quản lý tài khoản, cài đặt nhắc hạn và tùy chỉnh ứng dụng'], pg: ['Phiếu Giao Hụi', 'Phiếu chủ hụi giao tiền hốt cho bạn'] };
 const hvTop = (t2, t3) => `<div class="hv-top"><img class="g" src="assets/hdr_girl.jpg" alt=""><span class="bag" onclick="go('#/home')">💰</span><span class="t1">👑 App Hụi Viên</span>${t2 ? `<span class="t2">${t2}</span>` : ''}${t3 ? `<span class="t3">${t3}</span>` : ''}</div>`;
-const hvTabs = cur => { const n = hvUnread(); return `<div class="hv-tabs">${TABS.map(([k, i, t]) => `<button class="${k === cur ? 'on' : ''}" onclick="go('#/${k}')"><i>${i}</i>${t}${k === 'tb' && n ? `<b class="bd">${n}</b>` : ''}</button>`).join('')}</div>`; };
+const hvTabs = cur => { const n = hvUnread(); return `<div class="hv-tabs">${(hvSelf() ? [TABS[0], TABS[1], ['dong', '💵', 'Đóng / Hốt hụi'], ...TABS.slice(2)] : TABS).map(([k, i, t]) => `<button class="${k === cur ? 'on' : ''}" onclick="go('#/${k}')"><i>${i}</i>${t}${k === 'tb' && n ? `<b class="bd">${n}</b>` : ''}</button>`).join('')}</div>`; };
 const card = (h, body) => `<div class="hv-card">${h ? `<div class="hv-h">${h}</div>` : ''}${body}</div>`;
 const qk = list => `<div class="hv-qk">${list.map(([i, t, f]) => `<button onclick="${f}"><i>${i}</i>${t}</button>`).join('')}</div>`;
 const two = (l, r) => `<div class="hv-main two"><div class="hv-col">${l}</div><div class="hv-col">${r}</div></div>`;
@@ -469,8 +469,9 @@ window.hvDayForm = (uid, did) => { const db = selfDB(); if (!db.list.length) ret
     ${F('congThuc', 'Cách tính (tùy chỉnh)', `<select class="inp" id="dfCT">${opt([['khong', 'Đóng đủ (không trừ thăm)'], ['codinh', 'Trừ thăm cố định'], ['dau', 'Đấu thăm']], v('congThuc', 'khong'))}</select>`)}
     ${F('cachHot', 'Cách chọn người hốt', `<select class="inp" id="dfCH">${opt(GOPHOT.map(([k, t]) => [k, t]), v('cachHot', 'xepky') === 'botham' ? 'thamcd' : v('cachHot', 'xepky'))}</select>`)}
     <div class="grid g2">${F('gop', 'Tiền hụi (1 chân/kỳ) *', moneyIn('dfGop', v('gop'), 'VD: 1.000.000'))}${F('tham', 'Mức thăm mỗi kỳ', moneyIn('dfTham', v('thamCD'), '0 = không trừ'))}</div>
-    <div class="grid g2">${F('chan', 'Tổng số chân *', `<input class="inp" id="dfChan" inputmode="numeric" value="${v('soKy', '')}" placeholder="VD: 12" ${coKy ? 'disabled' : ''}>`)}${F('my', 'STT chân của tôi', `<input class="inp" id="dfMy" value="${esc(myStt)}" placeholder="VD: 3 hoặc 3, 7" ${coKy ? 'disabled' : ''}>`)}</div>
-    ${coKy ? '<div class="f-note" style="margin:-4px 0 6px">Dây đã có kỳ / tiền đóng – không đổi loại, số chân, chân của tôi được.</div>' : ''}
+    <div class="grid g2">${F('lanGop', 'Hạn góp (số lần góp / kỳ)', `<input class="inp" id="dfLG" inputmode="numeric" value="${v('lanGop', 1)}" placeholder="VD: 30">`)}${F('giaSan', 'Thăm kêu tối thiểu', moneyIn('dfGS', v('giaSan'), 'VD: 400.000'))}</div>
+    <div class="grid g2">${F('chan', 'Tổng số chân *', `<input class="inp" id="dfChan" inputmode="numeric" value="${v('soKy', '')}" placeholder="VD: 12" ${coKy ? 'disabled' : ''}>`)}${F('my', 'STT chân của tôi', `<input class="inp" id="dfMy" value="${esc(myStt)}" placeholder="VD: 3 hoặc 3, 7">`)}</div>
+    ${coKy ? '<div class="f-note" style="margin:-4px 0 6px">Dây đã có kỳ / tiền đóng – không đổi loại, số chân được. <b>Thêm chân</b>: ghi thêm STT vào ô "STT chân của tôi".</div>' : ''}
     <div class="grid g2">${F('ck', 'Chu kỳ khui', `<select class="inp" id="dfCk">${opt(CHUKY_OPTS, v('chuKy', 'thang'))}</select>`)}${F('soNg', 'Số ngày / lần', `<input class="inp" id="dfSoNg" inputmode="numeric" value="${v('soNgay', '') || ''}">`)}${F('ngK', 'Ngày khui trong tháng', `<input class="inp" id="dfNgK" value="${esc(v('ngayKhui', '5'))}" placeholder="VD: 5 hoặc 5, 20">`)}</div>
     <div class="grid g2">${F('bd', 'Ngày khui kỳ 1 *', `<input class="inp" id="dfBd" type="date" value="${v('batDau', ymd(new Date()))}">`)}${F('gio', 'Giờ khui', `<input class="inp" id="dfGio" type="time" value="${(v('gioKhui', ['19:00'])[0]) || ''}">`)}</div>
     <div class="f-sec" style="margin-top:4px">💰 Tiền thảo</div>
@@ -482,7 +483,7 @@ window.hvDayForm = (uid, did) => { const db = selfDB(); if (!db.list.length) ret
     <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Hủy</button><button class="btn btn-pink" id="dfOk">✔ Lưu dây</button></div>`);
   const show = (id, on) => { const e = $('#w_' + id, m); if (e) e.style.display = on ? '' : 'none'; };
   const upd = () => { const lo = val('dfLoai'), ch = val('dfCH'), ct = val('dfCT'), ck = val('dfCk'), dv = val('dfTDV'), hk = lo === 'hotky1';
-    show('tenLoai', lo === 'tuychinh'); show('congThuc', lo === 'tuychinh'); show('cachHot', lo === 'gop'); show('my', !hk);
+    show('lanGop', !hk); show('giaSan', lo === 'dau' || (lo === 'gop' && ch === 'dau') || (lo === 'tuychinh' && ct === 'dau')); show('tenLoai', lo === 'tuychinh'); show('congThuc', lo === 'tuychinh'); show('cachHot', lo === 'gop'); show('my', !hk);
     show('tham', ['codinh', 'botham', 'hotky1'].includes(lo) || (lo === 'gop' && ch !== 'dau') || (lo === 'tuychinh' && ct === 'codinh'));
     $('#lb_tham', m).textContent = hk ? 'Thăm mỗi ngày' : lo === 'botham' || ch === 'thamcd' ? 'Thăm cố định' : 'Mức thăm mỗi kỳ';
     $('#lb_gop', m).textContent = hk ? 'Góp mỗi ngày *' : lo === 'gop' ? 'Tiền góp / kỳ *' : 'Tiền hụi (1 chân/kỳ) *';
@@ -493,17 +494,21 @@ window.hvDayForm = (uid, did) => { const db = selfDB(); if (!db.list.length) ret
   m.addEventListener('change', upd); upd();
   $('#dfOk', m).onclick = () => { const u = d ? uid : val('dfChu'), lo = coKy ? d.loai : val('dfLoai'), hk = lo === 'hotky1', ch = val('dfCH'), ct = val('dfCT'), ten = val('dfTen'), gop = num('dfGop'), soKy = coKy ? d.soKy : num('dfChan');
     if (!ten) return toast('⚠️ Nhập tên dây'); if (!gop) return toast('⚠️ Nhập tiền hụi'); if (soKy < (hk ? 1 : 2) || soKy > 400) return toast(hk ? '⚠️ Nhập số ngày góp' : '⚠️ Số chân từ 2 đến 400'); if (!val('dfBd')) return toast('⚠️ Chọn ngày');
-    const my = hk ? [1] : [...new Set(val('dfMy').split(/[^\d]+/).filter(Boolean).map(Number))]; if (!coKy && (!my.length || my.some(n => n < 1 || n > soKy))) return toast(`⚠️ STT chân của tôi phải từ 1 đến ${soKy}`);
+    const my = hk ? [1] : [...new Set(val('dfMy').split(/[^\d]+/).filter(Boolean).map(Number))]; if (!my.length || my.some(n => n < 1 || n > soKy)) return toast(`⚠️ STT chân của tôi phải từ 1 đến ${soKy}`);
+    if (coKy && !hk) { const cs = x.S.chans.filter(c => c.dayId === d.id), old = cs.filter(c => c.memberId === 'me'), bo = old.filter(c => !my.includes(c.stt));
+      if (bo.some(c => x.S.kys.some(k => k.chanId === c.id) || x.S.pays.some(p => p.chanId === c.id))) return toast('⚠️ Không bỏ được chân đã có tiền đóng / đã hốt');
+      if (my.some(n => { const c = cs.find(y => y.stt === n); return c && c.memberId !== 'me' && x.S.kys.some(k => k.chanId === c.id); })) return toast('⚠️ Chân này người khác đã hốt – chọn STT khác'); }
     const thamOn = $('#w_tham', m).style.display !== 'none', tham = thamOn ? num('dfTham') : 0; if (tham >= gop) return toast('⚠️ Thăm phải nhỏ hơn tiền hụi');
     if ((lo === 'botham' || (lo === 'gop' && ch === 'thamcd')) && !tham) return toast('⚠️ Nhập thăm cố định');
     const dv = val('dfTDV'), ck = val('dfCk'); if (ck === 'ngaythang' && !val('dfNgK')) return toast('⚠️ Nhập ngày khui trong tháng');
     const o = { ten, loai: lo, gop, soChan: soKy, soKy, chuKy: hk ? 'ngay' : ck, soNgay: num('dfSoNg') || 1, ngayKhui: val('dfNgK') || '5', thieuNgay: 'cuoi', batDau: val('dfBd'), gioKhui: val('dfGio') ? [val('dfGio')] : [], quyDinh: val('dfQd'),
       thamCD: tham, cachHot: lo === 'gop' ? ch : lo === 'botham' ? 'thamcd' : lo === 'dau' || (lo === 'tuychinh' && ct === 'dau') ? 'dau' : 'xepky', congThuc: lo === 'tuychinh' ? ct : undefined, tenLoai: lo === 'tuychinh' ? val('dfTenLoai') : undefined,
       kieuThao: hk ? 'khihot' : val('dfKT'), thaoDV: dv, thaoPt: dv === 'pt' ? +String(val('dfThaoPt')).replace(',', '.') || 0 : 0, hoaHong: dv === 'pt' ? 0 : num('dfThao'),
-      gioChot: val('dfGioChot') || '20:00', phatTre: ['gop', 'codinh', 'hotky1'].includes(lo) ? num('dfPhat') : 0, soPhan: 1, giaoHui: hk ? 'da' : undefined };
+      lanGop: hk ? 1 : Math.max(1, num('dfLG') || 1), giaSan: $('#w_giaSan', m).style.display !== 'none' ? num('dfGS') : 0, gioChot: val('dfGioChot') || '20:00', phatTre: ['gop', 'codinh', 'hotky1'].includes(lo) ? num('dfPhat') : 0, soPhan: 1, giaoHui: hk ? 'da' : undefined };
     selfEdit(u, s => { let dd = d && s.days.find(y => y.id === d.id);
       if (!dd) { dd = Object.assign({ id: uid0('d'), ma: '', buoi: ['chieu'], phiThamGia: 0, buoc: 10000, giaSan: 0, tienDan: 0, trangThai: 'chay', bankId: s.banks[0] ? 'b1' : '' }, o); s.days.push(dd); }
       else Object.assign(dd, o);
+      if (coKy && !hk) s.chans.filter(c => c.dayId === dd.id).forEach(c => { c.memberId = my.includes(c.stt) ? 'me' : 'x'; });
       if (!coKy) { s.chans = s.chans.filter(c => c.dayId !== dd.id); if (hk) { const c = { id: uid0('c'), dayId: dd.id, memberId: 'me', stt: 1 }; s.chans.push(c); dd.nguoiNhan = c.id; dd.ngayGiao = new Date(dd.batDau + 'T08:00').toISOString(); }
         else for (let i = 1; i <= soKy; i++) s.chans.push({ id: uid0('c'), dayId: dd.id, memberId: my.includes(i) ? 'me' : 'x', stt: i }); }
       setTimeout(() => go('#/day/' + u + '/' + dd.id), 0); }, d ? '✔ Đã lưu dây' : hk ? '🎉 Đã thêm dây HK1 – mỗi ngày bấm Đánh dấu đã đóng' : '🎉 Đã thêm dây – ghi kỳ khui mỗi lần chủ hụi khui nhé'); };
@@ -548,14 +553,13 @@ window.hvDanhDau = (uid, did) => { ldU(uid); const d = day(did), done = selfDone
       if (on.has(r.k)) cs.forEach(c => { const a = dueOf(s, dd, c, r.k) - paidOf(s, c.id, r.k); if (a > 0) s.pays.push({ id: uid0('p'), dayId: did, chanId: c.id, k: r.k, amount: a, method: 'tm', note: r.k > done ? 'Đóng trước' : 'Tự ghi', t: new Date().toISOString() }); });
       else { const ids = new Set(cs.map(c => c.id)); s.pays = s.pays.filter(p => !(ids.has(p.chanId) && p.k === r.k)); } }); }, '✔ Đã cập nhật tiền đóng'); };
 };
-function selfDayBar(x, d) { const done = doneKy(S, d), hk = d.loai === 'hotky1';
-  return `<div class="hv-card self-bar"><div class="hv-h">✍️ Sổ tự ghi – ${esc(S.owner.name)}</div><div class="self-btns">
-    ${hk ? `<button class="pri" onclick="hvDanhDau('${x.uid}','${d.id}')"><i>✅</i>Đánh dấu đã đóng</button>` : `<button class="pri" onclick="hvGhiKy('${x.uid}','${d.id}')"><i>✍️</i>Ghi kỳ khui ${done < d.soKy ? pad(done + 1) : ''}</button>
-    <button onclick="hvDanhDau('${x.uid}','${d.id}')"><i>✅</i>Đánh dấu đã đóng</button>
-    <button onclick="hvXoaKy('${x.uid}','${d.id}')" ${done ? '' : 'disabled'}><i>↩️</i>Xóa kỳ cuối</button>`}
-    <button onclick="hvDayForm('${x.uid}','${d.id}')"><i>✏️</i>Sửa dây</button>
-    <button onclick="hvChuForm('${x.uid}')"><i>👤</i>Sửa chủ hụi</button>
-    <button onclick="hvDayXoa('${x.uid}','${d.id}')"><i>🗑️</i>Xóa dây</button></div>${CLOUD ? `<div class="self-st" id="selfSt">${selfSt || '☁️ Sổ lưu trên máy chủ'}</div>` : '<div class="self-st">💾 Sổ lưu trên máy này</div>'}</div>`; }
+function selfDayBar(x, d) { const done = doneKy(S, d), hk = d.loai === 'hotky1', kt = d.trangThai === 'ketthuc', b = (ic, t, f, cls, dis) => `<button class="${cls || ''}" onclick="${f}" ${dis ? 'disabled' : ''}><i>${ic}</i>${t}</button>`;
+  return `<div class="hv-card self-bar"><div class="hv-h">✍️ Sổ tự ghi – ${esc(S.owner.name)}</div>
+    <div class="f-note" style="margin:0 0 6px">📆 Mãn kỳ (dự kiến): <b>${fdate(kyDate(d, d.soKy))}</b> · Góp <b>${lanGopN(d)} lần/kỳ</b>${d.giaSan ? ` · Thăm kêu tối thiểu <b>${money(d.giaSan)}</b>` : ''} · ${kt ? '<b class="c-green">🏁 Đã kết thúc</b>' : '<b>Đang hoạt động</b>'}</div>
+    <div class="self-btns">${hk ? '' : b('✍️', 'Ghi kỳ khui ' + (done < d.soKy ? pad(done + 1) : ''), `hvGhiKy('${x.uid}','${d.id}')`, 'pri', kt)}
+    ${b('🧾', 'Phiếu đóng / góp', `DONG.tab='phieu';DONG.sel='${x.uid}/${d.id}';go('#/dong')`)}${b('✅', 'Đánh dấu đã đóng', `hvDanhDau('${x.uid}','${d.id}')`, hk ? 'pri' : '')}
+    ${hk ? '' : b('↩️', 'Xóa kỳ cuối', `hvXoaKy('${x.uid}','${d.id}')`, '', !done)}${b('✏️', 'Sửa dây / thêm chân', `hvDayForm('${x.uid}','${d.id}')`)}${b(kt ? '▶️' : '🏁', kt ? 'Mở lại dây' : 'Kết thúc dây', `hvKetThuc('${x.uid}','${d.id}')`)}
+    ${b('👤', 'Sửa chủ hụi', `hvChuForm('${x.uid}')`)}${b('🗑️', 'Xóa dây', `hvDayXoa('${x.uid}','${d.id}')`)}</div>${CLOUD ? `<div class="self-st" id="selfSt">${selfSt || '☁️ Sổ lưu trên máy chủ'}</div>` : '<div class="self-st">💾 Sổ lưu trên máy này</div>'}</div>`; }
 const selfEmpty = () => `${hvTop('Sổ hụi của tôi', esc((selfDB().acc || {}).name || '') + ' · ' + esc(phoneVN(hvPhone())))}<div class="hv-main" style="max-width:560px;margin:0 auto">${card('👋 Bắt đầu ghi sổ hụi', `<div style="font-weight:700;line-height:1.6">1️⃣ Thêm <b>chủ hụi</b> bạn đang chơi<br>2️⃣ Thêm <b>dây hụi</b>: tiền hụi, số chân, chu kỳ, ngày khui, chân của bạn<br>3️⃣ Mỗi lần khui: bấm <b>Ghi kỳ khui</b> (ai hốt, thăm bao nhiêu)<br>→ App tự tính tiền phải đóng, lịch đóng, lịch hốt, lời / lỗ, nhắc hạn.</div><button class="hv-btn o" style="width:100%;margin-top:10px" onclick="hvChuForm()">➕ Thêm chủ hụi & dây đầu tiên</button><button class="hv-btn w" style="width:100%;margin-top:8px" onclick="hvNhap()">📥 Nhập dây từ app khác</button><button class="hv-btn w" style="width:100%;margin-top:8px" onclick="hvOut()">🚪 Đăng xuất</button>`)}</div>`;
 
 // nhập dữ liệu từ app khác vào sổ tự ghi
@@ -568,6 +572,64 @@ window.hvNhap = () => { const m = modal(`${cardH('📥', 'Nhập dây hụi từ
   $('#nhXemBtn', m).onclick = () => { try { const r = thu(); $('#nhXem', m).innerHTML = `✅ Đọc được <b>${r.out.length} dây</b>:<br>` + r.out.map(y => `• ${esc(y.chu)} – ${esc(y.d.ten)} · ${money(y.d.gop)} · ${y.d.soChan} chân · đã khui ${y.s.kys.filter(k => k.dayId === y.d.id).length}/${y.d.soKy} kỳ`).join('<br>'); $('#nhOk', m).disabled = false; } catch (e) { $('#nhXem', m).innerHTML = `<span class="c-red">⚠️ ${esc(e.message)}</span>`; $('#nhOk', m).disabled = true; } };
   $('#nhOk', m).onclick = () => { try { const r = thu(); selfSave(r.db); closeModal(); toast(`📥 Đã nhập ${r.out.length} dây`); go('#/day'); render(); } catch (e) { toast('⚠️ ' + e.message); } };
 };
+
+/* ---------- ĐÓNG / HỐT HỤI (sổ tự ghi): phiếu từng kỳ, góp nhiều lần · chân của tôi · tổng kết chủ hụi ---------- */
+const DONG = { tab: 'phieu', sel: '', q: '' };
+const lanGopN = d => d.loai === 'hotky1' ? 1 : Math.max(1, +d.lanGop || 1);
+function phieuOf(d, k) { const my = daysChans(S, d.id).filter(c => c.memberId === ME), done = selfDone(d), ky = kyOf(S, d.id, k), hot = ky && my.find(c => c.id === ky.chanId);
+  let song = 0, chet = 0, nSong = 0, nChet = 0;
+  my.forEach(c => { const w = wonKy(S, c), a = dueOf(S, d, c, k); if (w === k) return; if (w && w < k) { chet += a; nChet++; } else { song += a; nSong++; } });
+  const ids = new Set(my.map(c => c.id)), ps = S.pays.filter(p => p.dayId === d.id && p.k === k && ids.has(p.chanId)), paid = ps.reduce((a, p) => a + p.amount, 0), G = {};
+  ps.forEach(p => { const g = p.g || p.id; G[g] = G[g] || { g, t: p.t, amount: 0, note: p.note || '' }; G[g].amount += p.amount; });
+  const due = song + chet, N = lanGopN(d);
+  return { d, k, ky, hot, nhan: hot && d.loai !== 'hotky1' ? receiveOf(S, d, k, hot.id).net : 0, tham: ky ? ky.tham : thamMD(d), song, chet, nSong, nChet, due, paid, con: Math.max(0, due - paid), lan: Object.values(G).sort((a, b) => new Date(a.t) - new Date(b.t)), N, moiLan: Math.ceil(due / N), uoc: k > done, done, date: kyDate(d, k) };
+}
+const phieuSt = p => p.hot && !p.due ? ['👑 Hốt', 'hot'] : !p.due ? ['—', 'xam'] : p.paid >= p.due ? ['Đã xong', 'xanh'] : p.paid ? [`Góp ${p.lan.length}/${p.N}`, 'vang'] : p.uoc ? ['Chưa tới', 'xam'] : ['Chưa đóng', 'do'];
+const selfDays = () => hvAll(x => x.self ? S.days.filter(d => memberInDay(S, d, ME).chans.length).map(d => ({ x, d })) : []);
+H.dong = () => { if (!hvSelf()) { setTimeout(() => go('#/home'), 0); return ''; }
+  const seg = `<div class="tk-seg dong-seg">${[['phieu', '💵 Phiếu đóng / hốt'], ['chan', '🦶 Chân của tôi'], ['chu', '👥 Chủ hụi']].map(([k, t]) => `<button class="${DONG.tab === k ? 'on' : ''}" onclick="DONG.tab='${k}';render()">${t}</button>`).join('')}</div>`;
+  if (DONG.tab === 'chan') return `<div class="hv-main" style="max-width:1200px;margin:0 auto">${card('', seg)}${dongChan()}</div>`;
+  if (DONG.tab === 'chu') return `<div class="hv-main" style="max-width:1200px;margin:0 auto">${card('', seg)}${dongChu()}</div>`;
+  const ds = selfDays(), q = DONG.q.toLowerCase(), list = ds.filter(y => !q || (y.d.ten + ' ' + y.x._S.owner.name).toLowerCase().includes(q));
+  const noOf = y => { ld(y.x); let n = 0; for (let k = 1; k <= Math.min(y.d.soKy, selfDone(y.d)); k++) { const p = phieuOf(y.d, k); if (p.due && p.paid < p.due) n++; } return n; };
+  let cur = ds.find(y => y.x.uid + '/' + y.d.id === DONG.sel) || list[0];
+  const left = card('', seg + `<input class="inp" placeholder="🔍 Tìm dây / chủ hụi" value="${esc(DONG.q)}" oninput="DONG.q=this.value;clearTimeout(window.__dq);window.__dq=setTimeout(()=>{render();const e=document.querySelector('.dong-q');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},350)" style="margin:8px 0" class="inp dong-q">`)
+    + card(`📚 Dây hụi (${list.length})`, list.map(y => { const n = noOf(y); return `<div class="hv-it c${y.x.ci} ${y === cur ? 'on' : ''}" onclick="DONG.sel='${y.x.uid}/${y.d.id}';render()"><span class="av" style="color:${mauDay(y.d)}">💵</span><div class="tx"><b style="color:${mauDay(y.d)}">${esc(y.d.ten)}</b>${y.d.trangThai === 'ketthuc' ? ' <small class="c-green">· Đã kết thúc</small>' : ''}<br>${esc(y.x._S.owner.name)} · Kỳ ${selfDone(y.d)}/${y.d.soKy}</div>${n ? `<b class="bd-no">${n}</b>` : '<span class="ar">›</span>'}</div>`; }).join('') || '<div class="empty">Chưa có dây – thêm ở tab Dây hụi của tôi</div>');
+  if (!cur) return two(left, card('', '<div class="empty">Chưa có dây</div>'));
+  ld(cur.x); const d = cur.d, rows = []; for (let k = 1; k <= d.soKy; k++) rows.push(phieuOf(d, k));
+  const right = card(`🧾 Phiếu từng kỳ – ${esc(d.ten)}`, `<div class="f-note" style="margin:0 0 6px">Bấm vào kỳ để <b>góp tiền</b> (góp nhiều lần trong kỳ: ${lanGopN(d)} lần/kỳ), xem ngày góp, góp xong.</div>
+    <div class="hv-scroll sh-wrap"><table class="hv-tb sh-tb"><tr><th>Kỳ</th><th>Ngày</th><th>Đóng / Hốt</th><th class="r">Thăm</th><th class="r">Phải đóng</th><th class="r">Đã góp</th><th>Tình trạng</th></tr>${rows.map(p => { const st = phieuSt(p);
+      return `<tr class="${p.hot ? 'sh-me' : p.k === p.done + 1 ? 'sh-now' : p.uoc ? 'sh-fut' : ''}" onclick="hvPhieu('${cur.x.uid}','${d.id}',${p.k})"><td><b>${pad(p.k)}</b></td><td>${fdate(p.date).slice(0, 5)}</td><td>${p.hot ? `<b class="c-red">👑 Hốt ${p.nhan ? money(p.nhan) : ''}</b>` : 'Đóng hụi'}</td><td class="r">${p.ky || !isDau(d) ? money(p.tham || 0) : ''}</td><td class="r"><b>${p.uoc && isDau(d) && p.nSong ? '≤ ' : ''}${money(p.due)}</b></td><td class="r">${p.paid ? money(p.paid) : ''}${p.N > 1 && p.due ? `<br><small>${p.lan.length}/${p.N} lần</small>` : ''}</td><td><span class="sh-st ${st[1]}">${st[0]}</span></td></tr>`; }).join('')}</table></div>`);
+  return two(left, right);
+};
+window.hvPhieu = (uid, did, k) => { ldU(uid); const d = day(did), p = phieuOf(d, k), today = ymd(new Date());
+  const m = modal(`${cardH('🧾', `Phiếu kỳ ${pad(k)}/${pad(d.soKy)} – ${esc(d.ten)}`)}
+    <div class="phieu-top ${p.hot ? 'hot' : ''}">${p.hot ? `👑 <b>HỐT HỤI</b> – chân ${p.hot.stt}${p.nhan ? ` · nhận <b>${money(p.nhan)}</b>` : ''}` : `💵 <b>ĐÓNG HỤI</b>${p.uoc ? ' <small>(kỳ chưa khui – tạm tính)</small>' : ''}`}</div>
+    ${kv('🗓️ Ngày khui', fdate(p.date))}${kv('🎯 Thăm kêu', p.ky || !isDau(d) ? money(p.tham || 0) : 'chưa biết')}
+    ${p.nSong ? kv(`💚 Tiền sống (${p.nSong} chân)`, money(p.song)) : ''}${p.nChet ? kv(`❤️ Tiền chết (${p.nChet} chân)`, money(p.chet)) : ''}
+    ${kv('💰 Tổng phải đóng', `<span class="c-red">${money(p.due)}</span>`)}${kv('🧮 Đã góp', `${p.lan.length}/${p.N} lần · <span class="c-green">${money(p.paid)}</span>`)}${kv('⏳ Còn lại', money(p.con))}${p.N > 1 ? kv('➗ Mỗi lần góp', money(p.moiLan)) : ''}
+    <div class="phieu-lan">${p.lan.map((g, i) => `<div class="hv-row" style="justify-content:space-between;border-bottom:1px dashed #ecd9a8;padding:4px 2px"><span>${i + 1}. ${fdate(g.t)}${g.note && g.note !== 'Góp' ? ` <small>(${esc(g.note)})</small>` : ''}</span><span><b class="c-green">${money(g.amount)}</b> <button class="x-btn" onclick="hvXoaGop('${uid}','${did}',${k},'${g.g}')">✕</button></span></div>`).join('') || '<div class="empty" style="padding:6px">Chưa góp lần nào</div>'}</div>
+    ${p.due ? `<div class="grid g2" style="margin-top:8px"><div class="field"><label>Ngày góp</label><input class="inp" id="gpNg" type="date" value="${today}"></div><div class="field"><label>Số tiền</label>${moneyIn('gpTien', Math.min(p.moiLan, p.con) || p.moiLan)}</div></div>` : ''}
+    <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button>${p.due ? `<button class="btn btn-white" id="gpOk">➕ Góp</button><button class="btn btn-pink" id="gpXong" ${p.con ? '' : 'disabled'}>✅ Góp xong</button>` : ''}</div>`);
+  const gop = (tien, note) => { const ng = val('gpNg') || today; if (!(tien > 0)) return toast('⚠️ Nhập số tiền');
+    selfEdit(uid, s => { const dd = s.days.find(y => y.id === did), my = s.chans.filter(c => c.dayId === did && c.memberId === 'me').sort((a, b) => a.stt - b.stt), g = uid0('g'); let r = tien;
+      my.forEach((c, i) => { if (r <= 0) return; const con = Math.max(0, dueOf(s, dd, c, k) - paidOf(s, c.id, k)), a = i === my.length - 1 ? r : Math.min(r, con); if (a > 0) { s.pays.push({ id: uid0('p'), dayId: did, chanId: c.id, k, amount: a, method: 'tm', note, g, t: new Date(ng + 'T12:00').toISOString() }); r -= a; } });
+      setTimeout(() => hvPhieu(uid, did, k), 0); }, '✔ Đã ghi góp ' + money(tien)); };
+  if ($('#gpOk', m)) $('#gpOk', m).onclick = () => gop(num('gpTien'), 'Góp');
+  if ($('#gpXong', m)) $('#gpXong', m).onclick = () => gop(p.con, 'Góp xong');
+};
+window.hvXoaGop = (uid, did, k, g) => askConfirm('Xóa lần góp này?', () => selfEdit(uid, s => { s.pays = s.pays.filter(p => !(p.dayId === did && p.k === k && (p.g || p.id) === g)); setTimeout(() => hvPhieu(uid, did, k), 0); }, '↩ Đã xóa lần góp'));
+function chanRows() { return hvAll(x => S.days.flatMap(d => daysChans(S, d.id).filter(c => c.memberId === ME).map(c => { const st = chanStats(S, d, c), w = st.won; let tong = 0; for (let k = 1; k <= d.soKy; k++) tong += dueOf(S, d, c, k);
+  return { x, d, c, w, done: selfDone(d), paid: st.paid, recv: w ? st.recv : 0, tong, lai: w && d.loai !== 'hotky1' ? st.recv - tong : null, song: st.duong, am: st.am }; }))); }
+function dongChan() { const rs = chanRows();
+  return card(`🦶 Chân hụi của tôi (${rs.length})`, `<div class="hv-scroll"><table class="hv-tb"><tr><th>Dây hụi</th><th>Chủ hụi</th><th>Chân</th><th>Trạng thái</th><th>Kỳ</th><th class="r">Đã đóng</th><th class="r">Tiền hốt</th><th class="r">Lời / lỗ</th></tr>${rs.map(r => `<tr onclick="go('#/day/${r.x.uid}/${r.d.id}')"><td><b style="color:${mauDay(r.d)}">${esc(r.d.ten)}</b></td><td>${esc(r.x._S.owner.name)}</td><td>${r.c.stt}</td><td>${r.w ? `<span class="sh-st do">Chết · kỳ ${r.w}</span>` : '<span class="sh-st xanh">Sống</span>'}</td><td>${r.done}/${r.d.soKy}</td><td class="r">${money(r.paid)}</td><td class="r">${r.recv ? money(r.recv) : '0'}</td><td class="r">${r.lai == null ? '—' : `<b class="${r.lai >= 0 ? 'c-green' : 'c-red'}">${r.lai >= 0 ? '+' : '−'}${money(Math.abs(r.lai))}</b>`}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">Chưa có chân</td></tr>'}</table></div>`); }
+function dongChu() { const rs = chanRows();
+  return hvAll(x => { const my = rs.filter(r => r.x === x), sum = f => my.reduce((a, r) => a + (r[f] || 0), 0), song = sum('song'), am = sum('am'), lai = my.reduce((a, r) => a + (r.lai || 0), 0);
+    return card(`👤 ${esc(S.owner.name)} – ${esc(S.owner.shop)}`, `<div class="hv-st chu-st"><div class="s-blue"><i>💵</i>Tổng tiền đóng<b>${money(sum('paid'))}</b></div><div class="s-purple"><i>👑</i>Tổng hốt hụi<b>${money(sum('recv'))}</b></div><div class="s-pink"><i>❤️</i>Hụi chết (còn đóng)<b class="c-red">${money(am)}</b></div><div class="s-green"><i>💚</i>Hụi sống<b>${money(song)}</b></div><div class="${song - am >= 0 ? 's-green' : 's-pink'}"><i>⚖️</i>Âm / Dương<b class="${song - am >= 0 ? 'c-green' : 'c-red'}">${song - am < 0 ? '−' : ''}${money(Math.abs(song - am))}</b></div><div class="${lai >= 0 ? 's-green' : 's-pink'}"><i>📈</i>Lợi nhuận<b class="${lai >= 0 ? 'c-green' : 'c-red'}">${lai < 0 ? '−' : ''}${money(Math.abs(lai))}</b></div></div>
+      <div class="hv-scroll" style="margin-top:8px"><table class="hv-tb"><tr><th>Dây hụi (${S.days.length})</th><th>Loại</th><th>Kỳ hạn</th><th>Kỳ</th><th>Trạng thái</th></tr>${S.days.map(d => `<tr onclick="go('#/day/${x.uid}/${d.id}')"><td><b style="color:${mauDay(d)}">${esc(d.ten)}</b></td><td>${esc(loaiName(d))}</td><td>${esc(chuKyName(d))}</td><td>${selfDone(d)}/${d.soKy}</td><td>${d.trangThai === 'ketthuc' ? '<span class="sh-st xam">Kết thúc</span>' : '<span class="sh-st xanh">Đang hoạt động</span>'}</td></tr>`).join('')}</table></div>
+      ${x.self ? `<button class="hv-btn w" style="width:100%;margin-top:8px" onclick="hvChuForm('${x.uid}')">✏️ Sửa chủ hụi</button>` : ''}`); }).join(''); }
+window.hvKetThuc = (uid, did) => { ldU(uid); const d = day(did), kt = d.trangThai === 'ketthuc';
+  askConfirm(kt ? 'Mở lại dây này (đang hoạt động)?' : 'Kết thúc dây này? (vẫn xem được lịch sử)', () => selfEdit(uid, s => { s.days.find(y => y.id === did).trangThai = kt ? 'chay' : 'ketthuc'; }, kt ? '↩ Đã mở lại dây' : '🏁 Đã kết thúc dây')); };
 
 render = function () {
   const h = location.hash.replace(/^#\/?/, '') || 'home'; const [name, a1, a2] = h.split('/');

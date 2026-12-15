@@ -452,14 +452,14 @@ function nhapDay(s, o, memId) { // tạo dây + chân + kỳ + tiền đóng và
   const soChan = +o.soChan || (o.chans || []).length; if (!o.ten || !(+o.gop) || soChan < 2) throw new Error('Dây "' + (o.ten || '?') + '" thiếu tên / tiền hụi / số chân');
   const loai = ['dau', 'gop', 'codinh', 'botham', 'hotky1', 'tuychinh'].includes(o.loai) ? o.loai : 'dau';
   const d = { id: uid('d'), ten: o.ten, ma: o.ma || '', loai, chuKy: o.chuKy || 'thang', soNgay: +o.soNgay || 1, soChan, soKy: +o.soKy || soChan, gop: +o.gop, hoaHong: +o.thao || 0, thaoDV: 'd', kieuThao: 'khihot',
-    thamCD: loai === 'botham' ? +o.tham || 0 : 0, cachHot: o.cachHot || (loai === 'gop' ? 'xepky' : loai === 'botham' ? 'thamcd' : loai === 'dau' ? 'dau' : 'xepky'), batDau: o.batDau || ymd(new Date()), gioKhui: o.gio ? [o.gio] : ['19:00'], buoi: ['chieu'],
+    thamCD: loai === 'dau' || o.cachHot === 'dau' || o.congThuc === 'dau' ? 0 : +o.tham || 0, congThuc: o.congThuc, lanGop: +o.lanGop || 1, giaSan: +o.giaSan || 0, cachHot: o.cachHot || (loai === 'gop' ? 'xepky' : loai === 'botham' ? 'thamcd' : loai === 'dau' ? 'dau' : 'xepky'), batDau: o.batDau || ymd(new Date()), gioKhui: o.gio ? [o.gio] : ['19:00'], buoi: ['chieu'],
     phiThamGia: 0, buoc: 10000, giaSan: 0, tienDan: 0, trangThai: 'chay', quyDinh: o.ghiChu || '', bankId: (s.banks[0] || {}).id || '' };
   s.days.push(d); const cs = []; for (let i = 1; i <= soChan; i++) { const c = { id: uid('c'), dayId: d.id, memberId: memId(i), stt: i }; cs.push(c); s.chans.push(c); }
   const S0 = S; S = s; try {
     (o.kys || []).slice().sort((a, b) => a.k - b.k).forEach(x => { const st = x.hot === 'toi' ? (cs.find(c => c.memberId === 'me' && !wonKy(s, c)) || {}).stt : +x.hot;
       let c = cs.find(c2 => c2.stt === st && !wonKy(s, c2)); if (!c) c = cs.find(c2 => c2.memberId !== 'me' && !wonKy(s, c2)); if (!c) throw new Error('Dây "' + o.ten + '": kỳ ' + x.k + ' không còn chân sống để hốt');
       if (x.ngay && x.ngay !== ymd(kyDate(d, x.k))) { d.lich = d.lich || {}; d.lich[x.k] = x.ngay; }
-      s.kys.push({ id: uid('k'), dayId: d.id, k: +x.k, chanId: c.id, tham: loai === 'gop' || loai === 'codinh' ? 0 : (x.tham != null ? +x.tham : d.thamCD), cach: loai === 'dau' ? 'dau' : 'xepky', date: kyDate(d, +x.k).toISOString(), bids: [] }); });
+      s.kys.push({ id: uid('k'), dayId: d.id, k: +x.k, chanId: c.id, tham: x.tham != null ? +x.tham : thamMD(d), cach: loai === 'dau' ? 'dau' : 'xepky', date: kyDate(d, +x.k).toISOString(), bids: [] }); });
     const no = new Set((o.chuaDong || []).map(String)), done = doneKy(s, d);
     for (let k = 1; k <= done; k++) cs.forEach(c => { if (no.has(String(k)) || no.has(k + ':' + c.stt)) return; const a = dueOf(s, d, c, k); if (a > 0) s.pays.push({ id: uid('p'), dayId: d.id, chanId: c.id, k, amount: a, method: 'tm', note: 'Nhập từ app cũ', t: kyDate(d, k).toISOString() }); });
   } finally { S = S0; }
