@@ -238,3 +238,5 @@ html { background: #ffe9a8; } body.hvapp { min-height: 100vh; }
 .ps-more { margin-top: 8px; } .ps-more summary { font-weight: 900; color: #b25a00; cursor: pointer; padding: 4px 0; }
 .sh-den { color: #8a7a68; font-weight: 700; }
 .hvapp .modal-bg { background: #3b1260aa; } .hvapp .modal-bg .modal { background: #fffdf8; }
+.day-pen { border: 1.5px solid #f3c98a; background: #fff; border-radius: 12px; padding: 4px 8px; font-size: 15px; cursor: pointer; flex: none; margin-left: 4px; font-weight: 800; color: #b25a00; vertical-align: middle; }
+.day-pen:hover { background: #fff3dc; }
