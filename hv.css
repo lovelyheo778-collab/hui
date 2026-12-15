@@ -253,3 +253,5 @@ html { background: #ffe9a8; } body.hvapp { min-height: 100vh; }
 .ct-nav{display:flex;gap:8px;margin:8px 0}
 .ct-nav button{flex:1;border:0;border-radius:14px;padding:10px 6px;font:800 15px inherit;font-family:inherit;background:linear-gradient(135deg,#8e44ef,#c44fd6);color:#fff;box-shadow:0 3px 0 #6a2fb8;cursor:pointer}
 .ct-nav button:last-child{background:#fff;color:#6a2fb8;border:2px solid #c9a8f0;box-shadow:none}
+.sc-s{color:#1f9a48!important;font-weight:800}
+.sc-c{color:#8e2fd0!important;font-weight:800}
