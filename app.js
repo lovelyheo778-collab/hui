@@ -454,7 +454,7 @@ function nhapDay(s, o, memId) { // tạo dây + chân + kỳ + tiền đóng và
   const loai = ['dau', 'gop', 'codinh', 'botham', 'hotky1', 'tuychinh'].includes(o.loai) ? o.loai : 'dau';
   const d = { id: uid('d'), ten: o.ten, ma: o.ma || '', loai, chuKy: o.chuKy || 'thang', soNgay: +o.soNgay || 1, soChan, soKy: +o.soKy || soChan, gop: +o.gop, hoaHong: +o.thao || 0, thaoDV: 'd', kieuThao: o.kieuThao === 'ky1' ? 'ky1' : 'khihot',
     thamCD: loai === 'dau' || o.cachHot === 'dau' || o.congThuc === 'dau' ? 0 : +o.tham || 0, congThuc: o.congThuc, lanGop: +o.lanGop || 1, giaSan: +o.giaSan || 0, cachHot: o.cachHot || (loai === 'gop' ? 'xepky' : loai === 'botham' ? 'thamcd' : loai === 'dau' ? 'dau' : 'xepky'), batDau: o.batDau || ymd(new Date()), gioKhui: o.gio ? [o.gio] : ['19:00'], buoi: ['chieu'],
-    phiThamGia: 0, buoc: 10000, giaSan: 0, tienDan: 0, trangThai: 'chay', quyDinh: o.ghiChu || '', bankId: (s.banks[0] || {}).id || '' };
+    phiThamGia: 0, buoc: 10000, tienDan: 0, trangThai: 'chay', quyDinh: o.ghiChu || '', bankId: (s.banks[0] || {}).id || '' };
   s.days.push(d); const cs = []; for (let i = 1; i <= soChan; i++) { const c = { id: uid('c'), dayId: d.id, memberId: memId(i), stt: i }; cs.push(c); s.chans.push(c); }
   const S0 = S; S = s; try {
     (o.kys || []).slice().sort((a, b) => a.k - b.k).forEach(x => { const st = x.hot === 'toi' ? (cs.find(c => c.memberId === 'me' && !wonKy(s, c)) || {}).stt : +x.hot;
