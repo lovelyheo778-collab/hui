@@ -268,7 +268,7 @@ window.hvSelH = k => { MON.hot.sel = MON.hot.sel === k ? null : k; render(); };
 
 /* ---------- 5. Bill / Phiếu thu ---------- */
 const PICK = new Set(); let BSEL = '';
-H.bill = (uid, key) => {
+H.bill = (uid, key) => { if (hvSelf()) { DONG.tab = 'bill'; return H.dong(); }
   if (uid) { const x = OWN().find(o => o.uid === uid); if (x) { ld(x); if (key) billSel[ME] = decodeURIComponent(key);
     return `<div class="hv-main"><div class="hv-col">${card('', `<div class="hv-row" style="flex-wrap:wrap;gap:8px"><button class="hv-btn w" onclick="go('#/bill')">← Danh sách bill</button><span class="hv-sp"></span><button class="hv-btn g" onclick="hvBaoCK('${uid}')">💸 Báo đã chuyển khoản</button></div>`)}<div class="hv-card bill">${R.bill(ME)}</div></div></div>`; } }
   const all = hvAll(x => billList(x)).sort((a, b) => b.dt - a.dt); const f = LF.bill;
@@ -617,7 +617,10 @@ window.hvNhap = () => { const m = modal(`${cardH('📥', 'Nhập dây hụi từ
 };
 
 /* ---------- ĐÓNG / HỐT HỤI (sổ tự ghi): phiếu từng kỳ, góp nhiều lần · chân của tôi · tổng kết chủ hụi ---------- */
-const DONG = { tab: 'phieu', sel: '', q: '' };
+const DONG = { tab: 'bill', sel: '', q: '' };
+const lanAmtI = (due, N, i) => { const per = Math.floor(due / N); return i < N ? per : due - per * (N - 1); };
+const lanCum = (due, N, i) => i <= 0 ? 0 : i >= N ? due : Math.floor(due / N) * i;
+const lanNgay = (d, k, i) => addDays(kyDate(d, k), i - 1);
 const lanGopN = d => d.loai === 'hotky1' ? 1 : Math.max(1, +d.lanGop || 1);
 function phieuOf(d, k) { const my = daysChans(S, d.id).filter(c => c.memberId === ME), done = selfDone(d), ky = kyOf(S, d.id, k), hot = ky && my.find(c => c.id === ky.chanId);
   let song = 0, chet = 0, nSong = 0, nChet = 0;
@@ -625,12 +628,13 @@ function phieuOf(d, k) { const my = daysChans(S, d.id).filter(c => c.memberId ==
   const ids = new Set(my.map(c => c.id)), ps = S.pays.filter(p => p.dayId === d.id && p.k === k && ids.has(p.chanId)), paid = ps.reduce((a, p) => a + p.amount, 0), G = {};
   ps.forEach(p => { const g = p.g || p.id; G[g] = G[g] || { g, t: p.t, amount: 0, note: p.note || '' }; G[g].amount += p.amount; });
   const due = song + chet, N = lanGopN(d);
-  return { d, k, ky, hot, nhan: hot && d.loai !== 'hotky1' ? receiveOf(S, d, k, hot.id).net : 0, tham: ky ? ky.tham : thamMD(d), song, chet, nSong, nChet, due, paid, con: Math.max(0, due - paid), lan: Object.values(G).sort((a, b) => new Date(a.t) - new Date(b.t)), N, moiLan: Math.ceil(due / N), uoc: k > done, done, date: kyDate(d, k) };
+  return { d, k, ky, hot, nhan: hot && d.loai !== 'hotky1' ? receiveOf(S, d, k, hot.id).net : 0, tham: ky ? ky.tham : thamMD(d), song, chet, nSong, nChet, due, paid, con: Math.max(0, due - paid), lan: Object.values(G).sort((a, b) => new Date(a.t) - new Date(b.t)), N, moiLan: Math.floor(due / N), uoc: k > done, done, date: kyDate(d, k) };
 }
 const phieuSt = p => p.hot && !p.due ? ['👑 Hốt', 'hot'] : !p.due ? ['—', 'xam'] : p.paid >= p.due ? ['Đã xong', 'xanh'] : p.paid ? [`Góp ${p.lan.length}/${p.N}`, 'vang'] : p.uoc ? ['Chưa tới', 'xam'] : ['Chưa đóng', 'do'];
 const selfDays = () => hvAll(x => x.self ? S.days.filter(d => memberInDay(S, d, ME).chans.length).map(d => ({ x, d })) : []);
 H.dong = () => { if (!hvSelf()) { setTimeout(() => go('#/home'), 0); return ''; }
-  const seg = `<div class="tk-seg dong-seg">${[['phieu', '💵 Phiếu đóng / hốt'], ['chan', '🦶 Chân của tôi'], ['chu', '👥 Chủ hụi']].map(([k, t]) => `<button class="${DONG.tab === k ? 'on' : ''}" onclick="DONG.tab='${k}';render()">${t}</button>`).join('')}</div>`;
+  const seg = `<div class="tk-seg dong-seg">${[['bill', '🧾 Bill ngày'], ['phieu', '💵 Phiếu từng kỳ'], ['chan', '🦶 Chân của tôi'], ['chu', '👥 Chủ hụi']].map(([k, t]) => `<button class="${DONG.tab === k ? 'on' : ''}" onclick="DONG.tab='${k}';render()">${t}</button>`).join('')}</div>`;
+  if (DONG.tab === 'bill') return `<div class="hv-main" style="max-width:1200px;margin:0 auto">${card('', seg)}${dongBillNgay()}</div>`;
   if (DONG.tab === 'chan') return `<div class="hv-main" style="max-width:1200px;margin:0 auto">${card('', seg)}${dongChan()}</div>`;
   if (DONG.tab === 'chu') return `<div class="hv-main" style="max-width:1200px;margin:0 auto">${card('', seg)}${dongChu()}</div>`;
   const ds = selfDays(), q = DONG.q.toLowerCase(), list = ds.filter(y => !q || (y.d.ten + ' ' + y.x._S.owner.name).toLowerCase().includes(q));
@@ -645,6 +649,7 @@ H.dong = () => { if (!hvSelf()) { setTimeout(() => go('#/home'), 0); return ''; 
       return `<tr class="${p.hot ? 'sh-me' : p.k === p.done + 1 ? 'sh-now' : p.uoc ? 'sh-fut' : ''}" onclick="hvPhieu('${cur.x.uid}','${d.id}',${p.k})"><td><b>${pad(p.k)}</b></td><td>${fdate(p.date).slice(0, 5)}</td><td>${p.hot ? `<b class="c-red">👑 Hốt ${p.nhan ? money(p.nhan) : ''}</b>` : 'Đóng hụi'}</td><td class="r">${p.ky || !isDau(d) ? money(p.tham || 0) : ''}</td><td class="r"><b>${p.uoc && isDau(d) && p.nSong ? '≤ ' : ''}${money(p.due)}</b></td><td class="r">${p.paid ? money(p.paid) : ''}${p.N > 1 && p.due ? `<br><small>${p.lan.length}/${p.N} lần</small>` : ''}</td><td><span class="sh-st ${st[1]}">${st[0]}</span></td></tr>`; }).join('')}</table></div>`);
   return two(left, right);
 };
+window.hvChonLan = (ng, tien) => { const a = $('#gpNg'), b = $('#gpTien'); if (a) a.value = ng; if (b) { b.value = Number(tien).toLocaleString('vi-VN'); b.dispatchEvent(new Event('input')); } toast('Đã chọn ngày ' + ng.split('-').reverse().join('/') + ' – bấm ➕ Góp'); };
 window.hvDaNhan2 = (uid, did, k) => selfEdit(uid, s => { const ky = s.kys.find(y => y.dayId === did && y.k === k); ky.daNhan = ky.daNhan ? null : new Date().toISOString(); setTimeout(() => hvPhieu(uid, did, k), 0); }, '✔ Đã cập nhật nhận tiền');
 window.hvPhieu = (uid, did, k) => { ldU(uid); const d = day(did), p = phieuOf(d, k), today = ymd(new Date());
   const m = modal(`${cardH('🧾', `Phiếu kỳ ${pad(k)}/${pad(d.soKy)} – ${esc(d.ten)}`)}
@@ -653,7 +658,9 @@ window.hvPhieu = (uid, did, k) => { ldU(uid); const d = day(did), p = phieuOf(d,
       + kv('📦 Giao tiền', p.ky.daNhan ? `<span class="c-green">✅ Đã nhận ${fdate(p.ky.daNhan)}</span>` : d0(new Date()) < d0(giaoOf(d, k)) ? `⏳ Chờ giao (${fdate(giaoOf(d, k))})` : '<span class="c-red">💰 Đã tới ngày giao – chưa nhận</span>')
       + `<div class="f-note" style="margin:4px 0">Kỳ bạn hốt: chân ${p.hot.stt} <b>không phải góp</b> kỳ này. Các kỳ sau góp đủ ${money(d.gop)}/kỳ.${d.loai === 'gop' ? ` Tiền nhận chỉ tính vào ngày giao ${fdate(giaoOf(d, k))}.` : ''}</div>`)(receiveOf(S, d, k, p.hot.id)) : ''}${kv('🎯 Thăm kêu', p.ky || !isDau(d) ? money(p.tham || 0) : 'chưa biết')}
     ${p.nSong ? kv(`💚 Tiền sống (${p.nSong} chân)`, money(p.song)) : ''}${p.nChet ? kv(`❤️ Tiền chết (${p.nChet} chân)`, money(p.chet)) : ''}
-    ${kv('💰 Tổng phải đóng', `<span class="c-red">${money(p.due)}</span>`)}${kv('🧮 Đã góp', `${p.lan.length}/${p.N} lần · <span class="c-green">${money(p.paid)}</span>`)}${kv('⏳ Còn lại', money(p.con))}${p.paid > p.due ? kv('➕ Góp dư', `<span class="c-blue">${money(p.paid - p.due)}</span>`) : ''}${p.N > 1 ? kv('➗ Mỗi lần góp', money(p.moiLan)) : ''}
+    ${kv('💰 Tổng phải đóng', `<span class="c-red">${money(p.due)}</span>`)}${kv('🧮 Đã góp', `${p.N > 1 ? lanDoneN(p.due, p.N, p.paid) + '/' + p.N + ' lần · ' : ''}<span class="c-green">${money(p.paid)}</span>`)}${kv('⏳ Còn lại', money(p.con))}${p.paid > p.due ? kv('➕ Góp dư', `<span class="c-blue">${money(p.paid - p.due)}</span>`) : ''}${p.N > 1 ? kv('➗ Mỗi lần góp', money(p.moiLan)) : ''}
+    ${p.N > 1 && p.due ? `<div class="hv-sub">📅 Lịch góp từng lần (${p.N} lần · từ ${fdate(lanNgay(d, k, 1)).slice(0, 5)} đến ${fdate(lanNgay(d, k, p.N)).slice(0, 5)})</div><div class="lan-ls">${Array.from({ length: p.N }, (_, j) => { const i = j + 1, ng = lanNgay(d, k, i), xong = p.paid >= lanCum(p.due, p.N, i), td = d0(new Date()), st = xong ? ['✅', 'xong'] : d0(ng) < td ? ['❗ Trễ', 'tre'] : +d0(ng) === +td ? ['🔔 Hôm nay', 'nay'] : ['⏳', 'cho'];
+      return `<div class="lan-it ${st[1]}" onclick="hvChonLan('${ymd(ng)}',${Math.max(0, lanCum(p.due, p.N, i) - p.paid) || lanAmtI(p.due, p.N, i)})"><span>Lần ${i}</span><span>${fdate(ng).slice(0, 5)}</span><b>${money(lanAmtI(p.due, p.N, i))}</b><span>${st[0]}</span></div>`; }).join('')}</div><div class="hv-sub">🧾 Đã góp</div>` : ''}
     <div class="phieu-lan">${p.lan.map((g, i) => `<div class="hv-row" style="justify-content:space-between;border-bottom:1px dashed #ecd9a8;padding:4px 2px"><span>${i + 1}. ${fdate(g.t)}${g.note && g.note !== 'Góp' ? ` <small>(${esc(g.note)})</small>` : ''}</span><span><b class="c-green">${money(g.amount)}</b> <button class="x-btn" onclick="hvXoaGop('${uid}','${did}',${k},'${g.g}')">✕</button></span></div>`).join('') || '<div class="empty" style="padding:6px">Chưa góp lần nào</div>'}</div>
     ${p.due ? `<div class="grid g2" style="margin-top:8px"><div class="field"><label>Ngày góp</label><input class="inp" id="gpNg" type="date" value="${today}"></div><div class="field"><label>Số tiền</label>${moneyIn('gpTien', Math.min(p.moiLan, p.con) || p.moiLan)}</div></div>` : ''}
     <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button>${p.hot && d.loai !== 'hotky1' && isSelf(uid) ? `<button class="btn btn-white" onclick="hvDaNhan2('${uid}','${did}',${k})">${p.ky.daNhan ? '↩ Chưa nhận' : '✅ Đã nhận tiền'}</button>` : ''}${p.due ? `<button class="btn btn-white" id="gpOk">➕ Góp</button><button class="btn btn-pink" id="gpXong" ${p.con ? '' : 'disabled'}>✅ Góp xong</button>` : ''}</div>`);
@@ -678,6 +685,60 @@ window.hvKetThuc = (uid, did) => { ldU(uid); const d = day(did), cu = d.trangTha
   const o = [['chay', '▶️ Đang chơi', 'Tính lịch đóng, nhắc hạn bình thường'], ['tamdung', '⏸ Tạm dừng', 'Chủ hụi tạm ngưng khui – không nhắc đóng kỳ mới'], ['ketthuc', '🏁 Kết thúc', 'Dây đã mãn / ngưng – vẫn xem được lịch sử']];
   modal(`${cardH('🚦', 'Trạng thái dây – ' + esc(d.ten))}${o.map(([v, t, n]) => `<button class="hv-tt-b ${v === cu ? 'on' : ''}" onclick="hvDatTT('${uid}','${did}','${v}')"><b>${t}</b><small>${n}</small></button>`).join('')}<button class="btn btn-white mt" style="width:100%" onclick="closeModal()">Đóng</button>`); };
 window.hvDatTT = (uid, did, v) => selfEdit(uid, s => { s.days.find(y => y.id === did).trangThai = v; }, v === 'chay' ? '▶️ Dây đang chơi' : v === 'tamdung' ? '⏸ Đã tạm dừng dây' : '🏁 Đã kết thúc dây');
+
+/* ---------- Bill ngày (hụi viên tự ghi): tất cả dây của 1 chủ hụi trong 1 ngày ---------- */
+const BN = { ngay: '', chu: '', off: new Set() };
+const bnDate = () => BN.ngay ? new Date(BN.ngay + 'T12:00') : new Date();
+function bnRows(x, D) { ld(x); const end = new Date(D); end.setHours(23, 59, 59, 999); const day0 = d0(D), out = [];
+  const paidBy = (d, k, cs) => S.pays.filter(p => p.dayId === d.id && p.k === k && cs.some(c => c.id === p.chanId) && (!p.t || new Date(p.t) <= end)).reduce((a, p) => a + p.amount, 0);
+  myDays().forEach(d => { if (d.trangThai === 'ketthuc') return; const cs = memberInDay(S, d, ME).chans, hk1 = d.loai === 'hotky1', N = lanGopN(d);
+    let k = 0; const kmax = hk1 ? d.soKy : doneKy(S, d); for (let q = 1; q <= kmax; q++) if (kyDate(d, q) <= end) k = q;
+    let hot = 0, hotK = 0; if (!hk1) cs.forEach(c => { const w = wonKy(S, c); if (w && +d0(giaoOf(d, w)) === +day0) { hot += receiveOf(S, d, w, c.id).net; hotK = w; } });
+    if (!k && !hot) return;
+    let prev = 0; const prevK = []; for (let q = 1; q < k; q++) { const a = phieuOf(d, q).due - paidBy(d, q, cs); if (a > 0) { prev += a; prevK.push([q, a]); } }
+    const p = k ? phieuOf(d, k) : null, due = p ? p.due : 0, paidK = p ? paidBy(d, k, cs) : 0;
+    const i = N > 1 && k ? Math.min(N, Math.floor((day0 - d0(kyDate(d, k))) / 864e5) + 1) : 1;
+    const can = N > 1 ? lanCum(due, N, i) : due, now = Math.max(0, can - paidK), amt = now + prev;
+    const khuiNay = k && +d0(kyDate(d, k)) === +day0;
+    if (!amt && !hot && !khuiNay && !(N > 1 && i <= N && due && k)) return;
+    const ky = k && kyOf(S, d.id, k), hotNay = ky && cs.some(c => c.id === ky.chanId);
+    const chet = cs.filter(c => { const w = wonKy(S, c); return w && w < k; }).length, song = cs.length - chet - (hotNay ? 1 : 0);
+    const no = N > 1 ? Math.max(0, i - (lanDoneN(due, N, paidK))) : 0;
+    out.push({ x, d, k, cs, N, i, due, paidK, prev, prevK, now, amt, hot, hotK, hotNay, khuiNay, chet, song, no, tham: ky ? ky.tham || 0 : 0, id: x.uid + '/' + d.id, gop: d.loai === 'gop' });
+  });
+  return out; }
+const lanDoneN = (due, N, paid) => { if (paid >= due) return N; let n = 0; while (n < N && lanCum(due, N, n + 1) <= paid) n++; return n; };
+function dongBillNgay() { const D = bnDate(), ds = OWN(); if (!ds.length) return card('', '<div class="empty">Chưa có chủ hụi</div>');
+  if (!ds.some(x => x.uid === BN.chu)) BN.chu = ds[0].uid;
+  const all = ds.map(x => ({ x, rows: bnRows(x, D) })), cur = all.find(a => a.x.uid === BN.chu); ld(cur.x);
+  const chips = `<div class="df-chips">${all.map((a, i) => { ld(a.x); const t = a.rows.reduce((s, r) => s + r.amt, 0); return `<button class="${a.x.uid === BN.chu ? 'on' : ''}" onclick="BN.chu='${a.x.uid}';BN.off.clear();render()">${OWN_IC[i % 6]} ${esc(S.owner.name)} <small>${money(t)}</small></button>`; }).join('')}</div>`; ld(cur.x);
+  const nav = `<div class="bill-ngay"><button class="btn-sm" onclick="bnDoi(-1)">◀</button><input type="date" value="${ymd(D)}" onchange="BN.ngay=this.value;BN.off.clear();render()"><button class="btn-sm" onclick="bnDoi(1)">▶</button><button class="btn-sm ${BN.ngay ? 'pri' : ''}" onclick="BN.ngay='';BN.off.clear();render()">Hôm nay</button></div>`;
+  const rows = cur.rows, on = r => r.amt > 0 && !BN.off.has(r.id), selT = rows.filter(on).reduce((a, r) => a + r.amt, 0), tong = rows.reduce((a, r) => a + r.amt, 0), hotT = rows.reduce((a, r) => a + r.hot, 0);
+  const st = `<div class="bn-st"><div><small>Số dây</small><b>${rows.length}</b></div><div><small>Số chân</small><b>${rows.reduce((a, r) => a + r.cs.length, 0)}</b></div><div><small>Chết</small><b class="c-red">${rows.reduce((a, r) => a + r.chet, 0)}</b></div><div><small>Sống</small><b class="c-green">${rows.reduce((a, r) => a + r.song, 0)}</b></div><div><small>Tiền đóng</small><b class="c-red">${money(tong)}</b></div><div><small>Tiền hốt</small><b class="c-green">${money(hotT)}</b></div></div>`;
+  let n = 0; const tr = r => { n++; const ck = r.amt > 0 ? `<input type="checkbox" ${on(r) ? 'checked' : ''} onclick="event.stopPropagation()" onchange="bnTog('${r.id}')">` : '';
+    const note = r.hot ? `<b class="c-green">👑 Nhận hốt kỳ ${r.hotK}</b>` : r.hotNay ? '<b class="c-red">👑 Hốt kỳ này</b>' : r.gop && r.N > 1 ? (r.now ? `Lần: <b>${r.i}/${r.N}</b>${r.no > 1 ? `<br><small class="c-red">thiếu ${r.no} lần</small>` : ''}` : r.paidK >= r.due && r.due ? `<span class="c-green">✅ Đủ ${r.N}/${r.N}</span>` : `<span class="c-green">✅ Đã góp lần ${r.i}</span>`) : r.now ? (r.khuiNay ? 'Khui hôm nay' : '') : (r.amt ? '' : '<span class="c-green">✅ Đã đóng</span>');
+    return `<tr class="${r.amt ? '' : 'bn-xong'}" onclick="hvPhieu('${r.x.uid}','${r.d.id}',${r.k || 1})"><td>${ck}</td><td>${n}</td><td class="l" style="border-left:4px solid ${mauDay(r.d)}"><b>${esc(r.d.ten)}</b><div class="sub">${esc(loaiName(r.d))}</div></td><td><b>${money(r.d.gop)}</b><div class="sub">K1: ${fdate(r.d.batDau).slice(0, 5)}</div></td><td><b>${r.k}</b>/${r.d.soKy}<div class="sub">(${r.cs.length}p)${r.gop && r.N > 1 ? ' L.' + r.i : ''}</div></td><td class="o">${r.k ? fdate(kyDate(r.d, r.k)).slice(0, 5) : '—'}</td><td class="o">${r.tham ? money(r.tham) : ''}</td><td class="o c-red">${r.chet || ''}</td><td class="o c-green">${r.song || ''}</td><td class="r"><b class="c-red">${r.amt ? money(r.amt) : ''}</b>${r.prev ? `<div class="sub c-red">gồm nợ kỳ ${r.prevK.map(q => q[0]).join(', ')}: ${money(r.prev)}</div>` : ''}</td><td class="r hc"><b class="c-green">${r.hot ? money(r.hot) : ''}</b></td><td>${note}</td></tr>`; };
+  const hui = rows.filter(r => !r.gop), gop = rows.filter(r => r.gop), sec = t => `<tr class="bn-sec"><td colspan="12">${t}</td></tr>`;
+  const b = S.banks && S.banks[0], net = tong - hotT;
+  const tb = rows.length ? `<div class="hv-scroll"><table class="hv-tb bn-tb ${hotT ? '' : 'nohot'}"><tr><th></th><th>#</th><th>Dây hụi</th><th>Số tiền</th><th>Kỳ</th><th class="o">Ngày khui</th><th class="o">Thăm</th><th class="o">Chết</th><th class="o">Sống</th><th class="r">Tiền đóng</th><th class="r hc">Tiền hốt</th><th>Ghi chú</th></tr>${hui.length ? sec('HỤI') + hui.map(tr).join('') : ''}${gop.length ? sec('HỤI GÓP') + gop.map(tr).join('') : ''}<tr class="bn-tot"><td colspan="5">CỘNG</td><td class="o" colspan="4"></td><td class="r">${money(tong)}</td><td class="r hc">${money(hotT)}</td><td></td></tr></table></div>` : '<div class="empty">Ngày này không có khoản phải đóng 🎉</div>';
+  const foot = `<div class="bn-foot"><div>${net >= 0 ? 'TỔNG PHẢI ĐÓNG' : 'CHỦ HỤI TRẢ LẠI'} <b>${money(Math.abs(net))}</b></div>${hotT ? `<small>(Đóng ${money(tong)} − nhận hốt ${money(hotT)})</small>` : ''}</div>
+    ${b && b.no ? `<div class="bn-bank">${b.qr ? `<img src="${b.qr}">` : ''}<div>🏦 <b>${esc(b.bank)}</b><br>${esc(b.holder || '')}<br><b style="font-size:16px">${esc(b.no)}</b> <button class="btn-sm" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(b.no)}');toast('📋 Đã chép số tài khoản')">📋 Chép</button></div></div>` : ''}
+    ${tong ? `<div class="bn-btns"><button class="hv-btn w" ${selT ? '' : 'disabled'} onclick="bnDong(0)">✅ Đóng dây đã chọn<br><b>${money(selT)}</b></button><button class="hv-btn o" onclick="bnDong(1)">💯 Đóng hết bill<br><b>${money(tong)}</b></button></div>` : ''}
+    <button class="hv-btn w" style="width:100%;margin-top:8px" onclick="bnGui()">📤 Gửi bill (Zalo / tin nhắn)</button>`;
+  return card('', chips + nav) + card(`🧾 Phiếu đóng hụi – ${esc(S.owner.name)} · ${fdate(D)}`, st + tb + (rows.length ? foot : '') + `<div class="f-note" style="margin:8px 0 0">☑ Bỏ chọn dây chưa muốn đóng · Bấm vào dòng để xem phiếu kỳ (lịch góp từng lần).</div>`); }
+window.bnDoi = s => { const d = bnDate(); d.setDate(d.getDate() + s); BN.ngay = ymd(d); BN.off.clear(); render(); };
+window.bnTog = id => { BN.off.has(id) ? BN.off.delete(id) : BN.off.add(id); render(); };
+window.bnDong = het => { const D = bnDate(), rows = bnRows(OWN().find(x => x.uid === BN.chu), D).filter(r => r.amt > 0 && (het || !BN.off.has(r.id))); if (!rows.length) return;
+  const tong = rows.reduce((a, r) => a + r.amt, 0), t = BN.ngay && BN.ngay !== ymd(new Date()) ? new Date(BN.ngay + 'T12:00').toISOString() : new Date().toISOString();
+  askConfirm(`Ghi đã đóng ${rows.length} dây – ${money(tong)} (ngày ${fdate(D)})?`, () => selfEdit(BN.chu, s => { const g = uid0('g');
+    const pay = (dd, k, tien) => { const my = s.chans.filter(c => c.dayId === dd.id && c.memberId === 'me').sort((a, b) => a.stt - b.stt); let r = tien;
+      my.forEach((c, i) => { if (r <= 0) return; const con = Math.max(0, dueOf(s, dd, c, k) - paidOf(s, c.id, k)), a = i === my.length - 1 ? r : Math.min(r, con); if (a > 0) { s.pays.push({ id: uid0('p'), dayId: dd.id, chanId: c.id, k, amount: a, method: 'ck', note: 'Bill ngày', g, t }); r -= a; } }); };
+    rows.forEach(r => { const dd = s.days.find(y => y.id === r.d.id); r.prevK.forEach(([q, a]) => pay(dd, q, a)); if (r.now) pay(dd, r.k, r.now); });
+    BN.off.clear(); }, `✔ Đã ghi đóng ${money(tong)}`)); };
+window.bnGui = () => { const D = bnDate(), x = OWN().find(y => y.uid === BN.chu), rows = bnRows(x, D); ld(x); const tong = rows.reduce((a, r) => a + r.amt, 0), hotT = rows.reduce((a, r) => a + r.hot, 0), b = S.banks && S.banks[0];
+  const t = `🧾 PHIẾU ĐÓNG HỤI ${fdate(D)}\nChủ hụi: ${S.owner.name}\nHụi viên: ${myName()}\n` + rows.map((r, i) => `${i + 1}. ${r.d.ten} – kỳ ${r.k}/${r.d.soKy}${r.gop && r.N > 1 ? ` lần ${r.i}/${r.N}` : ''}: ${r.amt ? money(r.amt) : 'đã đóng'}${r.hot ? ` · nhận hốt ${money(r.hot)}` : ''}`).join('\n')
+    + `\nTỔNG ${tong - hotT >= 0 ? 'PHẢI ĐÓNG' : 'NHẬN LẠI'}: ${money(Math.abs(tong - hotT))}` + (b && b.no ? `\n🏦 ${b.bank} – ${b.no}${b.holder ? ' – ' + b.holder : ''}` : '');
+  shareText('Phiếu đóng hụi', t); };
 
 render = function () {
   const h = location.hash.replace(/^#\/?/, '') || 'home'; const [name, a1, a2] = h.split('/');
