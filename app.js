@@ -19,7 +19,7 @@ const loaiTag = d => `<span class="tag" style="background:${mauDay(d)};color:#ff
 const tenDay = d => `<b style="color:${mauDay(d)}">${esc(d.ten)}</b>`;
 const LOAI = { gop: 'Hụi góp', dau: 'Hụi đấu', codinh: 'Hụi xếp kỳ', botham: 'Hụi thăm cố định', hotky1: 'Hụi hốt kỳ 1 (HK1)', tuychinh: 'Loại hụi tùy chỉnh' };
 const CHUKY = { ngay: 'Hụi ngày', tuan: 'Hụi tuần', thang: 'Hụi tháng' };
-const CHUKY_OPTS = [['ngay', 'Hằng ngày'], ['5ngay', '5 ngày khui 1 lần'], ['7ngay', '7 ngày khui 1 lần'], ['10ngay', '10 ngày khui 1 lần'], ['15ngay', '15 ngày khui 1 lần'], ['20ngay', '20 ngày khui 1 lần'], ['30ngay', '30 ngày khui 1 lần'], ['thang', '1 tháng khui 1 lần'], ['tuychon', 'Tự nhập số ngày'], ['ngaythang', 'Ngày cố định trong tháng']];
+const CHUKY_OPTS = [['ngay', 'Hằng ngày'], ['2ngay', '2 ngày khui 1 lần'], ['3ngay', '3 ngày khui 1 lần'], ['4ngay', '4 ngày khui 1 lần'], ['5ngay', '5 ngày khui 1 lần'], ['7ngay', '7 ngày khui 1 lần'], ['10ngay', '10 ngày khui 1 lần'], ['15ngay', '15 ngày khui 1 lần'], ['20ngay', '20 ngày khui 1 lần'], ['30ngay', '30 ngày khui 1 lần'], ['thang', '1 tháng khui 1 lần'], ['tuychon', 'Tự nhập số ngày'], ['ngaythang', 'Ngày cố định trong tháng']];
 const CHUKY_OLD = { ngay2: 'Ngày/2 lần', ngay3: 'Ngày/3 lần', ngay4: 'Ngày/4 lần', tuan: 'Tuần', tuan2: 'Tuần/2 lần', tuan3: 'Tuần/3 lần', thang2: 'Tháng/2 lần', thang3: 'Tháng/3 lần', '2ngay': '2 ngày', '3ngay': '3 ngày', '4ngay': '4 ngày' };
 const chuKyName = d => d.chuKy === 'tuychon' ? `${d.soNgay || 1} ngày khui 1 lần` : d.chuKy === 'ngaythang' ? `Ngày ${d.ngayKhui || '?'} hằng tháng` : (CHUKY_OPTS.find(x => x[0] === d.chuKy)?.[1] || CHUKY_OLD[d.chuKy] || '');
 const perLan = c => ({ ngay2: 2, ngay3: 3, ngay4: 4 }[c] || 1);
