@@ -445,7 +445,7 @@ const CHU_MAIL = '@chu.sohui.vn', chuMail = ph => normPhone(ph).replace('+84', '
 const lgVal = () => { const v = ($('#lgEmail').value || '').trim(); return [v.includes('@') ? v : normPhone(v) ? chuMail(v) : '', $('#lgPass').value, v]; };
 window.fbLogin = async () => { const [em, pw, v] = lgVal(); if (!em) return toast(v ? '⚠️ Số điện thoại chưa đúng (10 số, VD 0912345678)' : '⚠️ Nhập số điện thoại'); try { await FB.signInWithEmailAndPassword(fbAuth, em, pw); toast('🎉 Đăng nhập thành công'); } catch (e) { toast('⚠️ ' + fbErr(e)); } };
 window.fbRegister = async () => { const [em, pw, v] = lgVal(); if (!em) return toast(v ? '⚠️ Số điện thoại chưa đúng (10 số, VD 0912345678)' : '⚠️ Nhập số điện thoại và mật khẩu rồi bấm Tạo tài khoản'); try { await FB.createUserWithEmailAndPassword(fbAuth, em, pw); toast('🎉 Đã tạo tài khoản mới – dữ liệu trống, vào Cài đặt bấm 📦 Dữ liệu mẫu nếu muốn thử nhanh'); } catch (e) { toast('⚠️ ' + fbErr(e)); } };
-window.fbForgot = async () => { const [em] = lgVal(); if (!em) return toast('⚠️ Nhập số điện thoại / email trước'); if (em.endsWith(CHU_MAIL)) return modal(`${cardH('🔑', 'Quên mật khẩu')}<div class="f-note">Tài khoản đăng ký bằng <b>số điện thoại</b>: liên hệ người hỗ trợ app để đặt lại mật khẩu (Firebase → Authentication → tìm <b>${esc(em)}</b> → Reset password).</div><div class="bottom-bar"><button class="btn btn-pink" onclick="closeModal()">Đã hiểu</button></div>`); try { await FB.sendPasswordResetEmail(fbAuth, em); toast('📧 Đã gửi email đặt lại mật khẩu'); } catch (e) { toast('⚠️ ' + fbErr(e)); } };
+window.fbForgot = async () => { const [em] = lgVal(); if (!em || em.endsWith(CHU_MAIL)) return quenMK(); try { await FB.sendPasswordResetEmail(fbAuth, em); toast('📧 Đã gửi email đặt lại mật khẩu'); } catch (e) { toast('⚠️ ' + fbErr(e)); } };
 /* ---- NHẬP DỮ LIỆU từ app khác (mã nhập do trợ lý chép từ hình chụp) ----
  Mã = JSON: { "loai":"chu"|"hv", ... }. Mỗi dây: { ten, loai:"dau|gop|codinh|botham", gop, thao, tham (thăm cố định), soChan, soKy, chuKy, soNgay, batDau:"YYYY-MM-DD", gio,
    chans:["Tên|SĐT", ...] (chủ hụi: theo STT) | my:[STT của tôi] (hụi viên),
@@ -2187,7 +2187,7 @@ if (CLOUD && !window.HV) {
   if (FB_CONFIG.emulator) { FB.connectAuthEmulator(fbAuth, 'http://127.0.0.1:9099', { disableWarnings: true }); FB.connectFirestoreEmulator(fbDb, '127.0.0.1', 8080); }
   FB.onAuthStateChanged(fbAuth, async u => {
     if (fbUnsub) { fbUnsub(); fbUnsub = null; } fbUser = u;
-    if (u) { fbSet('⏳ Đang tải dữ liệu…'); const ref = FB.doc(fbDb, 'owners', u.uid);
+    if (u) { fbSet('⏳ Đang tải dữ liệu…'); await resetNhan(fbDb, u, 'chu'); const ref = FB.doc(fbDb, 'owners', u.uid);
       try { const sn = await FB.getDoc(ref); if (sn.exists() && sn.data().data) { fbApply(sn.data()); S.uid = u.uid; fbSet('☁️ Đã đồng bộ'); } else { if (S.uid !== u.uid) { S = emptyS(); S.uid = u.uid; } if ((u.email || '').endsWith(CHU_MAIL) && !S.owner.phone) S.owner.phone = u.email.replace(CHU_MAIL, ''); localStorage.setItem('hui_demo_v1', JSON.stringify(S)); cloudPush(); } } catch (e) { fbSet('⚠️ Không tải được dữ liệu – kiểm tra mạng'); }
       fbUnsub = FB.onSnapshot(ref, sn => { const x = sn.data(); if (!x || !x.data || x.dev === DEV_ID || (x.t || 0) <= fbLastT) return; fbApply(x); fbSet('☁️ Đã đồng bộ');
         if (fbBusy()) { fbDefer = true; toast('🔄 Có dữ liệu mới từ máy khác – sẽ hiện khi bạn xong thao tác'); } else { render(); toast('🔄 Đã cập nhật dữ liệu từ máy khác'); } });
@@ -2248,13 +2248,13 @@ function admListen() { if (ADM.unsub || !CLOUD || !fbDb) return; ADM.unsub = FB.
   e => { ADM.list = []; ADM.err = e.code || String(e); render(); }); }
 R.admin = () => { if (!licAdmin()) return `${header('App Chủ Hụi', '🛡️ Quản lý bản quyền')}<div class="wrap narrow"><div class="card"><div class="empty">Chỉ tài khoản quản lý ${ADMIN_PHONE} mới vào được trang này.</div></div></div>`;
   admListen(); const q = ADM.q.replace(/\s/g, '').toLowerCase();
-  const ls = (ADM.list || []).filter(x => !q || (x.acc || '').includes(q) || (x.email || '').toLowerCase().includes(q) || (x.name || '').toLowerCase().includes(q)).sort((a, b) => (tsD(b.start) || 0) - (tsD(a.start) || 0));
+  const ls = (ADM.list || []).filter(x => !x.cu).filter(x => !q || (x.acc || '').includes(q) || (x.email || '').toLowerCase().includes(q) || (x.name || '').toLowerCase().includes(q)).sort((a, b) => (tsD(b.start) || 0) - (tsD(a.start) || 0));
   const st = x => { const i = licTinh(x); if (!i) return ''; return i.khoa ? '<b class="c-red">🔒 Đang khóa</b>' : i.proHet ? `<b class="c-red">⛔ PRO hết hạn ${fdate(i.proUntil)}</b>` : i.pro && i.proLeft != null && i.proLeft <= 5 ? `<b style="color:#e65100">⚠️ PRO sắp hết – còn ${i.proLeft} ngày (${fdate(i.proUntil)})</b>` : i.pro ? `<b style="color:#7b2ff7">👑 PRO ${i.vv ? 'vĩnh viễn' : 'đến ' + fdate(i.proUntil)}</b>` : i.expired ? `<b class="c-red">⛔ Hết dùng thử (${fdate(i.trialEnd)})</b>` : `<b class="c-green">🎁 Dùng thử còn ${i.left} ngày</b> <small>(đến ${fdate(i.trialEnd)})</small>`; };
   return `${header('App Chủ Hụi', '🛡️ Quản lý bản quyền', 'Cấp PRO • Thêm ngày dùng thử • Khóa tài khoản')}<div class="wrap narrow">
   <div class="card"><input class="inp" placeholder="🔍 Tìm số điện thoại / email / tên" value="${esc(ADM.q)}" oninput="ADM.q=this.value;render(true)">
-  <div class="f-note" style="margin:6px 0 0">Tổng ${(ADM.list || []).length} tài khoản · Đăng ký mới được dùng thử ${TRIAL_DAYS} ngày.${ADM.err ? ` <b class="c-red">⚠️ Chưa đọc được danh sách (${esc(ADM.err)}) – kiểm tra luật Firebase.</b>` : ''}</div></div>
+  <div class="f-note" style="margin:6px 0 0">Tổng ${(ADM.list || []).filter(x => !x.cu).length} tài khoản · Đăng ký mới được dùng thử ${TRIAL_DAYS} ngày.${ADM.err ? ` <b class="c-red">⚠️ Chưa đọc được danh sách (${esc(ADM.err)}) – kiểm tra luật Firebase.</b>` : ''}</div></div>
   ${ADM.list == null ? '<div class="card mt"><div class="empty">⏳ Đang tải…</div></div>' : ls.map(x => `<div class="card mt" style="padding:10px 12px"><div class="row between" style="gap:6px;flex-wrap:wrap"><div><span class="tag" style="background:${x.app === 'hv' ? '#ffe0ef;color:#d81b78' : '#efe3ff;color:#6a1fd1'};font-weight:900">${x.app === 'hv' ? '🐷 Hụi viên' : '👑 Chủ hụi'}</span> <b style="font-size:17px">${esc(x.acc || x.email || x.uid)}</b>${x.name ? ` · ${esc(x.name)}` : ''}<div style="font-size:13px;color:#666">Đăng ký ${fdate(tsD(x.start))}${x.extraDays > 0 ? ` · đã thêm ${x.extraDays} ngày` : ''}</div><div>${st(x)}</div></div></div>
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn btn-white btn-sm" onclick="admThem('${x.uid}')">➕ Thêm ngày dùng thử</button><button class="btn btn-pink btn-sm" onclick="admPro('${x.uid}')">👑 Cấp PRO</button>${x.pro ? `<button class="btn btn-white btn-sm" onclick="admSet('${x.uid}',{pro:false,proUntil:null},'Đã hủy PRO')">✖ Hủy PRO</button>` : ''}<button class="btn btn-white btn-sm" onclick="admSet('${x.uid}',{khoa:${!x.khoa}},'${x.khoa ? 'Đã mở khóa' : 'Đã khóa'}')">${x.khoa ? '🔓 Mở khóa' : '🔒 Khóa'}</button></div></div>`).join('') || '<div class="card mt"><div class="empty">Không có tài khoản phù hợp</div></div>'}</div>`; };
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn btn-white btn-sm" onclick="admThem('${x.uid}')">➕ Thêm ngày dùng thử</button><button class="btn btn-pink btn-sm" onclick="admPro('${x.uid}')">👑 Cấp PRO</button>${x.pro ? `<button class="btn btn-white btn-sm" onclick="admSet('${x.uid}',{pro:false,proUntil:null},'Đã hủy PRO')">✖ Hủy PRO</button>` : ''}${x.email ? `<button class="btn btn-white btn-sm" onclick="admReset('${x.uid}')">🔑 Đặt lại MK</button>` : ''}<button class="btn btn-white btn-sm" onclick="admSet('${x.uid}',{khoa:${!x.khoa}},'${x.khoa ? 'Đã mở khóa' : 'Đã khóa'}')">${x.khoa ? '🔓 Mở khóa' : '🔒 Khóa'}</button></div></div>`).join('') || '<div class="card mt"><div class="empty">Không có tài khoản phù hợp</div></div>'}</div>`; };
 window.admSet = async (uid, patch, msg) => { try { await FB.setDoc(FB.doc(fbDb, 'lic', uid), patch, { merge: true }); toast('✔ ' + msg); } catch (e) { toast('⚠️ Không lưu được: ' + (e.code || e)); } };
 window.admThem = uid => { const x = (ADM.list || []).find(y => y.uid === uid); if (!x) return; const i = licTinh(x);
   const m = modal(`${cardH('➕', 'Thêm ngày dùng thử')}<div class="f-note" style="margin:0 0 8px"><b>${esc(x.acc || x.email)}</b> · hiện ${i.expired ? 'đã hết hạn ' + fdate(i.trialEnd) : 'dùng thử đến ' + fdate(i.trialEnd)}. Số ngày thêm tính từ ${i.expired ? 'hôm nay' : 'ngày hết hạn hiện tại'}.</div>
@@ -2421,3 +2421,36 @@ input.vn-date{cursor:pointer;font-variant-numeric:tabular-nums}`;
 #vntime .vc-bot{display:flex;margin-top:6px}#vntime .vc-bot button{flex:1;height:32px;border:1px solid #e3d0f7;border-radius:8px;background:#e91e8c;color:#fff;font-weight:800;cursor:pointer}`;
   document.head.appendChild(st);
 })();
+
+// ===== QUÊN MẬT KHẨU (tài khoản bằng SĐT): quản lý xác minh → xóa đăng nhập cũ trên Firebase → người dùng tạo lại TK cùng SĐT → dữ liệu cũ tự chuyển về =====
+window.quenMK = () => modal(`${cardH('🔑', 'Quên mật khẩu')}
+  <div class="f-note" style="margin:0 0 8px">Làm theo 3 bước – <b>dữ liệu cũ vẫn giữ nguyên</b>, không mất dây hụi nào:</div>
+  <ol style="margin:0 0 12px 20px;padding:0;font-weight:700;line-height:1.55;font-size:15px">
+    <li>Nhắn Zalo hoặc gọi quản lý <b>${ADMIN_PHONE}</b>, báo <b>số điện thoại tài khoản</b> của bạn để xác minh.</li>
+    <li>Chờ quản lý báo <b class="c-green">đã duyệt</b>.</li>
+    <li>Quay lại màn hình này, bấm <b>Tạo tài khoản</b> với <b>đúng số điện thoại cũ</b> và <b>mật khẩu mới</b> → dữ liệu cũ tự chuyển về.</li></ol>
+  <a href="https://zalo.me/${ADMIN_PHONE}" target="_blank" style="display:block;text-align:center;background:#0068ff;color:#fff;border-radius:14px;padding:11px;font-weight:900;text-decoration:none;font-size:16px">💬 Nhắn Zalo quản lý ${ADMIN_PHONE}</a>
+  <a href="tel:${ADMIN_PHONE}" style="display:block;text-align:center;margin-top:8px;background:#fff;color:#0068ff;border:2px solid #0068ff;border-radius:14px;padding:9px;font-weight:900;text-decoration:none">📞 Gọi ${ADMIN_PHONE}</a>
+  <div class="bottom-bar"><button class="btn btn-pink" onclick="closeModal()">Đã hiểu</button></div>`);
+// Khi đăng nhập: nếu quản lý đã duyệt đặt lại mật khẩu cho email này → chép dữ liệu tài khoản cũ sang tài khoản mới
+async function resetNhan(db, u, app) { if (!CLOUD || !u || !u.email) return null;
+  try { const rr = FB.doc(db, 'reset', u.email), r = await FB.getDoc(rr); if (!r.exists()) return null; const x = r.data(); if (!x.old || x.old === u.uid || x.moi === u.uid) return null;
+    const col = app === 'chu' ? 'owners' : 'hvself', o = await FB.getDoc(FB.doc(db, col, x.old)), me = await FB.getDoc(FB.doc(db, col, u.uid));
+    if (o.exists() && !(me.exists() && me.data().data)) await FB.setDoc(FB.doc(db, col, u.uid), Object.assign({}, o.data(), { dev: 'reset', t: Date.now() }));
+    try { const lo = await FB.getDoc(FB.doc(db, 'lic', x.old)), lm = FB.doc(db, 'lic', u.uid); if (lo.exists() && !lo.data().cu && !(await FB.getDoc(lm)).exists()) { await FB.setDoc(lm, lo.data()); await FB.setDoc(FB.doc(db, 'lic', x.old), { cu: true }, { merge: true }); } } catch (e) { console.warn('reset lic', e); }
+    if (app === 'chu' && o.exists()) try { const S0 = JSON.parse(o.data().data); for (const m of S0.members || []) { const ph = normPhone(m.phone); if (ph) try { await FB.deleteDoc(FB.doc(db, 'hv', ph, 'chu', x.old)); } catch (_) {} } } catch (e) { console.warn('reset hv', e); }
+    await FB.setDoc(rr, { moi: u.uid }, { merge: true });
+    setTimeout(() => toast('✅ Đã chuyển dữ liệu cũ về tài khoản mới'), 800); return x.old;
+  } catch (e) { console.warn('reset', e); return null; } }
+window.admReset = uid => { const x = (ADM.list || []).find(y => y.uid === uid); if (!x || !x.email) return toast('⚠️ Tài khoản này không đặt lại mật khẩu được');
+  askConfirm(`Đặt lại mật khẩu cho ${x.acc || x.email}? Chỉ làm khi đã xác minh đúng chủ tài khoản.`, async () => {
+    try { await FB.setDoc(FB.doc(fbDb, 'reset', x.email), { old: uid, app: x.app || '', acc: x.acc || '', at: new Date() }); } catch (e) { return toast('⚠️ Không lưu được: ' + (e.code || e) + ' – kiểm tra luật Firebase'); }
+    const pj = (window.FB_CONFIG && FB_CONFIG.projectId) || '';
+    modal(`${cardH('🔑', 'Bước cuối – xóa đăng nhập cũ')}
+      <ol style="margin:0 0 10px 20px;padding:0;font-weight:700;line-height:1.6;font-size:15px">
+        <li>Bấm nút dưới để mở <b>Firebase → Authentication</b>.</li>
+        <li>Ô tìm kiếm dán: <b style="user-select:all;color:#6a1fd1">${esc(x.email)}</b> <button class="btn btn-white btn-sm" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(x.email)}');toast('📋 Đã chép')">📋 Chép</button></li>
+        <li>Bấm <b>⋮</b> cuối dòng → <b>Delete account</b> (Xóa tài khoản) → xác nhận.</li>
+        <li>Báo khách: vào app bấm <b>Tạo tài khoản</b> với SĐT <b>${esc(x.acc || '')}</b> + mật khẩu mới → dữ liệu cũ tự chuyển về.</li></ol>
+      <div class="f-note">Dữ liệu dây hụi và gói PRO / ngày dùng thử của khách được giữ nguyên.</div>
+      <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button><a class="btn btn-pink" href="https://console.firebase.google.com/project/${pj}/authentication/users" target="_blank">🔥 Mở Firebase</a></div>`); }); };

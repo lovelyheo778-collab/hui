@@ -412,7 +412,7 @@ window.hvVerify = async () => { const code = ($('#hvCode').value || '').replace(
 if (CLOUD) {
   const app = FB.initializeApp(FB_CONFIG, 'hv'); hvAuth = FB.getAuth(app); hvDb = FB.initializeFirestore(app, {}); hvAuth.languageCode = 'vi';
   if (FB_CONFIG.emulator) { FB.connectAuthEmulator(hvAuth, 'http://127.0.0.1:9099', { disableWarnings: true }); hvAuth.settings.appVerificationDisabledForTesting = true; FB.connectFirestoreEmulator(hvDb, '127.0.0.1', 8080); }
-  FB.onAuthStateChanged(hvAuth, u => { if (hvUnsub) { hvUnsub(); hvUnsub = null; } hvUser = u; HVL = []; licStart(hvDb, u, 'hv');
+  FB.onAuthStateChanged(hvAuth, async u => { if (hvUnsub) { hvUnsub(); hvUnsub = null; } hvUser = u; HVL = []; if (u && (u.email || '').endsWith(HV_MAIL)) await resetNhan(hvDb, u, 'hv'); licStart(hvDb, u, 'hv');
     if (u && u.phoneNumber) { hvReady = false;
       hvUnsub = FB.onSnapshot(FB.collection(hvDb, 'hv', u.phoneNumber, 'chu'), qs => { HVL = []; qs.forEach(sn => { const x = sn.data(); if (x && x.data) HVL.push({ uid: sn.id, shop: x.shop, mid: x.mid, data: x.data, t: x.t }); });
         const first = !hvReady; hvReady = true; if (first || !$('.modal-bg')) render(); if (!first) toast('🔄 Chủ hụi vừa cập nhật'); }, e => { console.warn(e); hvReady = true; render(); toast('⚠️ Không tải được dữ liệu'); });
@@ -458,6 +458,7 @@ function selfCloudCard() { const db = selfDB(), moi = hvTkMode === 'tao', b = (k
     <div class="field"><label>🔒 Mật khẩu ${moi ? '(ít nhất 6 ký tự)' : ''}</label><input class="inp" id="saPw" type="password" placeholder="${moi ? 'VD: 6 số dễ nhớ' : 'Mật khẩu'}" onkeydown="if(event.key==='Enter')${moi ? 'hvDangKy' : 'hvDangNhap'}()"></div>
     ${moi ? '<div class="field"><label>🔒 Nhập lại mật khẩu</label><input class="inp" id="saPw2" type="password"></div>' : ''}
     <button class="hv-btn o" style="width:100%" id="saBtn" onclick="${moi ? 'hvDangKy' : 'hvDangNhap'}()">${moi ? '✨ Tạo tài khoản' : '🔓 Đăng nhập'}</button>
+    ${moi ? '' : '<a style="display:block;text-align:center;margin-top:10px;font-weight:800;color:#0068ff;cursor:pointer;text-decoration:underline" onclick="quenMK()">🔑 Quên mật khẩu?</a>'}
     ${db.list.length && !db.uid ? `<div class="f-note">📦 Máy này có sổ tự ghi (${db.list.length} chủ hụi) – tạo tài khoản sẽ đưa sổ này lên máy chủ.</div>` : ''}`); }
 const hvFbErr = e => ({ 'auth/invalid-credential': 'Sai số điện thoại hoặc mật khẩu', 'auth/wrong-password': 'Sai mật khẩu', 'auth/user-not-found': 'Số này chưa có tài khoản – bấm Tạo tài khoản', 'auth/email-already-in-use': 'Số này đã có tài khoản – bấm Đăng nhập', 'auth/weak-password': 'Mật khẩu ít nhất 6 ký tự', 'auth/too-many-requests': 'Thử sai nhiều lần – đợi ít phút', 'auth/network-request-failed': 'Không có mạng' })[e.code] || (e.code || e.message);
 window.hvDangKy = async () => { const name = val('saTen'), ph = val('saPh'), pw = $('#saPw').value;
