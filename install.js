@@ -5,7 +5,7 @@
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); evt = e; show(); });
   function show() { if (standalone || document.getElementById('instBar') || localStorage.getItem('inst_off') === '1') return;
     var b = document.createElement('div'); b.id = 'instBar';
-    b.style.cssText = 'position:fixed;left:10px;right:10px;bottom:12px;z-index:9999;background:#fff;border:2px solid #b27bff;border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.2);padding:8px 10px;display:flex;align-items:center;gap:8px;font:700 13px sans-serif;color:#4a1a7a;max-width:520px;margin:0 auto';
+    b.style.cssText = 'position:fixed;left:10px;right:10px;bottom:12px;z-index:46;background:#fff;border:2px solid #b27bff;border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.2);padding:8px 10px;display:flex;align-items:center;gap:8px;font:700 13px sans-serif;color:#4a1a7a;max-width:520px;margin:0 auto';
     b.innerHTML = '<img src="icons/' + (window.HV ? 'hv' : 'chu') + '-192.png" style="width:40px;height:40px;border-radius:10px"><div style="flex:1">📲 Cài <b>' + name + '</b> ra màn hình điện thoại</div><button id="instOk" style="background:#7b2ff7;color:#fff;border:0;border-radius:10px;padding:8px 12px;font:800 13px sans-serif">Cài</button><button id="instX" style="background:none;border:0;font-size:18px;color:#999">✖</button>';
     document.body.appendChild(b);
     document.getElementById('instX').onclick = function () { b.remove(); localStorage.setItem('inst_off', '1'); };
