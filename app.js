@@ -634,7 +634,7 @@ R.home = () => {
 };
 
 /* ---- Danh sách dây ---- */
-let daysFilter = { q: '', buoi: '' };
+let daysFilter = { q: '', buoi: '', loai: '' };
 let daySel = null; // chế độ chọn nhiều dây để xóa
 window.xoaDay = (ids) => {
   ids = ids.filter(id => day(id)); if (!ids.length) return toast('Chưa chọn dây nào');
@@ -652,7 +652,7 @@ window.xoaDay = (ids) => {
 };
 R.days = () => {
   const all = S.days;
-  const list = all.filter(d => (!daysFilter.buoi || d.buoi.includes(daysFilter.buoi)) && (!daysFilter.q || (d.ten + d.ma).toLowerCase().includes(daysFilter.q.toLowerCase())));
+  const list = all.filter(d => (!daysFilter.loai || d.loai === daysFilter.loai) && (!daysFilter.buoi || d.buoi.includes(daysFilter.buoi)) && (!daysFilter.q || (d.ten + d.ma).toLowerCase().includes(daysFilter.q.toLowerCase())));
   const cnt = b => all.filter(d => d.buoi.includes(b)).length;
   const st = k => all.filter(d => (k === 'chay' ? d.trangThai === 'chay' && doneKy(S, d) < d.soKy : k === 'tamdung' ? d.trangThai === 'tamdung' : (d.trangThai === 'ketthuc' || doneKy(S, d) >= d.soKy))).length;
   return `${header('App Chủ Hụi', '📋 Danh Sách Dây Hụi', 'Quản lý tất cả dây hụi • Lọc nhanh • Theo dõi trạng thái')}
@@ -665,6 +665,7 @@ R.days = () => {
       ${stat('⏸', 'bg-orange', 'Tạm dừng', st('tamdung'), 'st-orange', 'c-orange')}
       ${stat('🚩', 'bg-red', 'Đã kết thúc', st('ketthuc'), 'st-red', 'c-red')}
     </div>
+    <div class="loai-bar mt">${Object.keys(LOAI_INFO).filter(k => all.some(d => d.loai === k)).map(k => `<button class="loai-ic ${daysFilter.loai === k ? 'on' : ''}" onclick="daysFilter.loai=daysFilter.loai==='${k}'?'':'${k}';render()"><i>${LOAI_INFO[k][0]}</i><span>${{ dau: 'Đấu', gop: 'Góp', codinh: 'Xếp kỳ', botham: 'Thăm cố định', hotky1: 'Hốt kỳ 1', tuychinh: 'Tùy chỉnh' }[k]}</span><b>${all.filter(d => d.loai === k).length}</b></button>`).join('')}${daysFilter.loai ? `<button class="loai-ic" onclick="daysFilter.loai='';render()"><i>📚</i><span>Tất cả</span><b>${all.length}</b></button>` : ''}</div>
     <div class="row mt" style="flex-wrap:wrap">
       <input class="inp" style="max-width:310px" placeholder="🔍 Nhập tên dây, mã dây..." value="${esc(daysFilter.q)}" oninput="daysFilter.q=this.value;render(true)">
       <div class="seg">
