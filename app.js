@@ -445,7 +445,7 @@ const CHU_MAIL = '@chu.sohui.vn', chuMail = ph => normPhone(ph).replace('+84', '
 const lgVal = () => { const v = ($('#lgEmail').value || '').trim(); return [v.includes('@') ? v : normPhone(v) ? chuMail(v) : '', $('#lgPass').value, v]; };
 window.fbLogin = async () => { const [em, pw, v] = lgVal(); if (!em) return toast(v ? '⚠️ Số điện thoại chưa đúng (10 số, VD 0912345678)' : '⚠️ Nhập số điện thoại'); try { await FB.signInWithEmailAndPassword(fbAuth, em, pw); toast('🎉 Đăng nhập thành công'); } catch (e) { toast('⚠️ ' + fbErr(e)); } };
 window.fbRegister = async () => { const [em, pw, v] = lgVal(); if (!em) return toast(v ? '⚠️ Số điện thoại chưa đúng (10 số, VD 0912345678)' : '⚠️ Nhập số điện thoại và mật khẩu rồi bấm Tạo tài khoản'); try { await FB.createUserWithEmailAndPassword(fbAuth, em, pw); toast('🎉 Đã tạo tài khoản mới – dữ liệu trống, vào Cài đặt bấm 📦 Dữ liệu mẫu nếu muốn thử nhanh'); } catch (e) { toast('⚠️ ' + fbErr(e)); } };
-window.fbForgot = async () => { const [em] = lgVal(); if (!em || em.endsWith(CHU_MAIL)) return quenMK(); try { await FB.sendPasswordResetEmail(fbAuth, em); toast('📧 Đã gửi email đặt lại mật khẩu'); } catch (e) { toast('⚠️ ' + fbErr(e)); } };
+window.fbForgot = async () => { const [em] = lgVal(); if (!em || em.endsWith(CHU_MAIL)) return quenMK(); try { await FB.sendPasswordResetEmail(fbAuth, em); modal(`${cardH('📧', 'Đã gửi thư')}<div class="f-note" style="font-size:15px">Đã gửi link đặt lại mật khẩu tới <b>${esc(em)}</b>.<br>Mở hộp thư (xem cả <b>Thư rác / Spam</b>) → bấm link → nhập mật khẩu mới → quay lại app đăng nhập.</div><div class="bottom-bar"><button class="btn btn-pink" onclick="closeModal()">Đã hiểu</button></div>`); } catch (e) { toast('⚠️ ' + fbErr(e)); } };
 /* ---- NHẬP DỮ LIỆU từ app khác (mã nhập do trợ lý chép từ hình chụp) ----
  Mã = JSON: { "loai":"chu"|"hv", ... }. Mỗi dây: { ten, loai:"dau|gop|codinh|botham", gop, thao, tham (thăm cố định), soChan, soKy, chuKy, soNgay, batDau:"YYYY-MM-DD", gio,
    chans:["Tên|SĐT", ...] (chủ hụi: theo STT) | my:[STT của tôi] (hụi viên),
@@ -2183,7 +2183,7 @@ function fbApply(x) { // nhận dữ liệu từ máy chủ
 }
 const fbBusy = () => /^#\/create/.test(location.hash) || ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement && document.activeElement.tagName) || $('.modal-bg');
 if (CLOUD && !window.HV) {
-  const app = FB.initializeApp(FB_CONFIG); fbAuth = FB.getAuth(app); fbDb = FB.initializeFirestore(app, {});
+  const app = FB.initializeApp(FB_CONFIG); fbAuth = FB.getAuth(app); fbAuth.languageCode = 'vi'; fbDb = FB.initializeFirestore(app, {});
   if (FB_CONFIG.emulator) { FB.connectAuthEmulator(fbAuth, 'http://127.0.0.1:9099', { disableWarnings: true }); FB.connectFirestoreEmulator(fbDb, '127.0.0.1', 8080); }
   FB.onAuthStateChanged(fbAuth, async u => {
     if (fbUnsub) { fbUnsub(); fbUnsub = null; } fbUser = u;
@@ -2431,7 +2431,14 @@ window.quenMK = () => modal(`${cardH('🔑', 'Quên mật khẩu')}
     <li>Quay lại màn hình này, bấm <b>Tạo tài khoản</b> với <b>đúng số điện thoại cũ</b> và <b>mật khẩu mới</b> → dữ liệu cũ tự chuyển về.</li></ol>
   <a href="https://zalo.me/${ADMIN_PHONE}" target="_blank" style="display:block;text-align:center;background:#0068ff;color:#fff;border-radius:14px;padding:11px;font-weight:900;text-decoration:none;font-size:16px">💬 Nhắn Zalo quản lý ${ADMIN_PHONE}</a>
   <a href="tel:${ADMIN_PHONE}" style="display:block;text-align:center;margin-top:8px;background:#fff;color:#0068ff;border:2px solid #0068ff;border-radius:14px;padding:9px;font-weight:900;text-decoration:none">📞 Gọi ${ADMIN_PHONE}</a>
+  ${window.HV ? '' : `<div style="margin-top:14px;padding-top:10px;border-top:2px dashed #e3d0f7"><b>📧 Tài khoản tạo bằng email?</b><div class="f-note" style="margin:2px 0 6px">Nhập email → bấm Gửi → mở hộp thư (xem cả mục <b>Thư rác / Spam</b>) → bấm link trong thư để đặt mật khẩu mới.</div>
+    <input class="inp" id="qmEmail" type="email" inputmode="email" autocomplete="email" placeholder="VD: ten@gmail.com" style="width:100%;box-sizing:border-box">
+    <button class="btn btn-purple" style="width:100%;margin-top:6px" onclick="quenMail()">📧 Gửi link đặt lại mật khẩu</button></div>`}
   <div class="bottom-bar"><button class="btn btn-pink" onclick="closeModal()">Đã hiểu</button></div>`);
+window.quenMail = async () => { const em = ($('#qmEmail').value || '').trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return toast('⚠️ Email chưa đúng');
+  if (/@(chu|hv)\.sohui\.vn$/.test(em)) return toast('⚠️ Tài khoản bằng SĐT – liên hệ quản lý như hướng dẫn trên');
+  try { await FB.sendPasswordResetEmail(fbAuth, em); closeModal(); modal(`${cardH('📧', 'Đã gửi thư')}<div class="f-note" style="font-size:15px">Đã gửi link đặt lại mật khẩu tới <b>${esc(em)}</b>.<br>Mở hộp thư (xem cả <b>Thư rác / Spam</b>) → bấm link → nhập mật khẩu mới → quay lại app đăng nhập bằng email + mật khẩu mới.</div><div class="bottom-bar"><button class="btn btn-pink" onclick="closeModal()">Đã hiểu</button></div>`); }
+  catch (e) { toast('⚠️ ' + fbErr(e)); } };
 // Khi đăng nhập: nếu quản lý đã duyệt đặt lại mật khẩu cho email này → chép dữ liệu tài khoản cũ sang tài khoản mới
 async function resetNhan(db, u, app) { if (!CLOUD || !u || !u.email) return null;
   try { const rr = FB.doc(db, 'reset', u.email), r = await FB.getDoc(rr); if (!r.exists()) return null; const x = r.data(); if (!x.old || x.old === u.uid || x.moi === u.uid) return null;
