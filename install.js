@@ -20,7 +20,7 @@
     m.onclick = function (e) { if (e.target === m || e.target.tagName === 'BUTTON') m.remove(); }; document.body.appendChild(m); }
   window.caiApp = function () { if (evt) { evt.prompt(); evt = null; } else huongDan(); };
   function nut() { if (standalone || document.getElementById('instPill')) return; var p = document.createElement('button'); p.id = 'instPill'; p.textContent = '📲 Cài app';
-    p.style.cssText = 'position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;z-index:60;background:#7b2ff7;color:#fff;border:2px solid #fff;border-radius:20px;padding:5px 10px;font:800 12px sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer';
+    p.style.cssText = 'position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;z-index:45;background:#7b2ff7;color:#fff;border:2px solid #fff;border-radius:20px;padding:5px 10px;font:800 12px sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer';
     p.onclick = window.caiApp; document.body.appendChild(p); }
   if (document.body) nut(); else document.addEventListener('DOMContentLoaded', nut);
   if (/[?&]cai=1/.test(location.search)) setTimeout(window.caiApp, 800);
