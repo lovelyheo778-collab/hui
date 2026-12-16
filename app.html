@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>App Chủ Hụi – Bấm thử</title><link rel="stylesheet" id="appcss" href="app.css"></head>
+<title>Quản Lý Hụi Online</title><link rel="manifest" href="manifest-chu.json"><link rel="apple-touch-icon" href="icons/chu-180.png"><link rel="icon" href="icons/chu-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Quản Lý Hụi"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#7b2ff7"><link rel="stylesheet" id="appcss" href="app.css"></head>
 <body><div class="app" id="app"></div>
 <div class="roses"><img src="assets/rose_l.jpg" alt=""><img src="assets/rose_r.jpg" alt=""></div>
 <div id="toast"></div>
@@ -12,4 +12,4 @@
     js('firebase-config.js?v=' + v, function () { if (window.FB_CONFIG) js('fb.js?v=' + v, function () { js('app.js?v=' + v); }); else js('app.js?v=' + v); }); }
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { start((t || '').trim() || Date.now()); }).catch(function () { start(Date.now()); });
 })();
-</script></body></html>
+</script><script src="install.js"></script></body></html>
