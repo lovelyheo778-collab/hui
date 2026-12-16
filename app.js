@@ -1788,13 +1788,13 @@ R.account = () => `<div style="position:relative"><img src="assets/acct_girl.jpg
 R.license = () => `${header('Bản quyền ứng dụng', '', 'Một số điện thoại – Sử dụng được cả 2 ứng dụng')}
   <div class="wrap"><div class="grid g2">
     <div class="card"><div class="row"><img src="assets/icon_chu.jpg" style="width:110px;border-radius:24px"><div><div style="font-family:'Baloo 2';font-weight:800;font-size:32px;color:#1a1a1a">App Chủ Hụi</div><div style="font-weight:700">Quản lý dây hụi, hụi viên, thu chi và bill</div></div></div>
-      <div class="pill-note mt" style="text-align:center;font-size:20px;color:var(--green2)">${licTrangThai()}</div>
+      <div class="pill-note mt" style="text-align:center;font-size:20px;color:var(--green2)">${licTrangThai()}</div>${licBangGia('chu')}
       ${['Tạo và quản lý dây hụi không giới hạn', 'Quản lý hụi viên, thu chi, công nợ', 'Gửi bill, thông báo tự động', 'Vòng quay hốt hụi, bốc thăm', 'Xuất Excel, thống kê chi tiết'].map(x => `<div class="list-item">✅ ${x}</div>`).join('')}
       <div class="bottom-bar">${licAdmin() ? `<button class="btn btn-pink" onclick="go('#/admin')">👑 Quản lý bản quyền</button>` : `<a class="btn btn-pink" href="https://zalo.me/${ADMIN_PHONE}" target="_blank">💬 Liên hệ mua PRO (Zalo ${ADMIN_PHONE})</a>`}</div></div>
     <div class="card"><div class="row"><img src="assets/icon_vien.jpg" style="width:110px;border-radius:24px"><div><div style="font-family:'Baloo 2';font-weight:800;font-size:32px;color:var(--blue)">App Hụi Viên</div><div style="font-weight:700">Theo dõi dây hụi, lịch đóng và công nợ</div></div></div>
-      <div class="pill-note mt" style="text-align:center;font-size:22px;color:#e07b00">👑 FREE (Chưa mua)</div>
+      <div class="pill-note mt" style="text-align:center;font-size:18px;color:#e07b00">👑 Bảng giá App Hụi Viên</div>${licBangGia('hv')}
       ${['Xem thông tin các dây hụi đang tham gia', 'Xem lịch đóng và số tiền cần đóng', '🔒 Nhắc lịch đóng tự động (chỉ PRO)', '🔒 Xem chi tiết công nợ (chỉ PRO)'].map(x => `<div class="list-item">${x[0] === '🔒' ? '' : '✅ '}${x}</div>`).join('')}
-      <div class="bottom-bar"><button class="btn btn-pink" onclick="soon('App Hụi Viên')">👑 Mua PRO App Hụi Viên</button></div></div>
+      <div class="bottom-bar"><a class="btn btn-pink" href="https://zalo.me/${ADMIN_PHONE}" target="_blank">👑 Mua PRO App Hụi Viên</a></div></div>
   </div>
   <div class="card mt"><b>ℹ️ Lưu ý:</b> 1 số điện thoại dùng cả 2 app • Bản quyền 2 app riêng biệt • Mua PRO app nào chỉ mở khóa app đó. Đăng ký mới được dùng thử miễn phí ${TRIAL_DAYS} ngày. Hết hạn liên hệ quản lý để mua PRO hoặc xin thêm ngày dùng thử.</div></div>`;
 R.settings = () => `${header('App Chủ Hụi', '⚙️ Cài Đặt Ứng Dụng')}
@@ -2236,6 +2236,7 @@ function licLockHtml(app) { const i = licInfo() || {};
   return `<div style="max-width:460px;margin:60px auto;padding:0 14px"><div style="background:#fff;border:2px solid #e0c3ff;border-radius:22px;padding:20px;text-align:center;box-shadow:0 8px 24px rgba(90,40,140,.15)">
     <div style="font-size:54px">${i.khoa ? '🔒' : '⏰'}</div><div style="font-size:22px;font-weight:900;color:#c62828">${i.khoa ? 'Tài khoản đang bị khóa' : i.proHet ? 'Gói PRO đã hết hạn' : 'Đã hết thời gian dùng thử'}</div>
     <div style="margin:8px 0 14px;font-weight:700;color:#555">${i.khoa ? 'Liên hệ quản lý để mở lại.' : i.proHet ? `Gói PRO đã hết hạn ngày <b>${fdate(i.proUntil)}</b>. Dữ liệu của bạn <b>vẫn được giữ nguyên</b>.<br>Liên hệ quản lý để <b>gia hạn PRO</b>.` : `Bản dùng thử ${TRIAL_DAYS} ngày đã hết${i.trialEnd ? ' ngày ' + fdate(i.trialEnd) : ''}. Dữ liệu của bạn <b>vẫn được giữ nguyên</b>.<br>Liên hệ quản lý để <b>mua PRO</b> hoặc <b>xin thêm ngày dùng thử</b>.`}</div>
+    ${i.khoa ? '' : licBangGia(app)}
     <a href="https://zalo.me/${ADMIN_PHONE}" target="_blank" style="display:block;background:#0068ff;color:#fff;border-radius:14px;padding:12px;font-weight:900;text-decoration:none;font-size:17px">💬 Nhắn Zalo quản lý ${ADMIN_PHONE}</a>
     <a href="tel:${ADMIN_PHONE}" style="display:block;margin-top:8px;background:#fff;color:#0068ff;border:2px solid #0068ff;border-radius:14px;padding:10px;font-weight:900;text-decoration:none">📞 Gọi ${ADMIN_PHONE}</a>
     <div style="font-size:13px;color:#777;margin-top:10px">Tài khoản: <b>${esc(licAcc(app === 'hv' ? hvUser : fbUser))}</b></div>
@@ -2264,7 +2265,7 @@ window.admThem = uid => { const x = (ADM.list || []).find(y => y.uid === uid); i
     const base = Math.max(+i.trialEnd, Date.now()), end = base + n * 864e5, extra = Math.floor((end - +i.st) / 864e5 + 1e-6) - TRIAL_DAYS; m.remove(); admSet(uid, { extraDays: extra }, `Đã thêm ${n} ngày – dùng thử đến ${fdate(new Date(+i.st + (TRIAL_DAYS + extra) * 864e5))}`); }); };
 window.admPro = uid => { const x = (ADM.list || []).find(y => y.uid === uid); if (!x) return; const i = licTinh(x);
   const m = modal(`${cardH('👑', 'Cấp PRO')}<div class="f-note" style="margin:0 0 8px"><b>${esc(x.acc || x.email)}</b> · ${x.app === 'hv' ? 'App Hụi Viên' : 'App Chủ Hụi'}${i.pro && !i.vv ? ` · đang PRO đến ${fdate(i.proUntil)} (cộng nối tiếp)` : ''}</div>
-    <div class="grid g2">${[[1, '1 tháng'], [3, '3 tháng'], [6, '6 tháng'], [12, '1 năm'], [0, '♾️ Vĩnh viễn']].map(([n, t]) => `<button class="btn ${n ? 'btn-white' : 'btn-pink'}" data-m="${n}">${t}</button>`).join('')}</div>
+    <div class="grid g2">${GOI_PRO.map(([n, tg]) => `<button class="btn btn-white" style="line-height:1.25" data-m="${n + tg}"><b>${n} tháng${tg ? ` + tặng ${tg}` : ''}</b><br><small>${money(giaPro(x.app) * n)} · dùng ${n + tg} tháng</small></button>`).join('')}<button class="btn btn-pink" data-m="0">♾️ Vĩnh viễn</button></div>
     <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`);
   m.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const n = +b.dataset.m; m.remove(); if (!n) return admSet(uid, { pro: true, proUntil: null, khoa: false }, 'Đã cấp PRO vĩnh viễn');
     const d = new Date(Math.max(Date.now(), i.pro && i.proUntil ? +i.proUntil : 0)); d.setMonth(d.getMonth() + n); admSet(uid, { pro: true, proUntil: d, khoa: false }, 'Đã cấp PRO đến ' + fdate(d)); }); };
@@ -2279,6 +2280,13 @@ function licBar() { const x = licSap(); if (!x) return '';
   setTimeout(licNhac, 600);
   return `<div style="position:sticky;top:0;z-index:40;background:${x.left <= 1 ? '#ffe1e1' : '#fff3d6'};border-bottom:2px solid ${x.left <= 1 ? '#e53935' : '#ffb300'};padding:6px 96px 6px 10px;display:flex;gap:8px;align-items:center;font:700 13px sans-serif;color:#5a3200"><span style="flex:1">${t}</span><a href="https://zalo.me/${ADMIN_PHONE}" target="_blank" style="background:#0068ff;color:#fff;border-radius:10px;padding:5px 10px;text-decoration:none;font-weight:800;white-space:nowrap">💬 ${x.pro ? 'Gia hạn' : 'Mua PRO'}</a></div>`; }
 function licNhac() { const x = licSap(); if (!x || document.querySelector('.modal-bg')) return; const k = 'lic_nhac_' + new Date().toDateString(); if (localStorage.getItem(k)) return; localStorage.setItem(k, '1');
-  modal(`${cardH(x.pro ? '⚠️' : '⏰', x.pro ? 'Gói PRO sắp hết hạn' : 'Dùng thử sắp hết')}<div style="text-align:center;font-weight:700;margin:4px 0 10px">${x.pro ? 'Gói PRO' : 'Bản dùng thử'} của bạn còn <b style="color:#c62828;font-size:20px">${x.left} ngày</b><br>Hết hạn ngày <b>${fdate(x.het)}</b>. Sau ngày này app sẽ tạm khóa (dữ liệu vẫn giữ nguyên).</div>
+  modal(`${cardH(x.pro ? '⚠️' : '⏰', x.pro ? 'Gói PRO sắp hết hạn' : 'Dùng thử sắp hết')}<div style="text-align:center;font-weight:700;margin:4px 0 10px">${x.pro ? 'Gói PRO' : 'Bản dùng thử'} của bạn còn <b style="color:#c62828;font-size:20px">${x.left} ngày</b><br>Hết hạn ngày <b>${fdate(x.het)}</b>. Sau ngày này app sẽ tạm khóa (dữ liệu vẫn giữ nguyên).</div>${licBangGia(window.HV ? 'hv' : 'chu')}
     <a href="https://zalo.me/${ADMIN_PHONE}" target="_blank" style="display:block;text-align:center;background:#0068ff;color:#fff;border-radius:14px;padding:11px;font-weight:900;text-decoration:none">💬 Nhắn Zalo ${ADMIN_PHONE} để ${x.pro ? 'gia hạn' : 'mua PRO'}</a>
     <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Để sau</button></div>`); }
+
+/* bảng giá PRO: mua nhiều tháng được tặng thêm tháng */
+const GIA_PRO = { chu: 149000, hv: 59000 }, GOI_PRO = [[1, 0], [3, 1], [6, 2], [12, 4]];
+const giaPro = app => GIA_PRO[app === 'hv' ? 'hv' : 'chu'];
+function licBangGia(app) { const g = giaPro(app);
+  return `<div style="margin:10px 0;border:2px solid #e3d0f7;border-radius:14px;overflow:hidden;text-align:left;font:700 13px sans-serif"><div style="background:${app === 'hv' ? '#ffe0ef;color:#d81b78' : '#efe3ff;color:#6a1fd1'};padding:6px 10px;font-weight:900">👑 Bảng giá PRO ${app === 'hv' ? 'App Hụi Viên' : 'App Chủ Hụi'} · ${money(g)}/tháng</div>
+    <table style="width:100%;border-collapse:collapse">${GOI_PRO.map(([n, tg]) => `<tr style="border-top:1px solid #eee"><td style="padding:5px 10px">${n} tháng</td><td style="padding:5px 4px;text-align:right;color:#c62828;font-weight:900">${money(g * n)}</td><td style="padding:5px 4px;text-align:center;color:#1f9a48">${tg ? '🎁 +' + tg + ' tháng' : ''}</td><td style="padding:5px 10px;text-align:right">dùng <b>${n + tg} tháng</b></td></tr>`).join('')}</table></div>`; }
