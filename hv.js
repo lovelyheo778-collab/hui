@@ -521,7 +521,7 @@ window.hvDayForm = (uid, did) => { const db = selfDB(); if (!db.list.length) ret
     ${F('cachHot', 'Cách chọn người hốt', `<select class="inp" id="dfCH">${opt(GOPHOT.map(([k, t]) => [k, t]), v('cachHot', 'xepky') === 'botham' ? 'thamcd' : v('cachHot', 'xepky'))}</select>`)}
     <div class="grid g2">${F('gop', 'Tiền hụi (1 chân/kỳ) *', moneyIn('dfGop', v('gop'), 'VD: 1.000.000'))}${F('tham', 'Mức thăm mỗi kỳ', moneyIn('dfTham', v('thamCD'), '0 = không trừ'))}</div>
     <div class="grid g2">${F('tienDan', 'Tiền dằn (trừ khi hốt, nếu có)', moneyIn('dfDan', v('tienDan'), 'VD: 0'))}${F('lanGop', 'Số ngày góp / kỳ', `<input class="inp" id="dfLG" inputmode="numeric" value="${+v('lanGop', 0) > 1 ? v('lanGop') : ''}" placeholder="Trống = tự theo số ngày của kỳ">`)}${F('giaSan', 'Thăm kêu tối thiểu', moneyIn('dfGS', v('giaSan'), 'VD: 400.000'))}${F('giaoSau', 'Giao tiền sau khui (ngày)', `<input class="inp" id="dfGiao" inputmode="numeric" value="${v('giaoSau', '') || ''}" placeholder="Trống = ngày cuối chu kỳ">`)}</div>
-    <div class="grid g2">${F('chan', 'Tổng số chân *', `<input class="inp" id="dfChan" inputmode="numeric" value="${v('soKy', '')}" placeholder="VD: 12" ${coKy ? 'disabled' : ''}>`)}${F('soMy', 'Số chân của tôi *', `<input class="inp" id="dfSoMy" inputmode="numeric" value="${d ? x.S.chans.filter(c => c.dayId === d.id && c.memberId === 'me').length : 1}" placeholder="VD: 2">`)}</div>
+    <div class="grid g2">${F('chan', 'Tổng số chân *', `<input class="inp" id="dfChan" inputmode="numeric" value="${v('soKy', '')}" placeholder="VD: 12" ${coKy && d.loai === 'hotky1' ? 'disabled' : ''}>`)}${F('soMy', 'Số chân của tôi *', `<input class="inp" id="dfSoMy" inputmode="numeric" value="${d ? x.S.chans.filter(c => c.dayId === d.id && c.memberId === 'me').length : 1}" placeholder="VD: 2">`)}</div>
     ${F('my', 'STT chân của tôi (không bắt buộc)', `<input class="inp" id="dfMy" value="${esc(myStt)}" placeholder="Trống = tự xếp. VD: 3, 7">`)}
     ${coKy ? '<div class="f-note" style="margin:-4px 0 6px">Dây đã có kỳ / tiền đóng – không đổi loại, số chân được. <b>Thêm chân</b>: tăng ô "Số chân của tôi".</div>' : ''}
     <div class="grid g2">${F('ck', 'Chu kỳ khui', `<select class="inp" id="dfCk">${opt(CHUKY_OPTS, v('chuKy', 'thang'))}</select>`)}${F('soNg', 'Số ngày / lần', `<input class="inp" id="dfSoNg" inputmode="numeric" value="${v('soNgay', '') || ''}">`)}${F('ngK', 'Ngày khui trong tháng', `<input class="inp" id="dfNgK" value="${esc(v('ngayKhui', '5'))}" placeholder="VD: 5 hoặc 5, 20">`)}</div>
@@ -535,7 +535,7 @@ window.hvDayForm = (uid, did) => { const db = selfDB(); if (!db.list.length) ret
     <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Hủy</button><button class="btn btn-pink" id="dfOk">✔ Lưu dây</button></div>`);
   const show = (id, on) => { const e = $('#w_' + id, m); if (e) e.style.display = on ? '' : 'none'; };
   const upd = () => { const lo = val('dfLoai'), ch = val('dfCH'), ct = val('dfCT'), ck = val('dfCk'), dv = val('dfTDV'), hk = lo === 'hotky1';
-    show('lanGop', !hk); show('giaoSau', lo === 'gop'); show('giaSan', lo === 'dau' || (lo === 'gop' && ch === 'dau') || (lo === 'tuychinh' && ct === 'dau')); show('tenLoai', lo === 'tuychinh'); show('congThuc', lo === 'tuychinh'); show('cachHot', lo === 'gop'); show('my', !hk);
+    show('lanGop', lo === 'gop'); /* số ngày góp chỉ cho hụi góp */ show('giaoSau', lo === 'gop'); show('giaSan', lo === 'dau' || (lo === 'gop' && ch === 'dau') || (lo === 'tuychinh' && ct === 'dau')); show('tenLoai', lo === 'tuychinh'); show('congThuc', lo === 'tuychinh'); show('cachHot', lo === 'gop'); show('my', !hk);
     show('tham', ['codinh', 'botham', 'hotky1'].includes(lo) || (lo === 'gop' && ch !== 'dau') || (lo === 'tuychinh' && ct === 'codinh'));
     $('#lb_tham', m).textContent = hk ? 'Thăm mỗi ngày' : lo === 'botham' || ch === 'thamcd' ? 'Thăm cố định' : 'Mức thăm mỗi kỳ';
     $('#lb_gop', m).textContent = hk ? 'Góp mỗi ngày *' : lo === 'gop' ? 'Tiền góp / kỳ *' : 'Tiền hụi (1 chân/kỳ) *';
@@ -544,12 +544,15 @@ window.hvDayForm = (uid, did) => { const db = selfDB(); if (!db.list.length) ret
     const ph = ['gop', 'codinh', 'hotky1'].includes(lo); show('phatH', ph); show('phatG', ph);
     $('#dfLoaiNote', m).textContent = { dau: 'Mỗi kỳ đấu thăm – chân sống đóng (tiền hụi − thăm), chân đã hốt đóng đủ.', gop: 'Góp tiền theo kỳ – chọn cách hốt bên dưới.', codinh: 'Chủ hụi xếp sẵn người hốt từng kỳ.', botham: 'Thăm cố định mỗi kỳ, quay / đăng ký chọn người hốt.', hotky1: 'Bạn nhận hụi ngay ngày đầu, sau đó góp mỗi ngày đủ số ngày.', tuychinh: 'Tự đặt tên loại và cách tính.' }[lo] || ''; };
   m.addEventListener('change', upd); upd();
-  $('#dfOk', m).onclick = () => { const u = d ? uid : val('dfChu'), lo = coKy ? d.loai : val('dfLoai'), hk = lo === 'hotky1', ch = val('dfCH'), ct = val('dfCT'), ten = val('dfTen'), gop = num('dfGop'), soKy = coKy ? d.soKy : num('dfChan');
+  $('#dfOk', m).onclick = () => { const u = d ? uid : val('dfChu'), lo = coKy ? d.loai : val('dfLoai'), hk = lo === 'hotky1', ch = val('dfCH'), ct = val('dfCT'), ten = val('dfTen'), gop = num('dfGop'), soKy = coKy && hk ? d.soKy : num('dfChan');
     if (!ten) return toast('⚠️ Nhập tên dây'); if (!gop) return toast('⚠️ Nhập tiền hụi'); if (soKy < (hk ? 1 : 2) || soKy > 400) return toast(hk ? '⚠️ Nhập số ngày góp' : '⚠️ Số chân từ 2 đến 400'); if (!val('dfBd')) return toast('⚠️ Chọn ngày');
     const my = hk ? [1] : [...new Set(val('dfMy').split(/[^\d]+/).filter(Boolean).map(Number))]; if (my.some(n => n < 1 || n > soKy)) return toast(`⚠️ STT chân của tôi phải từ 1 đến ${soKy}`);
     if (!hk) { const eSo = $('#dfSoMy', m), nMy = eSo.value !== eSo.defaultValue || !my.length ? num('dfSoMy') || 1 : my.length; if (nMy > soKy) return toast(`⚠️ Số chân của tôi tối đa ${soKy}`);
       const csX = d ? x.S.chans.filter(c => c.dayId === d.id) : [], ok = i => { const c = csX.find(y => y.stt === i); return !c || c.memberId === 'me' || !x.S.kys.some(k => k.chanId === c.id); };
       if (my.length > nMy) my.splice(nMy); for (let i = 1; i <= soKy && my.length < nMy; i++) if (!my.includes(i) && ok(i)) my.push(i); if (my.length < nMy) return toast('⚠️ Không đủ chân trống'); }
+    if (coKy && !hk) { const csA = x.S.chans.filter(c => c.dayId === d.id), maxK = Math.max(0, ...x.S.kys.filter(k => k.dayId === d.id).map(k => k.k));
+      if (soKy < maxK) return toast(`⚠️ Dây đã có kỳ ${maxK} – số chân phải từ ${maxK} trở lên`);
+      if (csA.some(c => c.stt > soKy && (c.memberId === 'me' || x.S.kys.some(k => k.chanId === c.id) || x.S.pays.some(p => p.chanId === c.id)))) return toast('⚠️ Không giảm được: chân số lớn đã có tiền đóng / đã hốt / là chân của bạn'); }
     if (coKy && !hk) { const cs = x.S.chans.filter(c => c.dayId === d.id), old = cs.filter(c => c.memberId === 'me'), bo = old.filter(c => !my.includes(c.stt));
       if (bo.some(c => x.S.kys.some(k => k.chanId === c.id) || x.S.pays.some(p => p.chanId === c.id))) return toast('⚠️ Không bỏ được chân đã có tiền đóng / đã hốt');
       if (my.some(n => { const c = cs.find(y => y.stt === n); return c && c.memberId !== 'me' && x.S.kys.some(k => k.chanId === c.id); })) return toast('⚠️ Chân này người khác đã hốt – chọn STT khác'); }
@@ -560,11 +563,12 @@ window.hvDayForm = (uid, did) => { const db = selfDB(); if (!db.list.length) ret
       sttTay: (() => { const e = $('#dfMy', m); return e.value !== e.defaultValue ? !!e.value.trim() : d ? !!d.sttTay : !!e.value.trim(); })(),
       thamCD: tham, cachHot: lo === 'gop' ? ch : lo === 'botham' ? 'thamcd' : lo === 'dau' || (lo === 'tuychinh' && ct === 'dau') ? 'dau' : 'xepky', congThuc: lo === 'tuychinh' ? ct : undefined, tenLoai: lo === 'tuychinh' ? val('dfTenLoai') : undefined,
       kieuThao: hk ? 'ky1' : val('dfKT'), tienDan: num('dfDan') || 0, thaoDV: dv, thaoPt: dv === 'pt' ? +String(val('dfThaoPt')).replace(',', '.') || 0 : 0, hoaHong: dv === 'pt' ? 0 : num('dfThao'),
-      lanGop: hk ? 1 : Math.max(1, num('dfLG') || 1), giaoSau: lo === 'gop' ? num('dfGiao') || 0 : 0, giaSan: $('#w_giaSan', m).style.display !== 'none' ? num('dfGS') : 0, gioChot: val('dfGioChot') || '20:00', phatTre: ['gop', 'codinh', 'hotky1'].includes(lo) ? num('dfPhat') : 0, soPhan: 1, giaoHui: hk ? 'da' : undefined };
+      lanGop: lo === 'gop' ? Math.max(1, num('dfLG') || 1) : 1, giaoSau: lo === 'gop' ? num('dfGiao') || 0 : 0, giaSan: $('#w_giaSan', m).style.display !== 'none' ? num('dfGS') : 0, gioChot: val('dfGioChot') || '20:00', phatTre: ['gop', 'codinh', 'hotky1'].includes(lo) ? num('dfPhat') : 0, soPhan: 1, giaoHui: hk ? 'da' : undefined };
     selfEdit(u, s => { let dd = d && s.days.find(y => y.id === d.id);
       if (!dd) { dd = Object.assign({ id: uid0('d'), ma: '', buoi: ['chieu'], phiThamGia: 0, buoc: 10000, giaSan: 0, tienDan: 0, trangThai: 'chay', bankId: s.banks[0] ? 'b1' : '' }, o); s.days.push(dd); }
       else Object.assign(dd, o);
-      if (coKy && !hk) s.chans.filter(c => c.dayId === dd.id).forEach(c => { c.memberId = my.includes(c.stt) ? 'me' : 'x'; });
+      if (coKy && !hk) { s.chans = s.chans.filter(c => c.dayId !== dd.id || c.stt <= soKy); for (let i = 1; i <= soKy; i++) if (!s.chans.some(c => c.dayId === dd.id && c.stt === i)) s.chans.push({ id: uid0('c'), dayId: dd.id, memberId: 'x', stt: i });
+        s.chans.filter(c => c.dayId === dd.id).forEach(c => { c.memberId = my.includes(c.stt) ? 'me' : 'x'; }); }
       if (!coKy) { s.chans = s.chans.filter(c => c.dayId !== dd.id); if (hk) { const c = { id: uid0('c'), dayId: dd.id, memberId: 'me', stt: 1 }; s.chans.push(c); dd.nguoiNhan = c.id; dd.ngayGiao = new Date(dd.batDau + 'T08:00').toISOString(); }
         else for (let i = 1; i <= soKy; i++) s.chans.push({ id: uid0('c'), dayId: dd.id, memberId: my.includes(i) ? 'me' : 'x', stt: i }); }
       setTimeout(() => go('#/day/' + u + '/' + dd.id), 0); }, d ? '✔ Đã lưu dây' : hk ? '🎉 Đã thêm dây HK1 – mỗi ngày bấm Đánh dấu đã đóng' : (autoKy(o) ? '🎉 Đã thêm dây – app tự khui theo lịch' : '🎉 Đã thêm dây – ghi kỳ khui mỗi lần chủ hụi khui nhé')); };
@@ -679,7 +683,7 @@ const dauLike = d => hotMode(d) === 'dau'; // đấu thăm (kể cả hụi góp
 const lanAmtI = (due, N, i) => { const per = Math.floor(due / N); return i < N ? per : due - per * (N - 1); };
 const lanCum = (due, N, i) => i <= 0 ? 0 : i >= N ? due : Math.floor(due / N) * i;
 const lanNgay = (d, k, i) => addDays(kyDate(d, k), i - 1);
-const lanGopN = (d, k) => { if (d.loai === 'hotky1') return 1; if (+d.lanGop > 1) return +d.lanGop; if (d.loai !== 'gop') return 1; k = k || 1; return Math.max(1, Math.round((d0(kyDate(d, k + 1)) - d0(kyDate(d, k))) / 864e5)); };
+const lanGopN = (d, k) => { if (d.loai !== 'gop') return 1; /* chỉ hụi góp mới góp nhiều lần */ if (+d.lanGop > 1) return +d.lanGop; k = k || 1; return Math.max(1, Math.round((d0(kyDate(d, k + 1)) - d0(kyDate(d, k))) / 864e5)); };
 function phieuOf(d, k) { const my = daysChans(S, d.id).filter(c => c.memberId === ME), done = selfDone(d), ky = kyOf(S, d.id, k), hot = ky ? my.find(c => c.id === ky.chanId) : my.find(c => wonP(S, c) === k);
   let song = 0, chet = 0, nSong = 0, nChet = 0;
   my.forEach(c => { const w = wonP(S, c), a = dueOf(S, d, c, k); if (w === k || (ky && ky.chanId === c.id)) return; if (w && w < k) { chet += a; nChet++; } else { song += a; nSong++; } });
