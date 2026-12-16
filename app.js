@@ -432,7 +432,7 @@ const loginCloud = () => `
   ${header('App Chủ Hụi', '', 'Quản lý dây hụi chuyên nghiệp – Dễ dàng – Minh bạch', { noBack: true })}
   <div class="wrap"><div class="card login">
     ${cardH('🔐', 'Đăng nhập / Tạo tài khoản')}
-    <div class="field"><label>📞 Số điện thoại</label><input class="inp" id="lgEmail" inputmode="tel" autocomplete="username" placeholder="VD: 0912 345 678"></div><div class="f-note" style="margin:-4px 0 8px">Tài khoản cũ tạo bằng email: nhập email vào ô này.</div>
+    <div class="field"><label>📞 Số điện thoại</label><input class="inp" id="lgEmail" inputmode="tel" autocomplete="username" placeholder="VD: 0912 345 678"></div><div class="f-note" style="margin:-4px 0 8px">Tài khoản cũ tạo bằng email: <a class="c-blue" id="lgMailBtn" style="font-weight:800;cursor:pointer;text-decoration:underline" onclick="lgKieu()">📧 Bấm đây để nhập email</a></div>
     <div class="field"><label>🔒 Mật khẩu</label><input class="inp" id="lgPass" type="password" autocomplete="current-password" placeholder="Ít nhất 6 ký tự" onkeydown="if(event.key==='Enter')fbLogin()"></div>
     <div style="text-align:center;margin-top:14px"><button class="btn btn-purple btn-lg" style="width:100%" onclick="fbLogin()">Đăng Nhập</button></div>
     <div class="grid g2 mt"><button class="btn btn-white" onclick="fbRegister()">👤 Tạo tài khoản mới</button><button class="btn btn-white" onclick="fbForgot()">🔑 Quên mật khẩu</button></div>
@@ -2197,3 +2197,6 @@ function pwEyes(root) { (root || document).querySelectorAll('input[type=password
   const b = document.createElement('button'); b.type = 'button'; b.className = 'pw-eye'; b.title = 'Hiện mật khẩu'; b.textContent = '👁'; b.onclick = e => { e.preventDefault(); const an = i.type === 'password'; i.type = an ? 'text' : 'password'; b.textContent = an ? '🙈' : '👁'; b.title = an ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'; i.focus(); }; w.appendChild(b); }); }
 new MutationObserver(() => pwEyes()).observe(document.documentElement, { childList: true, subtree: true });
 if (!window.HV) { load(); render(); }
+
+window.lgKieu = () => { const i = document.getElementById('lgEmail'), b = document.getElementById('lgMailBtn'), lb = i.closest('.field').querySelector('label'), mail = i.inputMode !== 'email';
+  i.inputMode = mail ? 'email' : 'tel'; i.type = mail ? 'email' : 'text'; i.placeholder = mail ? 'VD: ten@gmail.com' : 'VD: 0912 345 678'; i.value = ''; lb.textContent = mail ? '📧 Email' : '📞 Số điện thoại'; b.textContent = mail ? '📞 Quay lại nhập số điện thoại' : '📧 Bấm đây để nhập email'; i.blur(); setTimeout(() => i.focus(), 50); };
