@@ -869,7 +869,6 @@ window.saveDay = (id) => {
   if (lo === 'hotky1' && o.thucNhan <= 0) return toast('⚠️ Tiền thực nhận phải lớn hơn 0');
   if ((o.loai === 'dau' || (lo === 'gop' && o.cachHot === 'dau')) && o.giaSan >= o.gop) return toast('⚠️ Mức đấu ban đầu phải nhỏ hơn tiền hụi');
   if (o.hoaHong && o.hoaHong >= o.gop * ky) return toast('⚠️ Tiền thảo quá lớn');
-  if (S.plan !== 'PRO' && S.days.length >= 3 && !id) return toast('🔒 Bản FREE tối đa 3 dây. Nâng cấp PRO để tạo thêm');
   if (id) { const d = day(id); if (doneKy(S, d) && (d.gop !== o.gop || d.soKy !== o.soKy || d.loai !== o.loai || d.lanGop !== o.lanGop || d.cachHot !== o.cachHot || d.hoaHong !== o.hoaHong || d.thaoDV !== o.thaoDV || d.thaoPt !== o.thaoPt || (d.giaoSau || 0) !== (o.giaoSau || 0) || d.kieuThao !== o.kieuThao || d.thamCD !== o.thamCD || (d.tienDan || 0) !== o.tienDan)) return toast('⚠️ Dây đã khui kỳ – không được đổi loại, tiền hụi, số kỳ, số lần góp, cách hốt, tiền thảo, thăm');
     const df = diff(d, o); const keys = Object.keys(df).filter(k => FLABEL[k]);
     if (!keys.length) { toast('Không có thay đổi'); return go('#/day/' + id); }
@@ -1783,21 +1782,21 @@ function drawFakeQR() { const cv = $('#qrCv'); if (!cv) return; const g = cv.get
 /* ---- Tài khoản / bản quyền / cài đặt ---- */
 R.account = () => `<div style="position:relative"><img src="assets/acct_girl.jpg" style="width:100%;max-height:300px;object-fit:cover;object-position:left;border-radius:0 0 30px 30px"><button class="back" onclick="history.back()">←</button>
   <div style="position:absolute;right:30px;top:60px" class="card"><div style="font-family:'Baloo 2';font-weight:800;font-size:34px;color:#1a1a1a">Xin chào bạn!</div><div style="font-weight:800">📱 Số điện thoại: ${esc(S.owner.phone)}</div>${CLOUD && fbUser ? `<div style="font-weight:800">📧 ${esc(fbUser.email || '')}</div>` : ''}</div></div>
-  <div class="wrap">${[['👤', 'bg-pink', 'Thông tin cá nhân', 'Tên, tên tiệm, địa chỉ, số điện thoại', "go('#/settings')"], ['🔒', 'bg-orange', 'Đổi mật khẩu', 'Gửi email đặt lại mật khẩu', 'doiMatKhau()'], ['🛡️', 'bg-green', 'Bảo mật tài khoản', 'Cách đăng nhập, dữ liệu của bạn', 'baoMat()'], ['💻', 'bg-blue', 'Thiết bị này', 'Đồng bộ, đăng xuất máy này', 'thietBi()'], ['👑', 'bg-purple', 'Bản quyền ứng dụng', 'Xem trạng thái FREE / PRO', "go('#/license')"]]
+  <div class="wrap">${[['👤', 'bg-pink', 'Thông tin cá nhân', 'Tên, tên tiệm, địa chỉ, số điện thoại', "go('#/settings')"], ['🔒', 'bg-orange', 'Đổi mật khẩu', 'Gửi email đặt lại mật khẩu', 'doiMatKhau()'], ['🛡️', 'bg-green', 'Bảo mật tài khoản', 'Cách đăng nhập, dữ liệu của bạn', 'baoMat()'], ['💻', 'bg-blue', 'Thiết bị này', 'Đồng bộ, đăng xuất máy này', 'thietBi()'], ['👑', 'bg-purple', 'Bản quyền ứng dụng', 'Xem trạng thái FREE / PRO', "go('#/license')"]].concat(licAdmin() ? [['🛡️', 'bg-red', 'Quản lý bản quyền', 'Cấp PRO, thêm ngày dùng thử cho chủ hụi / hụi viên', "go('#/admin')"]] : [])
     .map(([e, bg, t, s, f]) => `<div class="card mt row" style="cursor:pointer" onclick="${f || `soon('${t}')`}"><div class="stat" style="border:none;box-shadow:none;background:none;padding:0"><div class="bub ${bg}">${e}</div></div><div style="flex:1"><div style="font-family:'Baloo 2';font-weight:800;font-size:24px">${t}</div><div style="font-weight:700">${s}</div></div><span style="font-size:30px;color:#1a1a1a">›</span></div>`).join('')}
   <div class="bottom-bar"><button class="btn btn-pink btn-lg" onclick="logout()">⇥ ĐĂNG XUẤT</button></div></div>`;
 R.license = () => `${header('Bản quyền ứng dụng', '', 'Một số điện thoại – Sử dụng được cả 2 ứng dụng')}
   <div class="wrap"><div class="grid g2">
     <div class="card"><div class="row"><img src="assets/icon_chu.jpg" style="width:110px;border-radius:24px"><div><div style="font-family:'Baloo 2';font-weight:800;font-size:32px;color:#1a1a1a">App Chủ Hụi</div><div style="font-weight:700">Quản lý dây hụi, hụi viên, thu chi và bill</div></div></div>
-      <div class="pill-note mt" style="text-align:center;font-size:22px;color:var(--green2)">✅ ${S.plan === 'PRO' ? 'PRO (Đã mua)' : 'FREE (Dùng thử 5 ngày)'}</div>
+      <div class="pill-note mt" style="text-align:center;font-size:20px;color:var(--green2)">${licTrangThai()}</div>
       ${['Tạo và quản lý dây hụi không giới hạn', 'Quản lý hụi viên, thu chi, công nợ', 'Gửi bill, thông báo tự động', 'Vòng quay hốt hụi, bốc thăm', 'Xuất Excel, thống kê chi tiết'].map(x => `<div class="list-item">✅ ${x}</div>`).join('')}
-      <div class="bottom-bar"><button class="btn btn-white" onclick="S.plan=S.plan==='PRO'?'FREE':'PRO';save();render();toast('Demo: chuyển sang '+S.plan)">🔄 (Demo) Đổi FREE ⇄ PRO</button></div></div>
+      <div class="bottom-bar">${licAdmin() ? `<button class="btn btn-pink" onclick="go('#/admin')">👑 Quản lý bản quyền</button>` : `<a class="btn btn-pink" href="https://zalo.me/${ADMIN_PHONE}" target="_blank">💬 Liên hệ mua PRO (Zalo ${ADMIN_PHONE})</a>`}</div></div>
     <div class="card"><div class="row"><img src="assets/icon_vien.jpg" style="width:110px;border-radius:24px"><div><div style="font-family:'Baloo 2';font-weight:800;font-size:32px;color:var(--blue)">App Hụi Viên</div><div style="font-weight:700">Theo dõi dây hụi, lịch đóng và công nợ</div></div></div>
       <div class="pill-note mt" style="text-align:center;font-size:22px;color:#e07b00">👑 FREE (Chưa mua)</div>
       ${['Xem thông tin các dây hụi đang tham gia', 'Xem lịch đóng và số tiền cần đóng', '🔒 Nhắc lịch đóng tự động (chỉ PRO)', '🔒 Xem chi tiết công nợ (chỉ PRO)'].map(x => `<div class="list-item">${x[0] === '🔒' ? '' : '✅ '}${x}</div>`).join('')}
       <div class="bottom-bar"><button class="btn btn-pink" onclick="soon('App Hụi Viên')">👑 Mua PRO App Hụi Viên</button></div></div>
   </div>
-  <div class="card mt"><b>ℹ️ Lưu ý:</b> 1 số điện thoại dùng cả 2 app • Bản quyền 2 app riêng biệt • Mua PRO app nào chỉ mở khóa app đó. (Bản demo: bản quyền chỉ mô phỏng – bản chính kiểm tra tại máy chủ.)</div></div>`;
+  <div class="card mt"><b>ℹ️ Lưu ý:</b> 1 số điện thoại dùng cả 2 app • Bản quyền 2 app riêng biệt • Mua PRO app nào chỉ mở khóa app đó. Đăng ký mới được dùng thử miễn phí ${TRIAL_DAYS} ngày. Hết hạn liên hệ quản lý để mua PRO hoặc xin thêm ngày dùng thử.</div></div>`;
 R.settings = () => `${header('App Chủ Hụi', '⚙️ Cài Đặt Ứng Dụng')}
   <div class="wrap"><div class="card mt" style="background:#fff6f6;border-color:#f5b5b5"><span><b>🗑 Dữ liệu</b><br><small>${S.days.length} dây · ${S.members.length} hụi viên – xóa để bắt đầu từ đầu, hoặc tải dữ liệu mẫu để thử</small></span><span class="dl-btns"><button class="btn btn-white btn-sm" onclick="nhapDuLieu()">📥 Nhập dữ liệu</button><button class="btn btn-white btn-sm" onclick="duLieuMau()">📦 Dữ liệu mẫu</button><button class="btn btn-white btn-sm" onclick="xoaDayHet()">🗑 Xóa dây (giữ HV)</button><button class="btn btn-white btn-sm" onclick="xoaHet()">🗑 Xóa hết</button></span></div><div class="card mt row between" style="gap:8px"><b>🎨 Giao diện: ${esc((billTh() || [])[0] || '')} · ${esc(BILL_DC[billDc()][1])}</b><button class="btn btn-pink btn-sm" onclick="doiNenBill()">Đổi màu & trang trí</button></div><div class="card mt">${cardH('🏠', 'Thông tin chủ hụi (hiện trên bill)')}
     <div class="field"><label>Tên tiệm hụi</label><input class="inp" id="s_shop" value="${esc(S.owner.shop)}"></div>
@@ -2079,10 +2078,11 @@ function render(keepFocus) {
   if (CLOUD && !fbReady) { $('#app').innerHTML = `<div class="wrap narrow"><div class="card" style="text-align:center;margin-top:80px"><div style="font-size:40px">☁️</div><b>Đang kết nối máy chủ…</b></div></div>`; return; }
   if (!(CLOUD ? fbUser : localStorage.getItem('hui_login')) && name !== 'login') { location.hash = '#/login'; return; }
   if (CLOUD && fbUser && name === 'login') { location.hash = '#/home'; return; }
+  if (CLOUD && fbUser && licKhoa()) { $('#app').innerHTML = licLockHtml('chu'); return; }
   const fn = ['collect', 'debt', 'hot', 'wheel', 'day', 'ttday'].includes(name) && !day(arg) ? () => `${header('App Chủ Hụi', '📋 Chưa có dây hụi')}<div class="wrap narrow"><div class="card" style="text-align:center"><div class="empty">Chưa có dây hụi nào (hoặc dây đã bị xóa).</div><button class="btn btn-pink mt" onclick="go('#/create')">＋ Tạo dây hụi</button></div></div>` : R[name] || R.home;
   const focusId = keepFocus && document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement : null;
   const pos = focusId ? focusId.selectionStart : 0; const ph = focusId && focusId.placeholder;
-  $('#app').innerHTML = fn(arg) + (name === 'home' ? `<div style="text-align:center;color:#666;font-size:12px;margin:10px 0 24px">${CLOUD && fbUser ? `<span id="fbState">${fbState}</span> · ${esc(fbUser.email || '')}<br>` : ''}Phiên bản ${window.APP_VER || ''}</div>` : '') + (name !== 'home' && name !== 'login' && name !== 'day' && name !== 'ttday' ? `<div class="go-home"><div class="seg seg4"><button onclick="go('#/home')">🏠 Về trang chủ</button></div></div>` : '');
+  $('#app').innerHTML = fn(arg) + (name === 'home' ? `<div style="text-align:center;color:#666;font-size:12px;margin:10px 0 24px">${CLOUD && fbUser ? `<span id="fbState">${fbState}</span> · ${esc(fbUser.email || '')}<br>` : ''}${licDong()}Phiên bản ${window.APP_VER || ''}</div>` : '') + (name !== 'home' && name !== 'login' && name !== 'day' && name !== 'ttday' ? `<div class="go-home"><div class="seg seg4"><button onclick="go('#/home')">🏠 Về trang chủ</button></div></div>` : '');
   if (ph) { const el = $$('input').find(i => i.placeholder === ph); if (el) { el.focus(); el.setSelectionRange(pos, pos); } }
   $$('table.t').forEach(t => { if (!t.parentElement.classList.contains('scroll')) { const w = document.createElement('div'); w.className = 'scroll'; t.before(w); w.appendChild(t); } });
   drawFakeQR(); fitBill(); setTimeout(fitBill, 300);
@@ -2193,6 +2193,7 @@ if (CLOUD && !window.HV) {
         if (fbBusy()) { fbDefer = true; toast('🔄 Có dữ liệu mới từ máy khác – sẽ hiện khi bạn xong thao tác'); } else { render(); toast('🔄 Đã cập nhật dữ liệu từ máy khác'); } });
     }
     if (u) hvActsListen(u.uid);
+    licStart(fbDb, u, 'chu');
     fbReady = true; render();
   });
   window.addEventListener('hashchange', () => { fbDefer = false; });
@@ -2210,3 +2211,60 @@ window.lgKieu = () => { const i = document.getElementById('lgEmail'), b = docume
 const gdRow = g => `<div class="gd-row"><span>Kỳ</span><input class="inp gd-tu" inputmode="numeric" value="${g.tu || ''}" placeholder="1" oninput="cfUpdate()"><span>–</span><input class="inp gd-den" inputmode="numeric" value="${g.den || ''}" placeholder="10" oninput="cfUpdate()"><span class="c-green">Sống</span><input class="inp gd-song" inputmode="numeric" data-money value="${g.song ? money(g.song) : ''}" placeholder="300.000" onfocus="selMoney(this)" onblur="this.value=this.value.trim()?money(parseMoney(this.value)):'';cfUpdate()"><button type="button" class="icon-btn ib-r" onclick="gdBo(this)">✖</button></div>`;
 window.gdBo = b => { b.closest('.gd-row').outerHTML = ''; cfUpdate(); };
 const gdRead = () => $$('#gd_rows .gd-row').map(r => ({ tu: parseInt(r.querySelector('.gd-tu').value) || 0, den: parseInt(r.querySelector('.gd-den').value) || 0, song: parseMoney(r.querySelector('.gd-song').value) })).filter(g => g.tu && g.den >= g.tu && g.song).sort((a, b) => a.tu - b.tu);
+
+/* ---------- BẢN QUYỀN: dùng thử 7 ngày, PRO do quản lý cấp (lưu ở máy chủ: lic/{uid}) ---------- */
+const ADMIN_PHONE = '0974040299', TRIAL_DAYS = 7;
+let LIC = null, licUnsub = null, licDb = null;
+const tsD = x => x ? (x.toDate ? x.toDate() : new Date(x)) : null;
+const licAcc = u => (u && ((u.email || '').replace(/@(chu|hv)\.sohui\.vn$/, '') || (u.phoneNumber || '').replace('+84', '0'))) || '';
+const licAdmin = () => !!(typeof fbUser !== 'undefined' && fbUser && fbUser.email === ADMIN_PHONE + '@chu.sohui.vn');
+function licStart(db, u, app) { if (licUnsub) { licUnsub(); licUnsub = null; } LIC = null; licDb = db; if (!u || !CLOUD) return;
+  const ref = FB.doc(db, 'lic', u.uid);
+  licUnsub = FB.onSnapshot(ref, async sn => {
+    if (!sn.exists()) { try { await FB.setDoc(ref, { app, acc: licAcc(u), email: u.email || '', name: '', start: new Date(), extraDays: 0, pro: false, proUntil: null }); } catch (e) { console.warn('lic', e); LIC = { err: 1 }; } return; }
+    LIC = sn.data(); if (typeof render === 'function' && !document.querySelector('.modal-bg')) render(); },
+  e => { console.warn('lic', e); LIC = { err: 1 }; }); }
+function licTinh(x) { if (!x || x.err) return null; const st = tsD(x.start) || new Date(), now = new Date(), trialEnd = new Date(+st + (TRIAL_DAYS + (x.extraDays || 0)) * 864e5);
+  const pu = x.pro ? tsD(x.proUntil) : null, pro = !!x.pro && (!x.proUntil || pu > now);
+  return { st, trialEnd, pro, vv: !!x.pro && !x.proUntil, proUntil: pu, expired: !pro && now > trialEnd, left: Math.max(0, Math.ceil((trialEnd - now) / 864e5)), khoa: !!x.khoa }; }
+const licInfo = () => licTinh(LIC);
+const licKhoa = () => { const i = licInfo(); return !!i && !licAdmin() && (i.expired || i.khoa); };
+const licTrangThai = () => { if (licAdmin()) return '🛡️ Quản lý – dùng không giới hạn'; const i = licInfo(); if (!i) return '⏳ Đang kiểm tra bản quyền…';
+  return i.pro ? (i.vv ? '👑 PRO vĩnh viễn' : `👑 PRO đến ${fdate(i.proUntil)}`) : i.expired ? '⛔ Hết hạn dùng thử' : `🎁 FREE dùng thử – còn ${i.left} ngày (đến ${fdate(i.trialEnd)})`; };
+const licDong = () => { const i = licInfo(); if (!i || licAdmin() || i.pro) return ''; return `<b style="color:${i.left <= 2 ? '#c62828' : '#7b2ff7'}">🎁 Dùng thử còn ${i.left} ngày</b> · `; };
+function licLockHtml(app) { const i = licInfo() || {};
+  return `<div style="max-width:460px;margin:60px auto;padding:0 14px"><div style="background:#fff;border:2px solid #e0c3ff;border-radius:22px;padding:20px;text-align:center;box-shadow:0 8px 24px rgba(90,40,140,.15)">
+    <div style="font-size:54px">${i.khoa ? '🔒' : '⏰'}</div><div style="font-size:22px;font-weight:900;color:#c62828">${i.khoa ? 'Tài khoản đang bị khóa' : 'Đã hết thời gian dùng thử'}</div>
+    <div style="margin:8px 0 14px;font-weight:700;color:#555">${i.khoa ? 'Liên hệ quản lý để mở lại.' : `Bản dùng thử ${TRIAL_DAYS} ngày đã hết${i.trialEnd ? ' ngày ' + fdate(i.trialEnd) : ''}. Dữ liệu của bạn <b>vẫn được giữ nguyên</b>.<br>Liên hệ quản lý để <b>mua PRO</b> hoặc <b>xin thêm ngày dùng thử</b>.`}</div>
+    <a href="https://zalo.me/${ADMIN_PHONE}" target="_blank" style="display:block;background:#0068ff;color:#fff;border-radius:14px;padding:12px;font-weight:900;text-decoration:none;font-size:17px">💬 Nhắn Zalo quản lý ${ADMIN_PHONE}</a>
+    <a href="tel:${ADMIN_PHONE}" style="display:block;margin-top:8px;background:#fff;color:#0068ff;border:2px solid #0068ff;border-radius:14px;padding:10px;font-weight:900;text-decoration:none">📞 Gọi ${ADMIN_PHONE}</a>
+    <div style="font-size:13px;color:#777;margin-top:10px">Tài khoản: <b>${esc(licAcc(app === 'hv' ? hvUser : fbUser))}</b></div>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-white" style="flex:1" onclick="location.reload()">🔄 Kiểm tra lại</button><button class="btn btn-white" style="flex:1" onclick="${app === 'hv' ? 'hvOut()' : 'logout()'}">⇥ Đăng xuất</button></div></div></div>`; }
+
+/* trang quản lý bản quyền (chỉ tài khoản quản lý) */
+let ADM = { list: null, q: '', unsub: null };
+function admListen() { if (ADM.unsub || !CLOUD || !fbDb) return; ADM.unsub = FB.onSnapshot(FB.collection(fbDb, 'lic'), qs => { const a = []; qs.forEach(d => a.push(Object.assign({ uid: d.id }, d.data()))); ADM.list = a; if (location.hash === '#/admin' && !document.querySelector('.modal-bg')) render(true); },
+  e => { ADM.list = []; ADM.err = e.code || String(e); render(); }); }
+R.admin = () => { if (!licAdmin()) return `${header('App Chủ Hụi', '🛡️ Quản lý bản quyền')}<div class="wrap narrow"><div class="card"><div class="empty">Chỉ tài khoản quản lý ${ADMIN_PHONE} mới vào được trang này.</div></div></div>`;
+  admListen(); const q = ADM.q.replace(/\s/g, '').toLowerCase();
+  const ls = (ADM.list || []).filter(x => !q || (x.acc || '').includes(q) || (x.email || '').toLowerCase().includes(q) || (x.name || '').toLowerCase().includes(q)).sort((a, b) => (tsD(b.start) || 0) - (tsD(a.start) || 0));
+  const st = x => { const i = licTinh(x); if (!i) return ''; return i.khoa ? '<b class="c-red">🔒 Đang khóa</b>' : i.pro ? `<b style="color:#7b2ff7">👑 PRO ${i.vv ? 'vĩnh viễn' : 'đến ' + fdate(i.proUntil)}</b>` : i.expired ? `<b class="c-red">⛔ Hết dùng thử (${fdate(i.trialEnd)})</b>` : `<b class="c-green">🎁 Dùng thử còn ${i.left} ngày</b> <small>(đến ${fdate(i.trialEnd)})</small>`; };
+  return `${header('App Chủ Hụi', '🛡️ Quản lý bản quyền', 'Cấp PRO • Thêm ngày dùng thử • Khóa tài khoản')}<div class="wrap narrow">
+  <div class="card"><input class="inp" placeholder="🔍 Tìm số điện thoại / email / tên" value="${esc(ADM.q)}" oninput="ADM.q=this.value;render(true)">
+  <div class="f-note" style="margin:6px 0 0">Tổng ${(ADM.list || []).length} tài khoản · Đăng ký mới được dùng thử ${TRIAL_DAYS} ngày.${ADM.err ? ` <b class="c-red">⚠️ Chưa đọc được danh sách (${esc(ADM.err)}) – kiểm tra luật Firebase.</b>` : ''}</div></div>
+  ${ADM.list == null ? '<div class="card mt"><div class="empty">⏳ Đang tải…</div></div>' : ls.map(x => `<div class="card mt" style="padding:10px 12px"><div class="row between" style="gap:6px;flex-wrap:wrap"><div><span class="tag" style="background:${x.app === 'hv' ? '#ffe0ef;color:#d81b78' : '#efe3ff;color:#6a1fd1'};font-weight:900">${x.app === 'hv' ? '🐷 Hụi viên' : '👑 Chủ hụi'}</span> <b style="font-size:17px">${esc(x.acc || x.email || x.uid)}</b>${x.name ? ` · ${esc(x.name)}` : ''}<div style="font-size:13px;color:#666">Đăng ký ${fdate(tsD(x.start))}${x.extraDays > 0 ? ` · đã thêm ${x.extraDays} ngày` : ''}</div><div>${st(x)}</div></div></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn btn-white btn-sm" onclick="admThem('${x.uid}')">➕ Thêm ngày dùng thử</button><button class="btn btn-pink btn-sm" onclick="admPro('${x.uid}')">👑 Cấp PRO</button>${x.pro ? `<button class="btn btn-white btn-sm" onclick="admSet('${x.uid}',{pro:false,proUntil:null},'Đã hủy PRO')">✖ Hủy PRO</button>` : ''}<button class="btn btn-white btn-sm" onclick="admSet('${x.uid}',{khoa:${!x.khoa}},'${x.khoa ? 'Đã mở khóa' : 'Đã khóa'}')">${x.khoa ? '🔓 Mở khóa' : '🔒 Khóa'}</button></div></div>`).join('') || '<div class="card mt"><div class="empty">Không có tài khoản phù hợp</div></div>'}</div>`; };
+window.admSet = async (uid, patch, msg) => { try { await FB.setDoc(FB.doc(fbDb, 'lic', uid), patch, { merge: true }); toast('✔ ' + msg); } catch (e) { toast('⚠️ Không lưu được: ' + (e.code || e)); } };
+window.admThem = uid => { const x = (ADM.list || []).find(y => y.uid === uid); if (!x) return; const i = licTinh(x);
+  const m = modal(`${cardH('➕', 'Thêm ngày dùng thử')}<div class="f-note" style="margin:0 0 8px"><b>${esc(x.acc || x.email)}</b> · hiện ${i.expired ? 'đã hết hạn ' + fdate(i.trialEnd) : 'dùng thử đến ' + fdate(i.trialEnd)}. Số ngày thêm tính từ ${i.expired ? 'hôm nay' : 'ngày hết hạn hiện tại'}.</div>
+    <div class="grid g2">${[1, 3, 5, 7, 15, 30].map(n => `<button class="btn btn-white" data-n="${n}">+ ${n} ngày</button>`).join('')}</div>
+    <div class="row mt" style="gap:6px"><input class="inp" id="admN" inputmode="numeric" placeholder="Số ngày khác"><button class="btn btn-pink" data-n="x">Thêm</button></div>
+    <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`);
+  m.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const n = b.dataset.n === 'x' ? parseInt($('#admN', m).value) : +b.dataset.n; if (!n || n < 1) return toast('⚠️ Nhập số ngày');
+    const base = Math.max(+i.trialEnd, Date.now()), end = base + n * 864e5, extra = Math.floor((end - +i.st) / 864e5 + 1e-6) - TRIAL_DAYS; m.remove(); admSet(uid, { extraDays: extra }, `Đã thêm ${n} ngày – dùng thử đến ${fdate(new Date(+i.st + (TRIAL_DAYS + extra) * 864e5))}`); }); };
+window.admPro = uid => { const x = (ADM.list || []).find(y => y.uid === uid); if (!x) return; const i = licTinh(x);
+  const m = modal(`${cardH('👑', 'Cấp PRO')}<div class="f-note" style="margin:0 0 8px"><b>${esc(x.acc || x.email)}</b> · ${x.app === 'hv' ? 'App Hụi Viên' : 'App Chủ Hụi'}${i.pro && !i.vv ? ` · đang PRO đến ${fdate(i.proUntil)} (cộng nối tiếp)` : ''}</div>
+    <div class="grid g2">${[[1, '1 tháng'], [3, '3 tháng'], [6, '6 tháng'], [12, '1 năm'], [0, '♾️ Vĩnh viễn']].map(([n, t]) => `<button class="btn ${n ? 'btn-white' : 'btn-pink'}" data-m="${n}">${t}</button>`).join('')}</div>
+    <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`);
+  m.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const n = +b.dataset.m; m.remove(); if (!n) return admSet(uid, { pro: true, proUntil: null, khoa: false }, 'Đã cấp PRO vĩnh viễn');
+    const d = new Date(Math.max(Date.now(), i.pro && i.proUntil ? +i.proUntil : 0)); d.setMonth(d.getMonth() + n); admSet(uid, { pro: true, proUntil: d, khoa: false }, 'Đã cấp PRO đến ' + fdate(d)); }); };

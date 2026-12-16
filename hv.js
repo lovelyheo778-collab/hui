@@ -410,7 +410,7 @@ window.hvVerify = async () => { const code = ($('#hvCode').value || '').replace(
 if (CLOUD) {
   const app = FB.initializeApp(FB_CONFIG, 'hv'); hvAuth = FB.getAuth(app); hvDb = FB.initializeFirestore(app, {}); hvAuth.languageCode = 'vi';
   if (FB_CONFIG.emulator) { FB.connectAuthEmulator(hvAuth, 'http://127.0.0.1:9099', { disableWarnings: true }); hvAuth.settings.appVerificationDisabledForTesting = true; FB.connectFirestoreEmulator(hvDb, '127.0.0.1', 8080); }
-  FB.onAuthStateChanged(hvAuth, u => { if (hvUnsub) { hvUnsub(); hvUnsub = null; } hvUser = u; HVL = [];
+  FB.onAuthStateChanged(hvAuth, u => { if (hvUnsub) { hvUnsub(); hvUnsub = null; } hvUser = u; HVL = []; licStart(hvDb, u, 'hv');
     if (u && u.phoneNumber) { hvReady = false;
       hvUnsub = FB.onSnapshot(FB.collection(hvDb, 'hv', u.phoneNumber, 'chu'), qs => { HVL = []; qs.forEach(sn => { const x = sn.data(); if (x && x.data) HVL.push({ uid: sn.id, shop: x.shop, mid: x.mid, data: x.data, t: x.t }); });
         const first = !hvReady; hvReady = true; if (first || !$('.modal-bg')) render(); if (!first) toast('🔄 Chủ hụi vừa cập nhật'); }, e => { console.warn(e); hvReady = true; render(); toast('⚠️ Không tải được dữ liệu'); });
@@ -919,13 +919,14 @@ render = function () {
   if (!inOk && name !== 'login') { location.hash = '#/login'; return; }
   if (CLOUD && !hvReady && (hvSelfUser() || !hvDemo())) { $('#app').innerHTML = hvTop('Đang tải dữ liệu…'); return; }
   if (inOk && name === 'login') { location.hash = '#/home'; return; }
+  if (CLOUD && hvUser && licKhoa()) { $('#app').innerHTML = licLockHtml('hv'); return; }
   let html;
   if (name === 'login') { S = null; html = H_LOGIN(); }
   else if (!OWN().length && hvSelf()) html = selfEmpty();
   else if (!OWN().length) html = `${hvTop('Chưa có dữ liệu', 'Số ' + esc(phoneVN(hvPhone())))}<div class="hv-main" style="max-width:560px;margin:0 auto">${card('📭 Chưa có dây hụi', `<b>Chưa có dây hụi nào gắn với số điện thoại này.</b><div class="f-note">Nhờ chủ hụi nhập <b>đúng số điện thoại</b> của bạn trong danh sách hụi viên của App Chủ Hụi, dữ liệu sẽ tự hiện ở đây.</div><button class="hv-btn o" style="width:100%" onclick="hvShareSo()">📤 Gửi số cho chủ hụi</button><button class="hv-btn w" style="width:100%;margin-top:8px" onclick="hvOut()">🚪 Đăng xuất</button>`)}</div>`;
   else { const key = H[name] ? name : 'home'; const tl = TITLE[key]; let body; try { body = H[key](a1, a2); } catch (e) { console.error(e); body = card('', '<div class="empty">⚠️ Lỗi hiển thị – thử tải lại</div>'); }
     html = hvTop(tl[0], tl[1]) + (hvTest() ? `<div class="hv-testbar">🧪 Đang TEST bằng SĐT <b>${esc(phoneVN(hvTest()))}</b> (dữ liệu App Chủ Hụi trên máy này) <button onclick="hvOut()">Thoát</button></div>` : '') + hvTabs(key === 'pg' ? 'bill' : key) + body + '<span class="hv-cat">😺</span>'; }
-  $('#app').innerHTML = html + `<div style="text-align:center;color:#7a5a20;font-size:12px;margin:14px 0 24px">App Hụi Viên · Phiên bản ${window.APP_VER || ''}</div>`;
+  $('#app').innerHTML = html + `<div style="text-align:center;color:#7a5a20;font-size:12px;margin:14px 0 24px">${CLOUD && hvUser ? licDong() : ''}App Hụi Viên · Phiên bản ${window.APP_VER || ''}</div>`;
   // bỏ các phần chỉ chủ hụi dùng
   $$('.hv-card.bill .hdr, .hv-card.bill .go-home').forEach(x => x.remove());
   $$('select[onchange*="billChia"]').forEach(x => { const c = x.closest('.card'); x.closest('.row.between').remove(); if (c && !c.textContent.trim()) c.remove(); });
