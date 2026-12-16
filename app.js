@@ -2290,3 +2290,76 @@ const giaPro = app => GIA_PRO[app === 'hv' ? 'hv' : 'chu'];
 function licBangGia(app) { const g = giaPro(app);
   return `<div style="margin:10px 0;border:2px solid #e3d0f7;border-radius:14px;overflow:hidden;text-align:left;font:700 13px sans-serif"><div style="background:${app === 'hv' ? '#ffe0ef;color:#d81b78' : '#efe3ff;color:#6a1fd1'};padding:6px 10px;font-weight:900">👑 Bảng giá PRO ${app === 'hv' ? 'App Hụi Viên' : 'App Chủ Hụi'} · ${money(g)}/tháng</div>
     <table style="width:100%;border-collapse:collapse">${GOI_PRO.map(([n, tg]) => `<tr style="border-top:1px solid #eee"><td style="padding:5px 10px">${n} tháng</td><td style="padding:5px 4px;text-align:right;color:#c62828;font-weight:900">${money(g * n)}</td><td style="padding:5px 4px;text-align:center;color:#1f9a48">${tg ? '🎁 +' + tg + ' tháng' : ''}</td><td style="padding:5px 10px;text-align:right">dùng <b>${n + tg} tháng</b></td></tr>`).join('')}</table></div>`; }
+
+// ===== Ngày kiểu Việt Nam (ngày/tháng/năm) cho mọi ô ngày – cả 2 app, máy tính & điện thoại =====
+// Ô ngày vẫn trả về .value dạng yyyy-mm-dd cho code, nhưng hiển thị dd/mm/yyyy và mở lịch tiếng Việt.
+(() => {
+  const P = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  const z = n => String(n).padStart(2, '0');
+  const chk = (y, mo, d) => { const t = new Date(y, mo - 1, d); return t.getFullYear() === y && t.getMonth() === mo - 1 && t.getDate() === d ? `${y}-${z(mo)}-${z(d)}` : null; };
+  const iso2vn = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
+  const vn2iso = s => { s = String(s || '').trim(); let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s); if (m) return chk(+m[1], +m[2], +m[3]);
+    m = /^(\d{1,2})[\/.\-\s](\d{1,2})[\/.\-\s](\d{2}|\d{4})$/.exec(s); if (m) return chk(m[3].length === 2 ? 2000 + +m[3] : +m[3], +m[2], +m[1]);
+    m = /^(\d{2})(\d{2})(\d{4})$/.exec(s); if (m) return chk(+m[3], +m[2], +m[1]); return null; };
+  window.vnNgay = iso2vn;
+  function hook(el) {
+    if (el._vn) return; el._vn = 1;
+    let iso = vn2iso(P.get.call(el) || el.getAttribute('value') || '') || '';
+    el.type = 'text'; el.classList.add('vn-date'); el.autocomplete = 'off'; if (!el.placeholder) el.placeholder = 'ngày/tháng/năm';
+    el.setAttribute('inputmode', COARSE ? 'none' : 'numeric'); if (COARSE) el.readOnly = true;
+    Object.defineProperty(el, 'value', { configurable: true, get: () => iso, set: v => { iso = vn2iso(v) || ''; P.set.call(el, iso2vn(iso)); } });
+    P.set.call(el, iso2vn(iso));
+    el.addEventListener('input', () => { const raw = P.get.call(el), t = vn2iso(raw); if (t) iso = t; else if (!raw.trim()) iso = ''; });
+    el.addEventListener('change', () => { const raw = P.get.call(el), t = vn2iso(raw); if (t) iso = t; else if (!raw.trim()) iso = ''; P.set.call(el, iso2vn(iso)); }, true);
+    el.addEventListener('click', () => vnCal(el));
+    el.addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Tab') vnCalHide(); });
+  }
+  const scan = r => { (r || document).querySelectorAll('input[type=date]').forEach(hook); };
+  new MutationObserver(() => scan()).observe(document.documentElement, { childList: true, subtree: true });
+  scan();
+  const THU = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+  let cur = null, ym = null;
+  function vnCalHide() { const c = document.getElementById('vncal'); if (c) c.style.display = 'none'; const b = document.getElementById('vncalbg'); if (b) b.style.display = 'none'; cur = null; }
+  window.vnCalHide = vnCalHide;
+  function pick(iso) { const el = cur; vnCalHide(); if (!el) return; el.value = iso; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
+  function draw() {
+    const c = document.getElementById('vncal'), [y, m] = ym, first = new Date(y, m, 1), off = (first.getDay() + 6) % 7, nd = new Date(y, m + 1, 0).getDate();
+    const sel = cur && cur.value, hom = (t => `${t.getFullYear()}-${z(t.getMonth() + 1)}-${z(t.getDate())}`)(new Date());
+    let h = `<div class="vc-top"><button type="button" data-n="-12">«</button><button type="button" data-n="-1">‹</button><b>Tháng ${m + 1}/${y}</b><button type="button" data-n="1">›</button><button type="button" data-n="12">»</button></div><div class="vc-g">${THU.map((t, i) => `<i class="${i === 6 ? 'cn' : ''}">${t}</i>`).join('')}`;
+    for (let i = 0; i < off; i++) h += '<span></span>';
+    for (let d = 1; d <= nd; d++) { const s = `${y}-${z(m + 1)}-${z(d)}`, cn = (off + d - 1) % 7 === 6; h += `<button type="button" data-d="${s}" class="${s === sel ? 'sel' : ''} ${s === hom ? 'hom' : ''} ${cn ? 'cn' : ''}">${d}</button>`; }
+    h += `</div><div class="vc-bot"><button type="button" data-d="${hom}">📅 Hôm nay</button><button type="button" data-x="1">✖ Đóng</button></div>`;
+    c.innerHTML = h;
+  }
+  function vnCal(el) {
+    let c = document.getElementById('vncal');
+    if (!c) { c = document.createElement('div'); c.id = 'vncal'; document.body.appendChild(c);
+      const bg = document.createElement('div'); bg.id = 'vncalbg'; document.body.appendChild(bg); bg.addEventListener('click', vnCalHide);
+      c.addEventListener('mousedown', e => e.preventDefault());
+      c.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.n) { const n = +b.dataset.n; ym = [ym[0], ym[1] + n]; const t = new Date(ym[0], ym[1], 1); ym = [t.getFullYear(), t.getMonth()]; draw(); } else if (b.dataset.d) pick(b.dataset.d); else if (b.dataset.x) vnCalHide(); });
+      document.addEventListener('mousedown', e => { if (cur && e.target !== cur && !c.contains(e.target)) vnCalHide(); }, true);
+      window.addEventListener('hashchange', vnCalHide);
+    }
+    if (cur === el && c.style.display !== 'none') return;
+    cur = el; const v = el.value, t = v ? new Date(v + 'T00:00') : new Date(); ym = [t.getFullYear(), t.getMonth()]; draw();
+    c.style.display = 'block';
+    if (COARSE) { c.classList.add('mid'); document.getElementById('vncalbg').style.display = 'block'; return; }
+    const r = el.getBoundingClientRect(), W = 272, H = c.offsetHeight || 300;
+    let top = r.bottom + 4; if (top + H > innerHeight - 4 && r.top - H - 4 > 0) top = r.top - H - 4;
+    c.style.top = Math.max(4, top) + 'px'; c.style.left = Math.max(4, Math.min(r.left, innerWidth - W - 4)) + 'px';
+  }
+  const st = document.createElement('style');
+  st.textContent = `#vncal{position:fixed;z-index:80;width:272px;background:#fff;border:2px solid #d9c2f0;border-radius:14px;box-shadow:0 8px 28px rgba(80,30,120,.25);padding:8px;font:700 14px Nunito,sans-serif;color:#1a1a1a;display:none}
+#vncal.mid{left:50%!important;top:50%!important;transform:translate(-50%,-50%);width:300px}
+#vncalbg{position:fixed;inset:0;z-index:79;background:rgba(0,0,0,.25);display:none}
+#vncal .vc-top{display:flex;align-items:center;gap:4px;margin-bottom:6px}#vncal .vc-top b{flex:1;text-align:center;font-size:15px;color:#6a3fb5}
+#vncal .vc-top button{width:30px;height:30px;border:1px solid #e3d0f7;border-radius:8px;background:#faf5ff;color:#6a3fb5;font-weight:900;font-size:16px;cursor:pointer}
+#vncal .vc-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+#vncal .vc-g i{font-style:normal;font-size:11px;color:#888;padding:2px 0}#vncal .cn{color:#e53935}
+#vncal .vc-g button{height:34px;border:0;border-radius:8px;background:none;font:700 14px Nunito,sans-serif;cursor:pointer;color:#1a1a1a}
+#vncal .vc-g button.cn{color:#e53935}#vncal .vc-g button:hover{background:#f3e8ff}
+#vncal .vc-g button.hom{outline:2px solid #e91e8c;outline-offset:-2px}#vncal .vc-g button.sel{background:#7b4fd6;color:#fff}
+#vncal .vc-bot{display:flex;gap:6px;margin-top:6px}#vncal .vc-bot button{flex:1;height:32px;border:1px solid #e3d0f7;border-radius:8px;background:#faf5ff;color:#6a3fb5;font-weight:800;cursor:pointer}
+input.vn-date{cursor:pointer;font-variant-numeric:tabular-nums}`;
+  document.head.appendChild(st);
+})();
