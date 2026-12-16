@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><title>Đang chuyển…</title>
 <script>
-(function(){var p=location.pathname,b='/hui-demo/';
-var m=p.match(/\/hui-demo\/(app|hv|index)(\.html)?\/*$/i)||p.match(/\/hui-demo\/(app|hv|index)\.html\/.*/i);
-var t=m?b+m[1].toLowerCase()+'.html':(/hv/i.test(p)?b+'hv.html':b+'app.html');
+(function(){var seg=location.pathname.split('/').filter(Boolean),repo=seg[0]||'hui',b='/'+repo+'/',p=seg.slice(1).join('/');
+var m=p.match(/^(app|hv|index)(\.html)?(\/.*)?$/i);
+var t=m?b+m[1].toLowerCase()+'.html':(/hv/i.test(p)?b+'hv.html':b);
 location.replace(t+location.search+location.hash);})();
-</script></head><body style="font-family:sans-serif;text-align:center;padding:40px">Đang chuyển tới app… <a href="/hui-demo/app.html">App Chủ Hụi</a> · <a href="/hui-demo/hv.html">App Hụi Viên</a></body></html>
+</script></head><body style="font-family:sans-serif;text-align:center;padding:40px">Đang chuyển tới app…</body></html>
