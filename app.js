@@ -2334,7 +2334,7 @@ function licBangGia(app) { const g = giaPro(app);
   function vnCal(el) {
     let c = document.getElementById('vncal');
     if (!c) { c = document.createElement('div'); c.id = 'vncal'; document.body.appendChild(c);
-      const bg = document.createElement('div'); bg.id = 'vncalbg'; document.body.appendChild(bg); bg.addEventListener('click', vnCalHide);
+      let bg = document.getElementById('vncalbg'); if (!bg) { bg = document.createElement('div'); bg.id = 'vncalbg'; document.body.appendChild(bg); } bg.addEventListener('click', vnCalHide);
       c.addEventListener('mousedown', e => e.preventDefault());
       c.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.n) { const n = +b.dataset.n; ym = [ym[0], ym[1] + n]; const t = new Date(ym[0], ym[1], 1); ym = [t.getFullYear(), t.getMonth()]; draw(); } else if (b.dataset.d) pick(b.dataset.d); else if (b.dataset.x) vnCalHide(); });
       document.addEventListener('mousedown', e => { if (cur && e.target !== cur && !c.contains(e.target)) vnCalHide(); }, true);
@@ -2361,5 +2361,63 @@ function licBangGia(app) { const g = giaPro(app);
 #vncal .vc-g button.hom{outline:2px solid #e91e8c;outline-offset:-2px}#vncal .vc-g button.sel{background:#7b4fd6;color:#fff}
 #vncal .vc-bot{display:flex;gap:6px;margin-top:6px}#vncal .vc-bot button{flex:1;height:32px;border:1px solid #e3d0f7;border-radius:8px;background:#faf5ff;color:#6a3fb5;font-weight:800;cursor:pointer}
 input.vn-date{cursor:pointer;font-variant-numeric:tabular-nums}`;
+  document.head.appendChild(st);
+})();
+
+// ===== Giờ kiểu 24 giờ (19:00) cho mọi ô giờ – cả 2 app, máy tính & điện thoại =====
+(() => {
+  const P = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  const z = n => String(n).padStart(2, '0');
+  const norm = s => { s = String(s || '').trim().toLowerCase().replace(/\s+/g, ''); if (!s) return '';
+    let m = /^(\d{1,2})(?:[:h.g]|giờ)?(\d{1,2})?(?:p|phút)?$/.exec(s); if (!m && /^\d{3,4}$/.test(s)) m = [s, s.slice(0, -2), s.slice(-2)];
+    if (!m) return null; const h = +m[1], mi = m[2] == null ? 0 : +m[2]; return h < 24 && mi < 60 ? `${z(h)}:${z(mi)}` : null; };
+  let cur = null;
+  function hide() { const c = document.getElementById('vntime'); if (c) c.style.display = 'none'; const b = document.getElementById('vncalbg'); if (b && COARSE) b.style.display = 'none'; cur = null; }
+  function set(el, v) { P.set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
+  function draw() { const c = document.getElementById('vntime'), [h, m] = (P.get.call(cur) || ':').split(':');
+    let s = `<div class="vt-t">🕘 Chọn giờ <b>${P.get.call(cur) || '--:--'}</b></div><div class="vt-l">Giờ</div><div class="vt-g">`;
+    for (let i = 0; i < 24; i++) s += `<button type="button" data-h="${z(i)}" class="${z(i) === h ? 'sel' : ''}">${i}</button>`;
+    s += `</div><div class="vt-l">Phút</div><div class="vt-g">`;
+    for (let i = 0; i < 60; i += 5) s += `<button type="button" data-m="${z(i)}" class="${z(i) === m ? 'sel' : ''}">${z(i)}</button>`;
+    c.innerHTML = s + `</div><div class="vc-bot"><button type="button" data-x="1">✔ Xong</button></div>`; }
+  function open(el) {
+    let c = document.getElementById('vntime');
+    if (!c) { c = document.createElement('div'); c.id = 'vntime'; document.body.appendChild(c);
+      c.addEventListener('mousedown', e => e.preventDefault());
+      c.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !cur) return; const [h, m] = (P.get.call(cur) || '').split(':');
+        if (b.dataset.h) { set(cur, `${b.dataset.h}:${m || '00'}`); draw(); }
+        else if (b.dataset.m) { set(cur, `${h || '00'}:${b.dataset.m}`); hide(); } else hide(); });
+      document.addEventListener('mousedown', e => { if (cur && e.target !== cur && !c.contains(e.target)) hide(); }, true);
+      window.addEventListener('hashchange', hide);
+    }
+    if (window.vnCalHide) vnCalHide();
+    if (cur === el && c.style.display !== 'none') return;
+    cur = el; draw(); c.style.display = 'block';
+    if (COARSE) { c.classList.add('mid'); let bg = document.getElementById('vncalbg'); if (!bg) { bg = document.createElement('div'); bg.id = 'vncalbg'; document.body.appendChild(bg); } { bg.style.display = 'block'; bg.onclick = () => { hide(); if (window.vnCalHide) vnCalHide(); }; } return; }
+    const r = el.getBoundingClientRect(), W = 272, H = c.offsetHeight || 300;
+    let top = r.bottom + 4; if (top + H > innerHeight - 4 && r.top - H - 4 > 0) top = r.top - H - 4;
+    c.style.top = Math.max(4, top) + 'px'; c.style.left = Math.max(4, Math.min(r.left, innerWidth - W - 4)) + 'px';
+  }
+  function hook(el) { if (el._vt) return; el._vt = 1;
+    const v0 = norm(P.get.call(el) || el.getAttribute('value') || '') || '';
+    el.type = 'text'; el.classList.add('vn-date'); el.autocomplete = 'off'; if (!el.placeholder) el.placeholder = 'VD: 19:00';
+    el.setAttribute('inputmode', COARSE ? 'none' : 'numeric'); if (COARSE) el.readOnly = true; P.set.call(el, v0);
+    let last = v0;
+    el.addEventListener('focus', () => { last = P.get.call(el); });
+    el.addEventListener('change', () => { const t = norm(P.get.call(el)); P.set.call(el, t == null ? last : t); last = P.get.call(el); }, true);
+    el.addEventListener('click', () => open(el));
+    el.addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Tab' || e.key === 'Enter') hide(); });
+  }
+  const scan = () => document.querySelectorAll('input[type=time]').forEach(hook);
+  new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true }); scan();
+  const st = document.createElement('style');
+  st.textContent = `#vntime{position:fixed;z-index:80;width:272px;background:#fff;border:2px solid #d9c2f0;border-radius:14px;box-shadow:0 8px 28px rgba(80,30,120,.25);padding:8px;font:700 14px Nunito,sans-serif;color:#1a1a1a;display:none}
+#vntime.mid{left:50%!important;top:50%!important;transform:translate(-50%,-50%);width:300px}
+#vntime .vt-t{text-align:center;color:#6a3fb5;font-size:15px;margin-bottom:4px}#vntime .vt-t b{color:#e91e8c}
+#vntime .vt-l{font-size:12px;color:#888;margin:4px 2px}
+#vntime .vt-g{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+#vntime .vt-g button{height:32px;border:1px solid #efe3fb;border-radius:8px;background:#faf5ff;font:700 14px Nunito,sans-serif;cursor:pointer;color:#1a1a1a}
+#vntime .vt-g button:hover{background:#f3e8ff}#vntime .vt-g button.sel{background:#7b4fd6;color:#fff}
+#vntime .vc-bot{display:flex;margin-top:6px}#vntime .vc-bot button{flex:1;height:32px;border:1px solid #e3d0f7;border-radius:8px;background:#e91e8c;color:#fff;font-weight:800;cursor:pointer}`;
   document.head.appendChild(st);
 })();
