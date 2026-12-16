@@ -4,9 +4,12 @@
 const wonP = (s, c) => { const w = wonKy(s, c); if (w) return w; const d = s.days.find(y => y.id === c.dayId); if (!d || d.loai === 'hotky1' || hotMode(d) !== 'xepky' || (d.loai === 'gop' && !d.sttTay)) return 0; /* hụi góp: chỉ tự tính hốt theo STT khi hụi viên tự nhập STT */
   const xk = d.xepKy || [], k = xk.some(Boolean) ? xk.indexOf(c.stt) + 1 : c.stt; if (k < 1 || k > d.soKy) return 0; return s.kys.some(y => y.dayId === d.id && y.k === k) ? 0 : k; };
 const thamTT = d => dauLike(d) ? d.giaSan || 0 : thamMD(d); // kỳ chưa nhập thăm: hụi đấu tính thăm tối thiểu
-window.dueOf = (s, day, chan, k) => { if (day.loai === 'hotky1') return day.gop; const w = wonP(s, chan); if (w === k) return 0; if (w && w < k) return day.gop; const ky = kyOf(s, day.id, k); return day.gop - (ky ? ky.tham : thamTT(day)) + thaoK1(day, k); };
+window.dueOf = (s, day, chan, k) => { if (day.loai === 'hotky1') return day.gop; const kk = kyOf(s, day.id, k); if (kk && kk.chanId === chan.id) return 0; const w = wonP(s, chan); if (w === k) return 0; if (w && w < k) return day.gop; const ky = kyOf(s, day.id, k); return day.gop - (ky ? ky.tham : thamTT(day)) + thaoK1(day, k); };
 window.receiveOf = (s, day, k, chanId, thamOverride) => { let total = 0, nDong = 0;
-  daysChans(s, day.id).forEach(c => { if (c.id === chanId) return; nDong++; const w = wonP(s, c); if (w && w < k) total += day.gop; else total += day.gop - (thamOverride ?? (kyOf(s, day.id, k)?.tham ?? thamTT(day))); });
+  const cs = daysChans(s, day.id), th = thamOverride ?? (kyOf(s, day.id, k)?.tham ?? thamTT(day)); let songX = 0;
+  cs.forEach(c => { if (c.id === chanId) return; nDong++; const w = wonP(s, c); if (w && w < k) total += day.gop; else { total += day.gop - th; songX++; } });
+  /* kỳ trước chưa ghi người hốt (mặc định người khác hốt) → mỗi kỳ có thêm 1 chân chết đóng đủ tiền */
+  if (day.loai !== 'hotky1') { let an = 0; for (let q = 1; q < k; q++) if (!kyOf(s, day.id, q) && !cs.some(c => wonP(s, c) === q)) an++; total += Math.min(an, Math.max(0, songX - cs.filter(c => c.memberId === 'me' && c.id !== chanId && !(wonP(s, c) && wonP(s, c) < k)).length)) * th; }
   const hh = day.kieuThao === 'ky1' && k !== 1 ? 0 : thaoK1(day, k) ? thaoK1(day, k) : thaoOf(day, total, nDong); return { total, hoaHong: hh, dan: day.tienDan || 0, net: total - hh - (day.tienDan || 0) }; };
 let HVL = [], hvUser = null, hvReady = !CLOUD, hvUnsub = null, ME = '', HVOWN = '', hvConf = null, hvRecap = null, hvAuth = null, hvDb = null;
 const hvTest = () => localStorage.getItem('hv_test') || ''; // chế độ TEST: vào bằng SĐT không cần OTP, đọc dữ liệu App Chủ Hụi trên cùng máy
@@ -679,7 +682,7 @@ const lanNgay = (d, k, i) => addDays(kyDate(d, k), i - 1);
 const lanGopN = (d, k) => { if (d.loai === 'hotky1') return 1; if (+d.lanGop > 1) return +d.lanGop; if (d.loai !== 'gop') return 1; k = k || 1; return Math.max(1, Math.round((d0(kyDate(d, k + 1)) - d0(kyDate(d, k))) / 864e5)); };
 function phieuOf(d, k) { const my = daysChans(S, d.id).filter(c => c.memberId === ME), done = selfDone(d), ky = kyOf(S, d.id, k), hot = ky ? my.find(c => c.id === ky.chanId) : my.find(c => wonP(S, c) === k);
   let song = 0, chet = 0, nSong = 0, nChet = 0;
-  my.forEach(c => { const w = wonP(S, c), a = dueOf(S, d, c, k); if (w === k) return; if (w && w < k) { chet += a; nChet++; } else { song += a; nSong++; } });
+  my.forEach(c => { const w = wonP(S, c), a = dueOf(S, d, c, k); if (w === k || (ky && ky.chanId === c.id)) return; if (w && w < k) { chet += a; nChet++; } else { song += a; nSong++; } });
   const ids = new Set(my.map(c => c.id)), ps = S.pays.filter(p => p.dayId === d.id && p.k === k && ids.has(p.chanId)), paid = ps.reduce((a, p) => a + p.amount, 0), G = {};
   ps.forEach(p => { const g = p.g || p.id; G[g] = G[g] || { g, t: p.t, amount: 0, note: p.note || '' }; G[g].amount += p.amount; });
   const due = song + chet, N = lanGopN(d, k);
