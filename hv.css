@@ -270,3 +270,8 @@ html { background: #ffe9a8; } body.hvapp { min-height: 100vh; }
 .bn-tb tr.bn-tt td.l b{text-decoration:line-through;text-decoration-thickness:2px}
 .bn-tb tr.bn-dt td{background:#f1e6ff!important;opacity:1!important}
 .c-tt{color:#c25a00}.c-dt{color:#7b2fd0}
+/* form dây hụi: nhãn trên, ô dưới, vừa khung */
+.dfw .field{flex-direction:column;align-items:stretch;gap:3px;margin:6px 0;min-width:0}
+.dfw .field label{min-width:0;font-size:13px}
+.dfw .field .inp,.dfw .field select,.dfw .field textarea{width:100%;min-width:0;box-sizing:border-box}
+.dfw .grid.g2{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}

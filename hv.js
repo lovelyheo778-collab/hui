@@ -446,7 +446,7 @@ function selfEdit(uid, fn, msg) { const db = selfDB(), x = db.list.find(y => 'se
   if (ok === false) return false; x.t = Date.now(); selfSave(db); closeModal(); if (msg) toast(msg); render(); return true; }
 const val = id => (($('#' + id) || {}).value || '').trim();
 const num = id => +String(val(id)).replace(/[^\d]/g, '') || 0;
-const moneyIn = (id, v, ph) => `<input class="inp" id="${id}" inputmode="numeric" value="${v ? Number(v).toLocaleString('vi-VN') : ''}" placeholder="${ph || ''}" oninput="const n=this.value.replace(/[^\\d]/g,'');this.value=n?(+n).toLocaleString('vi-VN'):''">`;
+const moneyIn = (id, v, ph) => `<input class="inp" id="${id}" inputmode="numeric" value="${v ? Number(v).toLocaleString('vi-VN') : ''}" placeholder="${ph || ''}" data-money autocomplete="off" onfocus="selMoney(this)">`; // định dạng do bộ xử lý chung (an toàn với bộ gõ tiếng Việt trên máy tính)
 
 // đăng ký / đăng nhập tài khoản hụi viên trên máy
 let hvTkMode = 'vao';
@@ -538,6 +538,7 @@ window.hvDayForm = (uid, did) => { const db = selfDB(); if (!db.list.length) ret
     <div class="grid g2" id="w_phatG">${F('gioChot', 'Giờ chốt đóng', `<input class="inp" id="dfGioChot" type="time" value="${v('gioChot', '20:00')}">`)}${F('phat', 'Phạt trễ / ngày', moneyIn('dfPhat', v('phatTre', 0), '0 = không phạt'))}</div>
     ${F('qd', 'Ghi chú / nội quy', `<textarea class="inp" id="dfQd" rows="2">${esc(v('quyDinh', ''))}</textarea>`)}
     <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Hủy</button><button class="btn btn-pink" id="dfOk">✔ Lưu dây</button></div>`);
+  m.classList.add('dfw');
   const show = (id, on) => { const e = $('#w_' + id, m); if (e) e.style.display = on ? '' : 'none'; };
   const upd = () => { const lo = val('dfLoai'), ch = val('dfCH'), ct = val('dfCT'), ck = val('dfCk'), dv = val('dfTDV'), hk = lo === 'hotky1';
     show('lanGop', lo === 'gop'); /* số ngày góp chỉ cho hụi góp */ show('giaoSau', lo === 'gop'); show('giaSan', lo === 'dau' || (lo === 'gop' && ch === 'dau') || (lo === 'tuychinh' && ct === 'dau')); show('tenLoai', lo === 'tuychinh'); show('congThuc', lo === 'tuychinh'); show('gd', lo === 'tuychinh' && ct === 'giaidoan'); show('cachHot', lo === 'gop'); show('my', !hk);
