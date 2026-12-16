@@ -3,10 +3,10 @@
 // Dây xếp kỳ: chân STT k (hoặc theo bảng xếp) tự hốt kỳ k khi chưa ghi kỳ đó – dùng cho mọi tính tiền trong App Hụi Viên
 const wonP = (s, c) => { const w = wonKy(s, c); if (w) return w; const d = s.days.find(y => y.id === c.dayId); if (!d || d.loai === 'hotky1' || hotMode(d) !== 'xepky' || (d.loai === 'gop' && !d.sttTay)) return 0; /* hụi góp: chỉ tự tính hốt theo STT khi hụi viên tự nhập STT */
   const xk = d.xepKy || [], k = xk.some(Boolean) ? xk.indexOf(c.stt) + 1 : c.stt; if (k < 1 || k > d.soKy) return 0; return s.kys.some(y => y.dayId === d.id && y.k === k) ? 0 : k; };
-const thamTT = d => dauLike(d) ? d.giaSan || 0 : thamMD(d); // kỳ chưa nhập thăm: hụi đấu tính thăm tối thiểu
-window.dueOf = (s, day, chan, k) => { if (day.loai === 'hotky1') return day.gop; const kk = kyOf(s, day.id, k); if (kk && kk.chanId === chan.id) return 0; const w = wonP(s, chan); if (w === k) return 0; if (w && w < k) return day.gop; const ky = kyOf(s, day.id, k); return day.gop - (ky ? ky.tham : thamTT(day)) + thaoK1(day, k); };
+const thamTT = (d, k) => dauLike(d) ? d.giaSan || 0 : thamMD(d, k); // kỳ chưa nhập thăm: hụi đấu tính thăm tối thiểu
+window.dueOf = (s, day, chan, k) => { if (day.loai === 'hotky1') return day.gop; const kk = kyOf(s, day.id, k); if (kk && kk.chanId === chan.id) return 0; const w = wonP(s, chan); if (w === k) return 0; if (w && w < k) return day.gop; const ky = kyOf(s, day.id, k); return day.gop - (ky ? ky.tham : thamTT(day, k)) + thaoK1(day, k); };
 window.receiveOf = (s, day, k, chanId, thamOverride) => { let total = 0, nDong = 0;
-  const cs = daysChans(s, day.id), th = thamOverride ?? (kyOf(s, day.id, k)?.tham ?? thamTT(day)); let songX = 0;
+  const cs = daysChans(s, day.id), th = thamOverride ?? (kyOf(s, day.id, k)?.tham ?? thamTT(day, k)); let songX = 0;
   cs.forEach(c => { if (c.id === chanId) return; nDong++; const w = wonP(s, c); if (w && w < k) total += day.gop; else { total += day.gop - th; songX++; } });
   /* kỳ trước chưa ghi người hốt (mặc định người khác hốt) → mỗi kỳ có thêm 1 chân chết đóng đủ tiền */
   if (day.loai !== 'hotky1') { let an = 0; for (let q = 1; q < k; q++) if (!kyOf(s, day.id, q) && !cs.some(c => wonP(s, c) === q)) an++; total += Math.min(an, Math.max(0, songX - cs.filter(c => c.memberId === 'me' && c.id !== chanId && !(wonP(s, c) && wonP(s, c) < k)).length)) * th; }
@@ -710,7 +710,7 @@ function phieuOf(d, k) { const my = daysChans(S, d.id).filter(c => c.memberId ==
   const ids = new Set(my.map(c => c.id)), ps = S.pays.filter(p => p.dayId === d.id && p.k === k && ids.has(p.chanId)), paid = ps.reduce((a, p) => a + p.amount, 0), G = {};
   ps.forEach(p => { const g = p.g || p.id; G[g] = G[g] || { g, t: p.t, amount: 0, note: p.note || '' }; G[g].amount += p.amount; });
   const due = song + chet, N = lanGopN(d, k);
-  return { d, k, ky, hot, nhan: hot && d.loai !== 'hotky1' ? receiveOf(S, d, k, hot.id).net : 0, tham: ky ? ky.tham : thamTT(d), song, chet, nSong, nChet, due, paid, con: Math.max(0, due - paid), lan: Object.values(G).sort((a, b) => new Date(a.t) - new Date(b.t)), N, moiLan: Math.floor(due / N), uoc: k > done, done, date: kyDate(d, k) };
+  return { d, k, ky, hot, nhan: hot && d.loai !== 'hotky1' ? receiveOf(S, d, k, hot.id).net : 0, tham: ky ? ky.tham : thamTT(d, k), song, chet, nSong, nChet, due, paid, con: Math.max(0, due - paid), lan: Object.values(G).sort((a, b) => new Date(a.t) - new Date(b.t)), N, moiLan: Math.floor(due / N), uoc: k > done, done, date: kyDate(d, k) };
 }
 const phieuSt = p => p.hot && !p.due ? ['👑 Hốt', 'hot'] : !p.due ? ['—', 'xam'] : p.paid >= p.due ? ['Đã xong', 'xanh'] : p.paid ? [`Góp ${p.lan.length}/${p.N}`, 'vang'] : p.uoc ? ['Chưa tới', 'xam'] : ['Chưa đóng', 'do'];
 const selfDays = () => hvAll(x => x.self ? S.days.filter(d => memberInDay(S, d, ME).chans.length).map(d => ({ x, d })) : []);
