@@ -2082,7 +2082,7 @@ function render(keepFocus) {
   const fn = ['collect', 'debt', 'hot', 'wheel', 'day', 'ttday'].includes(name) && !day(arg) ? () => `${header('App Chủ Hụi', '📋 Chưa có dây hụi')}<div class="wrap narrow"><div class="card" style="text-align:center"><div class="empty">Chưa có dây hụi nào (hoặc dây đã bị xóa).</div><button class="btn btn-pink mt" onclick="go('#/create')">＋ Tạo dây hụi</button></div></div>` : R[name] || R.home;
   const focusId = keepFocus && document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement : null;
   const pos = focusId ? focusId.selectionStart : 0; const ph = focusId && focusId.placeholder;
-  $('#app').innerHTML = fn(arg) + (name === 'home' ? `<div style="text-align:center;color:#666;font-size:12px;margin:10px 0 24px">${CLOUD && fbUser ? `<span id="fbState">${fbState}</span> · ${esc(fbUser.email || '')}<br>` : ''}${licDong()}Phiên bản ${window.APP_VER || ''}</div>` : '') + (name !== 'home' && name !== 'login' && name !== 'day' && name !== 'ttday' ? `<div class="go-home"><div class="seg seg4"><button onclick="go('#/home')">🏠 Về trang chủ</button></div></div>` : '');
+  $('#app').innerHTML = (CLOUD && fbUser ? licBar() : '') + fn(arg) + (name === 'home' ? `<div style="text-align:center;color:#666;font-size:12px;margin:10px 0 24px">${CLOUD && fbUser ? `<span id="fbState">${fbState}</span> · ${esc(fbUser.email || '')}<br>` : ''}${licDong()}Phiên bản ${window.APP_VER || ''}</div>` : '') + (name !== 'home' && name !== 'login' && name !== 'day' && name !== 'ttday' ? `<div class="go-home"><div class="seg seg4"><button onclick="go('#/home')">🏠 Về trang chủ</button></div></div>` : '');
   if (ph) { const el = $$('input').find(i => i.placeholder === ph); if (el) { el.focus(); el.setSelectionRange(pos, pos); } }
   $$('table.t').forEach(t => { if (!t.parentElement.classList.contains('scroll')) { const w = document.createElement('div'); w.className = 'scroll'; t.before(w); w.appendChild(t); } });
   drawFakeQR(); fitBill(); setTimeout(fitBill, 300);
@@ -2222,11 +2222,11 @@ function licStart(db, u, app) { if (licUnsub) { licUnsub(); licUnsub = null; } L
   const ref = FB.doc(db, 'lic', u.uid);
   licUnsub = FB.onSnapshot(ref, async sn => {
     if (!sn.exists()) { try { await FB.setDoc(ref, { app, acc: licAcc(u), email: u.email || '', name: '', start: new Date(), extraDays: 0, pro: false, proUntil: null }); } catch (e) { console.warn('lic', e); LIC = { err: 1 }; } return; }
-    LIC = sn.data(); if (typeof render === 'function' && !document.querySelector('.modal-bg')) render(); },
+    const k0 = licKhoa(); LIC = sn.data(); if (typeof render === 'function' && (!document.querySelector('.modal-bg') || k0 !== licKhoa())) { if (k0 !== licKhoa()) document.querySelectorAll('.modal-bg').forEach(e => e.remove()); render(); } },
   e => { console.warn('lic', e); LIC = { err: 1 }; }); }
 function licTinh(x) { if (!x || x.err) return null; const st = tsD(x.start) || new Date(), now = new Date(), trialEnd = new Date(+st + (TRIAL_DAYS + (x.extraDays || 0)) * 864e5);
   const pu = x.pro ? tsD(x.proUntil) : null, pro = !!x.pro && (!x.proUntil || pu > now);
-  return { st, trialEnd, pro, vv: !!x.pro && !x.proUntil, proUntil: pu, expired: !pro && now > trialEnd, left: Math.max(0, Math.ceil((trialEnd - now) / 864e5)), khoa: !!x.khoa }; }
+  return { st, trialEnd, pro, vv: !!x.pro && !x.proUntil, proUntil: pu, proHet: !!x.pro && !!x.proUntil && pu <= now, proLeft: pro && pu ? Math.max(0, Math.ceil((pu - now) / 864e5)) : null, expired: !pro && now > trialEnd, left: Math.max(0, Math.ceil((trialEnd - now) / 864e5)), khoa: !!x.khoa }; }
 const licInfo = () => licTinh(LIC);
 const licKhoa = () => { const i = licInfo(); return !!i && !licAdmin() && (i.expired || i.khoa); };
 const licTrangThai = () => { if (licAdmin()) return '🛡️ Quản lý – dùng không giới hạn'; const i = licInfo(); if (!i) return '⏳ Đang kiểm tra bản quyền…';
@@ -2234,8 +2234,8 @@ const licTrangThai = () => { if (licAdmin()) return '🛡️ Quản lý – dùn
 const licDong = () => { const i = licInfo(); if (!i || licAdmin() || i.pro) return ''; return `<b style="color:${i.left <= 2 ? '#c62828' : '#7b2ff7'}">🎁 Dùng thử còn ${i.left} ngày</b> · `; };
 function licLockHtml(app) { const i = licInfo() || {};
   return `<div style="max-width:460px;margin:60px auto;padding:0 14px"><div style="background:#fff;border:2px solid #e0c3ff;border-radius:22px;padding:20px;text-align:center;box-shadow:0 8px 24px rgba(90,40,140,.15)">
-    <div style="font-size:54px">${i.khoa ? '🔒' : '⏰'}</div><div style="font-size:22px;font-weight:900;color:#c62828">${i.khoa ? 'Tài khoản đang bị khóa' : 'Đã hết thời gian dùng thử'}</div>
-    <div style="margin:8px 0 14px;font-weight:700;color:#555">${i.khoa ? 'Liên hệ quản lý để mở lại.' : `Bản dùng thử ${TRIAL_DAYS} ngày đã hết${i.trialEnd ? ' ngày ' + fdate(i.trialEnd) : ''}. Dữ liệu của bạn <b>vẫn được giữ nguyên</b>.<br>Liên hệ quản lý để <b>mua PRO</b> hoặc <b>xin thêm ngày dùng thử</b>.`}</div>
+    <div style="font-size:54px">${i.khoa ? '🔒' : '⏰'}</div><div style="font-size:22px;font-weight:900;color:#c62828">${i.khoa ? 'Tài khoản đang bị khóa' : i.proHet ? 'Gói PRO đã hết hạn' : 'Đã hết thời gian dùng thử'}</div>
+    <div style="margin:8px 0 14px;font-weight:700;color:#555">${i.khoa ? 'Liên hệ quản lý để mở lại.' : i.proHet ? `Gói PRO đã hết hạn ngày <b>${fdate(i.proUntil)}</b>. Dữ liệu của bạn <b>vẫn được giữ nguyên</b>.<br>Liên hệ quản lý để <b>gia hạn PRO</b>.` : `Bản dùng thử ${TRIAL_DAYS} ngày đã hết${i.trialEnd ? ' ngày ' + fdate(i.trialEnd) : ''}. Dữ liệu của bạn <b>vẫn được giữ nguyên</b>.<br>Liên hệ quản lý để <b>mua PRO</b> hoặc <b>xin thêm ngày dùng thử</b>.`}</div>
     <a href="https://zalo.me/${ADMIN_PHONE}" target="_blank" style="display:block;background:#0068ff;color:#fff;border-radius:14px;padding:12px;font-weight:900;text-decoration:none;font-size:17px">💬 Nhắn Zalo quản lý ${ADMIN_PHONE}</a>
     <a href="tel:${ADMIN_PHONE}" style="display:block;margin-top:8px;background:#fff;color:#0068ff;border:2px solid #0068ff;border-radius:14px;padding:10px;font-weight:900;text-decoration:none">📞 Gọi ${ADMIN_PHONE}</a>
     <div style="font-size:13px;color:#777;margin-top:10px">Tài khoản: <b>${esc(licAcc(app === 'hv' ? hvUser : fbUser))}</b></div>
@@ -2248,7 +2248,7 @@ function admListen() { if (ADM.unsub || !CLOUD || !fbDb) return; ADM.unsub = FB.
 R.admin = () => { if (!licAdmin()) return `${header('App Chủ Hụi', '🛡️ Quản lý bản quyền')}<div class="wrap narrow"><div class="card"><div class="empty">Chỉ tài khoản quản lý ${ADMIN_PHONE} mới vào được trang này.</div></div></div>`;
   admListen(); const q = ADM.q.replace(/\s/g, '').toLowerCase();
   const ls = (ADM.list || []).filter(x => !q || (x.acc || '').includes(q) || (x.email || '').toLowerCase().includes(q) || (x.name || '').toLowerCase().includes(q)).sort((a, b) => (tsD(b.start) || 0) - (tsD(a.start) || 0));
-  const st = x => { const i = licTinh(x); if (!i) return ''; return i.khoa ? '<b class="c-red">🔒 Đang khóa</b>' : i.pro ? `<b style="color:#7b2ff7">👑 PRO ${i.vv ? 'vĩnh viễn' : 'đến ' + fdate(i.proUntil)}</b>` : i.expired ? `<b class="c-red">⛔ Hết dùng thử (${fdate(i.trialEnd)})</b>` : `<b class="c-green">🎁 Dùng thử còn ${i.left} ngày</b> <small>(đến ${fdate(i.trialEnd)})</small>`; };
+  const st = x => { const i = licTinh(x); if (!i) return ''; return i.khoa ? '<b class="c-red">🔒 Đang khóa</b>' : i.proHet ? `<b class="c-red">⛔ PRO hết hạn ${fdate(i.proUntil)}</b>` : i.pro && i.proLeft != null && i.proLeft <= 5 ? `<b style="color:#e65100">⚠️ PRO sắp hết – còn ${i.proLeft} ngày (${fdate(i.proUntil)})</b>` : i.pro ? `<b style="color:#7b2ff7">👑 PRO ${i.vv ? 'vĩnh viễn' : 'đến ' + fdate(i.proUntil)}</b>` : i.expired ? `<b class="c-red">⛔ Hết dùng thử (${fdate(i.trialEnd)})</b>` : `<b class="c-green">🎁 Dùng thử còn ${i.left} ngày</b> <small>(đến ${fdate(i.trialEnd)})</small>`; };
   return `${header('App Chủ Hụi', '🛡️ Quản lý bản quyền', 'Cấp PRO • Thêm ngày dùng thử • Khóa tài khoản')}<div class="wrap narrow">
   <div class="card"><input class="inp" placeholder="🔍 Tìm số điện thoại / email / tên" value="${esc(ADM.q)}" oninput="ADM.q=this.value;render(true)">
   <div class="f-note" style="margin:6px 0 0">Tổng ${(ADM.list || []).length} tài khoản · Đăng ký mới được dùng thử ${TRIAL_DAYS} ngày.${ADM.err ? ` <b class="c-red">⚠️ Chưa đọc được danh sách (${esc(ADM.err)}) – kiểm tra luật Firebase.</b>` : ''}</div></div>
@@ -2268,3 +2268,17 @@ window.admPro = uid => { const x = (ADM.list || []).find(y => y.uid === uid); if
     <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`);
   m.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const n = +b.dataset.m; m.remove(); if (!n) return admSet(uid, { pro: true, proUntil: null, khoa: false }, 'Đã cấp PRO vĩnh viễn');
     const d = new Date(Math.max(Date.now(), i.pro && i.proUntil ? +i.proUntil : 0)); d.setMonth(d.getMonth() + n); admSet(uid, { pro: true, proUntil: d, khoa: false }, 'Đã cấp PRO đến ' + fdate(d)); }); };
+
+/* cảnh báo sắp hết hạn: PRO còn ≤ 5 ngày, dùng thử còn ≤ 2 ngày – thanh trên cùng + bảng nhắc 1 lần mỗi ngày */
+const PRO_NHAC = 5, THU_NHAC = 2;
+function licSap() { const i = licInfo(); if (!i || licAdmin() || i.khoa || i.expired) return null;
+  if (i.pro && !i.vv && i.proLeft != null && i.proLeft <= PRO_NHAC) return { pro: 1, left: i.proLeft, het: i.proUntil };
+  if (!i.pro && i.left <= THU_NHAC) return { pro: 0, left: i.left, het: i.trialEnd }; return null; }
+function licBar() { const x = licSap(); if (!x) return '';
+  const t = x.pro ? `⚠️ Gói PRO sắp hết hạn – còn <b>${x.left} ngày</b> (hết ${fdate(x.het)})` : `⏰ Dùng thử sắp hết – còn <b>${x.left} ngày</b> (hết ${fdate(x.het)})`;
+  setTimeout(licNhac, 600);
+  return `<div style="position:sticky;top:0;z-index:40;background:${x.left <= 1 ? '#ffe1e1' : '#fff3d6'};border-bottom:2px solid ${x.left <= 1 ? '#e53935' : '#ffb300'};padding:6px 96px 6px 10px;display:flex;gap:8px;align-items:center;font:700 13px sans-serif;color:#5a3200"><span style="flex:1">${t}</span><a href="https://zalo.me/${ADMIN_PHONE}" target="_blank" style="background:#0068ff;color:#fff;border-radius:10px;padding:5px 10px;text-decoration:none;font-weight:800;white-space:nowrap">💬 ${x.pro ? 'Gia hạn' : 'Mua PRO'}</a></div>`; }
+function licNhac() { const x = licSap(); if (!x || document.querySelector('.modal-bg')) return; const k = 'lic_nhac_' + new Date().toDateString(); if (localStorage.getItem(k)) return; localStorage.setItem(k, '1');
+  modal(`${cardH(x.pro ? '⚠️' : '⏰', x.pro ? 'Gói PRO sắp hết hạn' : 'Dùng thử sắp hết')}<div style="text-align:center;font-weight:700;margin:4px 0 10px">${x.pro ? 'Gói PRO' : 'Bản dùng thử'} của bạn còn <b style="color:#c62828;font-size:20px">${x.left} ngày</b><br>Hết hạn ngày <b>${fdate(x.het)}</b>. Sau ngày này app sẽ tạm khóa (dữ liệu vẫn giữ nguyên).</div>
+    <a href="https://zalo.me/${ADMIN_PHONE}" target="_blank" style="display:block;text-align:center;background:#0068ff;color:#fff;border-radius:14px;padding:11px;font-weight:900;text-decoration:none">💬 Nhắn Zalo ${ADMIN_PHONE} để ${x.pro ? 'gia hạn' : 'mua PRO'}</a>
+    <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Để sau</button></div>`); }
