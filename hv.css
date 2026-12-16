@@ -265,3 +265,8 @@ html { background: #ffe9a8; } body.hvapp { min-height: 100vh; }
 .c-blue{color:#3b5bdb}
 .bn-foot.nhan{background:linear-gradient(180deg,#e3efff,#c5dcff);color:#17469c}
 .bn-foot.nhan b{color:#1e5fd0}.bn-foot.nhan small{color:#2a4f8f}
+.tt-btn{color:#7b2fd0;border-color:#cdb3f3}
+.bn-tb tr.bn-tt td{background:#ffe9d6!important;opacity:1!important}
+.bn-tb tr.bn-tt td.l b{text-decoration:line-through;text-decoration-thickness:2px}
+.bn-tb tr.bn-dt td{background:#f1e6ff!important;opacity:1!important}
+.c-tt{color:#c25a00}.c-dt{color:#7b2fd0}
