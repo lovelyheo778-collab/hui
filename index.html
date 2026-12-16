@@ -1,108 +1,30 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Demo App Chủ Hụi</title>
-<meta name="claude:search" content="Trang xem video demo App Chủ Hụi, ứng dụng quản lý dây hụi. Có video quay lại các thao tác tạo dây, đấu hụi, thu tiền, công nợ âm dương, vòng quay và phiếu đóng hụi, kèm nút mở bản demo để bấm thử. Giao diện tím hồng dễ thương.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;800&display=swap">
+<title>App Hụi – Chủ Hụi &amp; Hụi Viên</title>
+<link rel="icon" href="icons/chu-192.png">
 <style>
-:root{color-scheme:light}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;font:17px/1.5 Nunito,sans-serif;color:#3b1260;background:linear-gradient(180deg,#f3e6ff,#ead6ff);overflow-x:clip}
-main{max-width:760px;margin:0 auto;padding:16px 14px 40px}
-.top{display:flex;align-items:center;gap:12px}
-.top img{width:88px;height:88px;border-radius:22px;object-fit:cover;border:3px solid #fff;flex:none}
-h1{font-family:'Baloo 2',sans-serif;font-weight:800;font-size:clamp(28px,7vw,42px);line-height:1.05;margin:0;color:#6c1fb5}
-.sub{margin:2px 0 0;font-weight:700}
-.card{background:#fff;border:2px solid #d9c2f5;border-radius:22px;padding:12px;margin-top:16px;box-shadow:0 6px 18px #9b4fe022}
-video{width:100%;border-radius:14px;background:#000;display:block}
-video.tall{max-width:420px;margin:0 auto;max-height:80vh}
-details{margin-top:16px}summary{font-weight:800;cursor:pointer;min-height:44px;display:flex;align-items:center;color:#6c1fb5}
-.tip{font-size:14px;color:#6e4f8e;margin:8px 4px 0}
-.btn{display:flex;align-items:center;justify-content:center;min-height:56px;margin-top:14px;border-radius:40px;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:22px;text-decoration:none;color:#fff;background:linear-gradient(180deg,#ff8ac6,#e8288a);border:3px solid #fff;box-shadow:0 4px 0 #b0156a}
-.btn:focus-visible{outline:3px solid #6c1fb5;outline-offset:3px}
-h2{font-family:'Baloo 2',sans-serif;font-size:24px;margin:0 0 6px;color:#6c1fb5}
-ol{margin:0;padding-left:0;list-style:none;counter-reset:s}
-li{counter-increment:s;display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px dashed #e3d0f7}
-li:first-child{border-top:0}
-li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:#7426c0;color:#fff;font-weight:800;font-size:14px;display:grid;place-items:center}
-.t{margin-left:auto;font-size:14px;color:#8a6aaa;flex:none}
-.note{font-size:14px;color:#6e4f8e}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 Nunito,Arial,sans-serif;color:#3b1260;background:linear-gradient(180deg,#f3e6ff,#ead6ff);min-height:100vh}
+main{max-width:520px;margin:0 auto;padding:24px 14px 40px}
+h1{font-size:28px;margin:0 0 4px;color:#6c1fb5;text-align:center}
+.sub{text-align:center;margin:0 0 16px;font-weight:700;color:#6e4f8e}
+.app{display:flex;gap:12px;align-items:center;background:#fff;border:2px solid #d9c2f5;border-radius:22px;padding:12px;margin-top:14px;box-shadow:0 6px 18px #9b4fe022}
+.app img{width:72px;height:72px;border-radius:18px;flex:none}
+.app b{display:block;font-size:19px;color:#4a1a7a}
+.app small{color:#6e4f8e;font-weight:700}
+.btns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.btns a{flex:1;min-width:110px;text-align:center;padding:10px 8px;border-radius:14px;font-weight:800;text-decoration:none;color:#fff;font-size:15px}
+.mo{background:linear-gradient(180deg,#9b4dff,#6a1fd1)}
+.hv .mo{background:linear-gradient(180deg,#ff5fa8,#d81b78)}
+.cai{background:#fff!important;color:#6a1fd1!important;border:2px solid #b27bff}
+.hv .cai{color:#d81b78!important;border-color:#ff8ac6}
+.note{font-size:13px;color:#6e4f8e;margin-top:18px;text-align:center}
 </style></head><body><main>
-<div class="top"><img src="assets/icon_chu.jpg" alt="Biểu tượng App Chủ Hụi"><div><h1>Demo App Chủ Hụi</h1><p class="sub">Cập nhật: Phần 1 – Tạo dây hụi góp</p></div></div>
-<div class="card">
-<h2>Video từng loại hụi (tải về xem)</h2>
-<p><b>Cập nhật mới (chưa có video):</b> hụi góp – người hốt được trừ kỳ hốt, không phải đóng; ngày giao tiền (cuối chu kỳ góp) mới hiện số tiền thực nhận; góp theo tháng tự tính số ngày 28/29/30/31 và tiền mỗi ngày; cân bằng âm dương luôn tính tổng các dây của hụi viên.</p>
-<p><b>Chỉnh mới:</b> luật <b>Âm nhiều ít trúng</b> áp dụng cho mọi vòng quay (thăm cố định, đấu không ai đấu); <b>dây đấu thường</b> cũng có "Không ai đấu → quay, thăm = giá sàn"; ô nhập tiền <b>tự có dấu chấm</b> khi gõ (1.000.000).</p>
-<div style="margin:14px 0;padding-top:10px;border-top:1px solid #eee"><b>1. Hụi đấu</b><br><small>Tạo dây, chốt thăm người đấu, kỳ 2 không ai đấu → quay, thăm = giá sàn</small>
-<video class="tall" controls playsinline preload="none" poster="videos/1-hui-dau.jpg"><source src="videos/1-hui-dau.mp4" type="video/mp4"></video>
-<a href="videos/1-hui-dau.mp4" download="1-hui-dau.mp4" style="display:inline-block;margin-top:6px;padding:8px 16px;border-radius:20px;background:#8e2de2;color:#fff;font-weight:800;text-decoration:none">⬇ Tải video</a></div>
-<div style="margin:14px 0;padding-top:10px;border-top:1px solid #eee"><b>2. Hụi góp – Xếp kỳ</b><br><small>Có thăm mỗi kỳ, xếp người hốt, thu tiền, phiếu giao</small>
-<video class="tall" controls playsinline preload="none" poster="videos/2-hui-gop-xep-ky.jpg"><source src="videos/2-hui-gop-xep-ky.mp4" type="video/mp4"></video>
-<a href="videos/2-hui-gop-xep-ky.mp4" download="2-hui-gop-xep-ky.mp4" style="display:inline-block;margin-top:6px;padding:8px 16px;border-radius:20px;background:#8e2de2;color:#fff;font-weight:800;text-decoration:none">⬇ Tải video</a></div>
-<div style="margin:14px 0;padding-top:10px;border-top:1px solid #eee"><b>3. Hụi góp – Thăm cố định</b><br><small>Không ai đăng ký → quay tất cả chân sống, luật âm nhiều</small>
-<video class="tall" controls playsinline preload="none" poster="videos/3-hui-gop-tham-co-dinh.jpg"><source src="videos/3-hui-gop-tham-co-dinh.mp4" type="video/mp4"></video>
-<a href="videos/3-hui-gop-tham-co-dinh.mp4" download="3-hui-gop-tham-co-dinh.mp4" style="display:inline-block;margin-top:6px;padding:8px 16px;border-radius:20px;background:#8e2de2;color:#fff;font-weight:800;text-decoration:none">⬇ Tải video</a></div>
-<div style="margin:14px 0;padding-top:10px;border-top:1px solid #eee"><b>4. Hụi góp – Đấu</b><br><small>Chốt thăm, không ai đấu → quay theo giá sàn</small>
-<video class="tall" controls playsinline preload="none" poster="videos/4-hui-gop-dau.jpg"><source src="videos/4-hui-gop-dau.mp4" type="video/mp4"></video>
-<a href="videos/4-hui-gop-dau.mp4" download="4-hui-gop-dau.mp4" style="display:inline-block;margin-top:6px;padding:8px 16px;border-radius:20px;background:#8e2de2;color:#fff;font-weight:800;text-decoration:none">⬇ Tải video</a></div>
-<div style="margin:14px 0;padding-top:10px;border-top:1px solid #eee"><b>5. Hụi xếp kỳ</b><br><small>Xếp người hốt từng kỳ, tự xác định người hốt</small>
-<video class="tall" controls playsinline preload="none" poster="videos/5-hui-xep-ky.jpg"><source src="videos/5-hui-xep-ky.mp4" type="video/mp4"></video>
-<a href="videos/5-hui-xep-ky.mp4" download="5-hui-xep-ky.mp4" style="display:inline-block;margin-top:6px;padding:8px 16px;border-radius:20px;background:#8e2de2;color:#fff;font-weight:800;text-decoration:none">⬇ Tải video</a></div>
-<div style="margin:14px 0;padding-top:10px;border-top:1px solid #eee"><b>6. Hụi thăm cố định</b><br><small>Đăng ký / quay, luật âm nhiều ít trúng</small>
-<video class="tall" controls playsinline preload="none" poster="videos/6-hui-tham-co-dinh.jpg"><source src="videos/6-hui-tham-co-dinh.mp4" type="video/mp4"></video>
-<a href="videos/6-hui-tham-co-dinh.mp4" download="6-hui-tham-co-dinh.mp4" style="display:inline-block;margin-top:6px;padding:8px 16px;border-radius:20px;background:#8e2de2;color:#fff;font-weight:800;text-decoration:none">⬇ Tải video</a></div>
-<div style="margin:14px 0;padding-top:10px;border-top:1px solid #eee"><b>7. Hụi hốt kỳ 1</b><br><small>Giao hụi, thu góp từng kỳ, trễ / phạt</small>
-<video class="tall" controls playsinline preload="none" poster="videos/7-hui-hot-ky-1.jpg"><source src="videos/7-hui-hot-ky-1.mp4" type="video/mp4"></video>
-<a href="videos/7-hui-hot-ky-1.mp4" download="7-hui-hot-ky-1.mp4" style="display:inline-block;margin-top:6px;padding:8px 16px;border-radius:20px;background:#8e2de2;color:#fff;font-weight:800;text-decoration:none">⬇ Tải video</a></div>
-</div>
-<div class="card">
-<h2>Phần 1 – Tạo dây hụi góp</h2>
-<video class="tall" controls playsinline preload="metadata" poster="poster6-dt.jpg"><source src="demo6-dt.mp4" type="video/mp4"></video>
-<p><b>Chỉnh mới:</b> bỏ "Bỏ thăm"; xếp kỳ và đấu có thăm; thăm cố định: 1 người đăng ký hốt luôn, từ 2 người quay, không ai đăng ký quay tất cả chân sống, ô đều nhau, người Âm nhiều tô màu riêng (tự chọn màu cho từng dây), ít cơ hội trúng; thảo kỳ 1 chia đều số lần góp</p>
-<p><b>Mới nhất – Góp đấu không ai đấu:</b> tới kỳ mà không ai đấu thì bấm "Không ai đấu – Quay", quay chọn người hốt trong tất cả chân sống (cơ hội như nhau), thăm = giá sàn; phiếu giao hụi tự tạo và ghi rõ luật này</p>
-<video class="tall" controls playsinline preload="none" poster="poster12-dt.jpg"><source src="demo12-dt.mp4" type="video/mp4"></video>
-<p><b>Các kỳ:</b> vào dây nào cũng hiện ra danh sách các kỳ (đã kết thúc / đang diễn ra / kỳ tới / sắp tới), người hốt, thăm, thực nhận, tiến độ thu; bấm Hốt hụi ngay trên kỳ tới; hụi hốt kỳ 1 hiện thẻ giao hụi và từng kỳ đóng</p>
-<video class="tall" controls playsinline preload="none" poster="poster11-dt.jpg"><source src="demo11-dt.mp4" type="video/mp4"></video>
-<p><b>Sửa người hốt:</b> dây nào cũng sửa được kỳ hốt gần nhất khi người trúng nhường; phiếu cũ xóa, tạo phiếu mới, nhật ký vẫn lưu</p>
-<video class="tall" controls playsinline preload="none"><source src="demo10-dt.mp4" type="video/mp4"></video>
-<video class="tall" controls playsinline preload="none"><source src="demo9-dt.mp4" type="video/mp4"></video>
-<video class="tall" controls playsinline preload="none"><source src="demo8-dt.mp4" type="video/mp4"></video>
-<p>Chọn chu kỳ khui thì số lần góp tự hiện theo số ngày</p>
-<video class="tall" controls playsinline preload="metadata"><source src="demo7-dt.mp4" type="video/mp4"></video>
-<ol>
-<li>Cấu hình dây: thông tin cơ bản, 4 cách chọn người hốt (xếp kỳ / bỏ thăm / thăm cố định / đấu), tiền thảo, bảng tiền góp tự tính, ngày khui</li>
-<li>Hụi viên và chân hụi: số chân mỗi người, sống/chết, đã góp, còn thiếu, lịch sử hốt</li>
-<li>Góp và hốt: thu từng lần góp, đóng trễ bị phạt, đăng ký và quay</li>
-<li>Bill giao hụi tự tạo khi chốt người hốt, xác nhận người giao và người nhận, lưu cố định</li>
-<li>Sửa dây phải xác nhận, có lịch sử; kỳ đã chốt không đổi được</li>
-</ol>
-</div>
-<a class="btn" href="app.html">👆 Bấm thử bản demo</a> <a class="btn" href="hv.html">💗 App Hụi Viên</a>
-<details class="card"><summary>Xem lại video cấu hình từng loại hụi</summary>
-<h2>Mới: cấu hình từng loại hụi</h2>
-<video class="tall" controls playsinline preload="none" poster="poster5-dt.jpg"><source src="demo5-dt.mp4" type="video/mp4"></video>
-<ol>
-<li>Chu kỳ khui: hằng ngày, 5–30 ngày, 1 tháng, tự chọn số ngày, ngày cố định trong tháng; sửa được lịch từng kỳ</li>
-<li>Hụi góp: chọn xếp kỳ / bỏ thăm / đấu, số lần góp mỗi kỳ, thu thảo kỳ 1 chia đều</li>
-<li>Hụi xếp kỳ: chủ hụi xếp sẵn người hốt từng kỳ</li>
-<li>Hụi thăm cố định: đăng ký hốt, quay trong người đăng ký</li>
-<li>Hụi hốt kỳ 1: giao hụi ngay, góp hằng ngày, đóng trễ bị phạt</li>
-</ol>
-</details>
-<details class="card"><summary>Xem lại video phần 1 (điện thoại)</summary>
-<video class="tall" controls playsinline preload="none" poster="poster-dt.jpg"><source src="demo1-dt.mp4" type="video/mp4"></video>
-<h2>Trong video phần 1 có gì</h2>
-<ol>
-<li>Đăng nhập và trang chủ</li>
-<li>Danh sách dây, lọc theo buổi, vuốt ngang bảng</li>
-<li>Tạo dây N300 và thêm hụi viên</li>
-<li>Hốt hụi kiểu đấu hụi, đồng hồ 60 giây</li>
-<li>Thu tiền kỳ 3</li>
-<li>Công nợ và cân bằng âm dương</li>
-<li>Vòng quay hốt hụi</li>
-<li>Phiếu đóng hụi của hụi viên</li>
-</ol>
-</details>
-<details class="card"><summary>Xem video phần 1 bản máy tính</summary>
-<video controls playsinline preload="none" poster="poster.jpg"><source src="demo1.mp4" type="video/mp4"></video></details>
-<p class="note">Số liệu trong demo là dữ liệu mẫu. Bảng nào rộng thì vuốt ngang trong bảng để xem thêm cột. Dữ liệu bạn nhập chỉ lưu trên máy bạn; muốn làm lại từ đầu, vào Cài đặt ứng dụng → Nạp lại dữ liệu mẫu.</p>
+<h1>📱 App Hụi</h1>
+<p class="sub">Chọn app để mở, hoặc bấm <b>📲 Cài ra màn hình</b> để dùng như app thật</p>
+<div class="app"><img src="icons/chu-192.png" alt=""><div style="flex:1"><b>App Chủ Hụi Quản Lý</b><small>Dành cho chủ hụi: tạo dây, thu tiền, hốt hụi, bill</small>
+<div class="btns"><a class="mo" href="app.html">👆 Mở app</a><a class="mo cai" href="app.html?cai=1">📲 Cài ra màn hình</a></div></div></div>
+<div class="app hv"><img src="icons/hv-192.png" alt=""><div style="flex:1"><b>App Hụi Viên</b><small>Dành cho hụi viên: theo dõi dây, bill ngày, lời lỗ</small>
+<div class="btns"><a class="mo" href="hv.html">👆 Mở app</a><a class="mo cai" href="hv.html?cai=1">📲 Cài ra màn hình</a></div></div></div>
+<p class="note">iPhone: mở bằng Safari → nút Chia sẻ ⬆️ → "Thêm vào MH chính".<br>Video hướng dẫn sẽ cập nhật sau.</p>
 </main></body></html>
