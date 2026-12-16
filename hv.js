@@ -17,6 +17,7 @@ const HV_MAIL = '@hv.sohui.vn', hvMail = ph => normPhone(ph).replace('+84', '0')
 const hvSelfUser = () => !!(hvUser && hvUser.email && hvUser.email.endsWith(HV_MAIL));
 const hvSelf = () => CLOUD ? hvSelfUser() : localStorage.getItem('hv_selfin') === '1' && !!(() => { try { return JSON.parse(localStorage.getItem('hv_self_v1')).acc; } catch (e) { return null; } })();
 const hvDemo = () => localStorage.getItem('hv_demo') === '1' || !!hvTest() || hvSelf();
+if (CLOUD) { localStorage.removeItem('hv_demo'); localStorage.removeItem('hv_test'); } // bản chính: bỏ chế độ xem thử / vào thử không đăng nhập
 const hvPhone = () => hvSelf() ? normPhone(selfDB().acc.phone) : hvTest() ? hvTest() : hvDemo() ? '+84974040299' : (hvUser && hvUser.phoneNumber) || '';
 const phoneVN = p => String(p || '').replace(/^\+84/, '0').replace(/(\d{4})(\d{3})(\d+)/, '$1 $2 $3');
 const LS = (k, v) => v === undefined ? (() => { try { return JSON.parse(localStorage.getItem('hv_' + k)); } catch (e) { return null; } })() : localStorage.setItem('hv_' + k, JSON.stringify(v));
@@ -385,8 +386,8 @@ const H_LOGIN = () => `${hvTop('Đăng Nhập', 'Xem dây hụi · bill · lịc
     <button class="hv-btn o" style="width:100%" onclick="hvVerify()">Xác nhận</button><button class="hv-btn w" style="width:100%;margin-top:8px" onclick="hvConf=null;render()">↩ Đổi số / gửi lại mã</button>`
   : `<div class="field"><label>📞 Số điện thoại</label><input class="inp" id="hvPh" type="tel" inputmode="tel" autocomplete="tel" placeholder="VD: 0974 123 456" value="${esc(localStorage.getItem('hv_ph') || '')}" onkeydown="if(event.key==='Enter')hvSend()"></div>
     <button class="hv-btn o" style="width:100%" id="hvSendBtn" onclick="hvSend()">Nhận mã OTP</button><div class="f-note">Dùng <b>đúng số điện thoại chủ hụi đã lưu</b> cho bạn. Mã OTP gửi qua tin nhắn SMS.</div>`)
-  + card('🧪 Vào thử bằng SĐT (không cần OTP – chỉ để test)', hvTestPick())
-  + card('', `<button class="hv-btn w" style="width:100%" onclick="hvXemThu()">👀 Xem thử bằng dữ liệu mẫu</button>`)}</div>`;
+  + (CLOUD ? '' : card('🧪 Vào thử bằng SĐT (không cần OTP – chỉ để test)', hvTestPick())
+  + card('', `<button class="hv-btn w" style="width:100%" onclick="hvXemThu()">👀 Xem thử bằng dữ liệu mẫu</button>`))}</div>`;
 function hvTestPick() { const raw = hvChuLocal(); const ms = raw ? raw.members.filter(m => normPhone(m.phone) && (raw.chans || []).some(c => c.memberId === m.id)) : [];
   return `<div class="f-note" style="margin:0 0 6px">Lấy dữ liệu từ <b>App Chủ Hụi đang đăng nhập trên máy này</b> (cùng trình duyệt). Chủ hụi nhập SĐT cho hụi viên, thêm vào dây → ở đây nhập SĐT đó để xem như hụi viên thấy.</div>
     <div class="field"><label>📞 SĐT hụi viên</label><input class="inp" id="hvTPh" type="tel" inputmode="tel" placeholder="VD: 0974 123 456" onkeydown="if(event.key==='Enter')hvVaoTest()"></div>
