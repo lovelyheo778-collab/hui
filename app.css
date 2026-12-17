@@ -682,3 +682,5 @@ table.t td .tag{white-space:normal;line-height:1.2}
 .loai-ic.on{background:#ffe3ef;border-color:#c2185b;box-shadow:0 2px 0 #c2185b}
 
 .gd-row{display:flex;align-items:center;gap:4px;margin:4px 0;font-size:12px;font-weight:700}.gd-row .inp{padding:6px;min-width:0}.gd-row .gd-tu,.gd-row .gd-den{width:44px;text-align:center}.gd-row .gd-song{flex:1;text-align:right}
+
+.dhv-tb td, .dhv-tb th { font-size: 10.5px !important; padding: 3px 2px !important; } .dhv-tb td.l { max-width: 160px; } .dhv-sub { font-size: 8.5px; font-weight: 600; color: #666; white-space: normal; }
