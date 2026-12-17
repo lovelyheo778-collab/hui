@@ -10,7 +10,7 @@ window.receiveOf = (s, day, k, chanId, thamOverride) => { let total = 0, nDong =
   cs.forEach(c => { if (c.id === chanId) return; nDong++; const w = wonP(s, c); if (w && w < k) total += day.gop; else { total += day.gop - th; songX++; } });
   /* kỳ trước chưa ghi người hốt (mặc định người khác hốt) → mỗi kỳ có thêm 1 chân chết đóng đủ tiền */
   if (day.loai !== 'hotky1') { let an = 0; for (let q = 1; q < k; q++) if (!kyOf(s, day.id, q) && !cs.some(c => wonP(s, c) === q)) an++; total += Math.min(an, Math.max(0, songX - cs.filter(c => c.memberId === 'me' && c.id !== chanId && !(wonP(s, c) && wonP(s, c) < k)).length)) * th; }
-  const hh = day.kieuThao === 'ky1' && k !== 1 ? 0 : thaoK1(day, k) ? thaoK1(day, k) : thaoOf(day, total, nDong); return { total, hoaHong: hh, dan: day.tienDan || 0, net: total - hh - (day.tienDan || 0) }; };
+  const hh = (cs.find(c => c.id === chanId) || {}).mienThao ? 0 : day.kieuThao === 'ky1' && k !== 1 ? 0 : thaoK1(day, k) ? thaoK1(day, k) : thaoOf(day, total, nDong); return { total, hoaHong: hh, dan: day.tienDan || 0, net: total - hh - (day.tienDan || 0) }; };
 let HVL = [], hvUser = null, hvReady = !CLOUD, hvUnsub = null, ME = '', HVOWN = '', hvConf = null, hvRecap = null, hvAuth = null, hvDb = null;
 const hvTest = () => localStorage.getItem('hv_test') || ''; // chế độ TEST: vào bằng SĐT không cần OTP, đọc dữ liệu App Chủ Hụi trên cùng máy
 const HV_MAIL = '@hv.sohui.vn', hvMail = ph => normPhone(ph).replace('+84', '0') + HV_MAIL; // tài khoản hụi viên: SĐT + mật khẩu (Firebase email ẩn theo SĐT)
