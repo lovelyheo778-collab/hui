@@ -275,3 +275,8 @@ html { background: #ffe9a8; } body.hvapp { min-height: 100vh; }
 .dfw .field label{min-width:0;font-size:13px}
 .dfw .field .inp,.dfw .field select,.dfw .field textarea{width:100%;min-width:0;box-sizing:border-box}
 .dfw .grid.g2{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+
+.bn-ad { grid-template-columns: repeat(5, 1fr); } .bn-ad > div { background: #f6efff; border-color: #dcc8f5; } .bn-ad small { color: #5b3a8a; line-height: 1.15; }
+@media (max-width: 500px) { .bn-ad { grid-template-columns: repeat(5, 1fr); } .bn-ad b { font-size: 11px; } .bn-ad small { font-size: 9px; } }
+@media (min-width: 701px) { .chu-st { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
+.chu-tb td { vertical-align: middle; } .chu-tb .sub { font-size: 10px; color: #888; font-weight: 700; } .chu-ct { cursor: pointer; }
