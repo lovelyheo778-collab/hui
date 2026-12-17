@@ -630,7 +630,7 @@ R.home = () => {
       </div>
     </div>
     <div class="tiles mt" style="grid-template-columns:repeat(5,1fr)">
-      ${[['☁️', 'Sao lưu<br>dữ liệu', "exportData()"], ['📥', 'Khôi phục<br>dữ liệu', "khoiPhuc()"], ['⚙️', 'Cài đặt<br>ứng dụng', "go('#/settings')"], ['👑', 'Bản quyền<br>(FREE / PRO)', "go('#/license')"], ['🎧', 'Hỗ trợ<br>& Hướng dẫn', "soon('Hỗ trợ & Hướng dẫn')"]].map(([e, t, f]) => `<button class="tile sm" onclick="${f}"><span class="em">${e}</span>${t}</button>`).join('')}
+      ${[['☁️', 'Sao lưu<br>dữ liệu', "exportData()"], ['📥', 'Khôi phục<br>dữ liệu', "khoiPhuc()"], ['⚙️', 'Cài đặt<br>ứng dụng', "go('#/settings')"], ['👑', 'Bản quyền<br>(FREE / PRO)', "go('#/license')"], ['🎬', 'Video<br>hướng dẫn', "xemHD('chu')"]].map(([e, t, f]) => `<button class="tile sm" onclick="${f}"><span class="em">${e}</span>${t}</button>`).join('')}
     </div>
   </div>`;
 };
@@ -2461,3 +2461,12 @@ window.admReset = uid => { const x = (ADM.list || []).find(y => y.uid === uid); 
         <li>Báo khách: vào app bấm <b>Tạo tài khoản</b> với SĐT <b>${esc(x.acc || '')}</b> + mật khẩu mới → dữ liệu cũ tự chuyển về.</li></ol>
       <div class="f-note">Dữ liệu dây hụi và gói PRO / ngày dùng thử của khách được giữ nguyên.</div>
       <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button><a class="btn btn-pink" href="https://console.firebase.google.com/project/${pj}/authentication/users" target="_blank">🔥 Mở Firebase</a></div>`); }); };
+
+// ===== VIDEO HƯỚNG DẪN (xem trong app + tải về điện thoại) =====
+const HD_VIDEO = { chu: ['videos/hd-chu-hui.mp4', 'videos/hd-chu-hui.jpg', 'Hướng dẫn App Chủ Hụi', 'huong-dan-app-chu-hui.mp4'], hv: ['videos/hd-hui-vien.mp4', 'videos/hd-hui-vien.jpg', 'Hướng dẫn tạo dây hụi – App Hụi Viên', 'huong-dan-app-hui-vien.mp4'] };
+window.xemHD = app => { const [src, poster, ten, fn] = HD_VIDEO[app || (window.HV ? 'hv' : 'chu')];
+  modal(`${cardH('🎬', 'Video hướng dẫn')}<div style="font-weight:900;font-size:16px;margin:0 0 6px;text-align:center">${ten}</div>
+    <video src="${src}" poster="${poster}" controls playsinline preload="metadata" style="width:100%;max-height:70vh;border-radius:14px;background:#000"></video>
+    <a class="btn btn-pink" href="${src}" download="${fn}" style="display:block;text-align:center;margin-top:8px;text-decoration:none">⬇️ Tải video về điện thoại</a>
+    <div class="f-note" style="margin-top:6px">📱 iPhone: bấm Tải → mở app <b>Tệp (Files)</b> → mục Tải về → bấm video → nút Chia sẻ ⬆️ → <b>Lưu video</b> để vào Ảnh.<br>🤖 Android: bấm Tải → video nằm trong mục <b>Tải xuống</b>.</div>
+    <div class="bottom-bar"><a class="btn btn-white" href="https://zalo.me/${ADMIN_PHONE}" target="_blank" style="text-decoration:none">💬 Hỏi hỗ trợ</a><button class="btn btn-pink" onclick="closeModal()">Đóng</button></div>`); };
