@@ -280,3 +280,4 @@ html { background: #ffe9a8; } body.hvapp { min-height: 100vh; }
 @media (max-width: 500px) { .bn-ad { grid-template-columns: repeat(5, 1fr); } .bn-ad b { font-size: 11px; } .bn-ad small { font-size: 9px; } }
 @media (min-width: 701px) { .chu-st { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
 .chu-tb td { vertical-align: middle; } .chu-tb .sub { font-size: 10px; color: #888; font-weight: 700; } .chu-ct { cursor: pointer; }
+.bn-cg { margin-top: 8px; background: #fbf6ea; border: 1px dashed #e2cfa3; border-radius: 10px; padding: 6px 8px; font-size: 11.5px; font-weight: 600; color: #5a4a30; line-height: 1.55; }
