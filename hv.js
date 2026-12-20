@@ -519,7 +519,7 @@ window.hvDayForm = (uid, did) => { const db = selfDB(); if (!db.list.length) ret
   const opt = (arr, cur) => arr.map(([k, t]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${t}</option>`).join('');
   const F = (id, lb, ctl, cls) => `<div class="field ${cls || ''}" id="w_${id}"><label id="lb_${id}">${lb}</label>${ctl}</div>`;
   const m = modal(`${cardH(d ? '✏️' : '➕', d ? 'Sửa dây hụi' : 'Thêm dây hụi')}
-    ${F('chu', 'Chủ hụi', `<div style="width:100%"><select class="inp" id="dfChu" style="width:100%" ${d ? 'disabled' : ''}>${db.list.map(y => `<option value="self_${y.id}" ${y === x ? 'selected' : ''}>${esc(y.S.owner.name)} – ${esc(y.S.owner.shop)}</option>`).join('')}</select>${d ? '' : `<a class="c-blue" style="display:block;margin-top:4px;font-size:12px;font-weight:800;cursor:pointer" onclick="closeModal();hvChuForm()">＋ Thêm chủ hụi khác</a>`}</div>`)}
+    ${F('chu', 'Chủ hụi', `<div style="width:100%"><select class="inp" id="dfChu" style="width:100%">${db.list.map(y => `<option value="self_${y.id}" ${y === x ? 'selected' : ''}>${esc(y.S.owner.name)} – ${esc(y.S.owner.shop)}</option>`).join('')}</select>${d ? `<div class="f-note" style="margin:4px 0 0">Nhập nhầm chủ hụi? Chọn lại – dây và các kỳ, tiền đã đóng chuyển sang chủ hụi mới.</div>` : `<a class="c-blue" style="display:block;margin-top:4px;font-size:12px;font-weight:800;cursor:pointer" onclick="closeModal();hvChuForm()">＋ Thêm chủ hụi khác</a>`}</div>`)}
     ${F('ten', 'Tên dây *', `<input class="inp" id="dfTen" value="${esc(v('ten', ''))}" placeholder="VD: Dây 1 triệu tháng">`)}
     ${F('loai', 'Loại hụi', `<div style="width:100%"><select class="inp" id="dfLoai" style="width:100%" ${coKy && d.loai === 'hotky1' ? 'disabled' : ''}>${opt(Object.entries(LOAI_INFO).filter(([k]) => !coKy || d.loai === 'hotky1' || k !== 'hotky1').map(([k, [e, t]]) => [k, e + ' ' + t]), v('loai', 'dau'))}</select><div class="f-note" id="dfLoaiNote" style="margin:4px 0 0"></div></div>`)}
     ${F('tenLoai', 'Tên loại (tùy chỉnh)', `<input class="inp" id="dfTenLoai" value="${esc(v('tenLoai', ''))}" placeholder="VD: Hụi thảo rẻ">`)}
@@ -573,15 +573,23 @@ window.hvDayForm = (uid, did) => { const db = selfDB(); if (!db.list.length) ret
       thamCD: tham, cachHot: lo === 'gop' ? ch : lo === 'botham' ? 'thamcd' : lo === 'dau' || (lo === 'tuychinh' && ct === 'dau') ? 'dau' : 'xepky', congThuc: lo === 'tuychinh' ? ct : undefined, tenLoai: lo === 'tuychinh' ? val('dfTenLoai') : undefined, giaiDoan: gd,
       kieuThao: hk ? 'ky1' : val('dfKT'), tienDan: num('dfDan') || 0, thaoDV: dv, thaoPt: dv === 'pt' ? +String(val('dfThaoPt')).replace(',', '.') || 0 : 0, hoaHong: dv === 'pt' ? 0 : num('dfThao'),
       lanGop: lo === 'gop' ? Math.max(1, num('dfLG') || 1) : 1, giaoSau: lo === 'gop' ? num('dfGiao') || 0 : 0, giaSan: $('#w_giaSan', m).style.display !== 'none' ? num('dfGS') : 0, gioChot: val('dfGioChot') || '20:00', phatTre: ['gop', 'codinh', 'hotky1'].includes(lo) ? num('dfPhat') : 0, soPhan: 1, giaoHui: hk ? 'da' : undefined };
-    selfEdit(u, s => { let dd = d && s.days.find(y => y.id === d.id);
+    const toChu = d ? val('dfChu') : u;
+    const okE = selfEdit(u, s => { let dd = d && s.days.find(y => y.id === d.id);
       if (!dd) { dd = Object.assign({ id: uid0('d'), ma: '', buoi: ['chieu'], phiThamGia: 0, buoc: 10000, giaSan: 0, tienDan: 0, trangThai: 'chay', bankId: s.banks[0] ? 'b1' : '' }, o); s.days.push(dd); }
       else Object.assign(dd, o);
       if (coKy && !hk) { s.chans = s.chans.filter(c => c.dayId !== dd.id || c.stt <= soKy); for (let i = 1; i <= soKy; i++) if (!s.chans.some(c => c.dayId === dd.id && c.stt === i)) s.chans.push({ id: uid0('c'), dayId: dd.id, memberId: 'x', stt: i });
         s.chans.filter(c => c.dayId === dd.id).forEach(c => { c.memberId = my.includes(c.stt) ? 'me' : 'x'; }); }
       if (!coKy) { s.chans = s.chans.filter(c => c.dayId !== dd.id); if (hk) { const c = { id: uid0('c'), dayId: dd.id, memberId: 'me', stt: 1 }; s.chans.push(c); dd.nguoiNhan = c.id; dd.ngayGiao = new Date(dd.batDau + 'T08:00').toISOString(); }
         else for (let i = 1; i <= soKy; i++) s.chans.push({ id: uid0('c'), dayId: dd.id, memberId: my.includes(i) ? 'me' : 'x', stt: i }); }
-      setTimeout(() => go('#/day/' + u + '/' + dd.id), 0); }, d ? '✔ Đã lưu dây' : hk ? '🎉 Đã thêm dây HK1 – mỗi ngày bấm Đánh dấu đã đóng' : (autoKy(o) ? '🎉 Đã thêm dây – app tự khui theo lịch' : '🎉 Đã thêm dây – ghi kỳ khui mỗi lần chủ hụi khui nhé')); };
+      setTimeout(() => go('#/day/' + u + '/' + dd.id), 0); }, d ? '✔ Đã lưu dây' : hk ? '🎉 Đã thêm dây HK1 – mỗi ngày bấm Đánh dấu đã đóng' : (autoKy(o) ? '🎉 Đã thêm dây – app tự khui theo lịch' : '🎉 Đã thêm dây – ghi kỳ khui mỗi lần chủ hụi khui nhé'))
+    if (okE && d && toChu && toChu !== u) hvDoiChu(u, toChu, d.id); };
 };
+// chuyển dây sang chủ hụi khác (hụi viên nhập nhầm chủ hụi)
+window.hvDoiChu = (from, to, did) => { const db = selfDB(), x = db.list.find(y => 'self_' + y.id === from), y = db.list.find(z => 'self_' + z.id === to); if (!x || !y || x === y) return;
+  Object.keys(x.S).forEach(k => { const a = x.S[k]; if (!Array.isArray(a)) return; const mv = a.filter(r => r && (k === 'days' ? r.id === did : r.dayId === did)); if (!mv.length) return;
+    x.S[k] = a.filter(r => !mv.includes(r)); y.S[k] = (Array.isArray(y.S[k]) ? y.S[k] : []).concat(mv); });
+  const dd = y.S.days.find(z => z.id === did); if (dd && !(y.S.banks || []).some(b => b.id === dd.bankId)) dd.bankId = (y.S.banks || [])[0] ? y.S.banks[0].id : '';
+  x.t = y.t = Date.now(); selfSave(db); toast('✔ Đã chuyển dây sang chủ hụi ' + y.S.owner.name); setTimeout(() => { go('#/day/' + to + '/' + did); render(); }, 0); };
 window.hvDayXoa = (uid, did) => askConfirm('Xóa dây này và mọi kỳ, tiền đóng đã ghi?', () => selfEdit(uid, s => { s.days = s.days.filter(d => d.id !== did); s.chans = s.chans.filter(c => c.dayId !== did); s.kys = s.kys.filter(k => k.dayId !== did); s.pays = s.pays.filter(p => p.dayId !== did); setTimeout(() => go('#/day'), 0); }, '🗑 Đã xóa dây'));
 
 // ghi kỳ khui
