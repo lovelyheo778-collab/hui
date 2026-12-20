@@ -2477,10 +2477,15 @@ window.admReset = uid => { const x = (ADM.list || []).find(y => y.uid === uid); 
 
 // ===== VIDEO HƯỚNG DẪN (xem trong app + tải về điện thoại) =====
 const HD_VIDEO = { chu: ['videos/hd-chu-hui.mp4', 'videos/hd-chu-hui.jpg', 'Hướng dẫn App Chủ Hụi', 'huong-dan-app-chu-hui.mp4'], hv: ['videos/hd-hui-vien.mp4', 'videos/hd-hui-vien.jpg', 'Hướng dẫn tạo dây hụi – App Hụi Viên', 'huong-dan-app-hui-vien.mp4'] };
-window.xemHD = app => { const [src, poster, ten, fn] = HD_VIDEO[app || (window.HV ? 'hv' : 'chu')];
-  modal(`${cardH('🎬', 'Video hướng dẫn')}<div style="font-weight:900;font-size:16px;margin:0 0 6px;text-align:center">${ten}</div>
-    <video src="${src}" poster="${poster}" controls playsinline preload="metadata" style="width:100%;max-height:70vh;border-radius:14px;background:#000"></video>
-    <a class="btn btn-pink" href="${src}" download="${fn}" style="display:block;text-align:center;margin-top:8px;text-decoration:none">⬇️ Tải video về điện thoại</a>
+const HD_LOAI = [['dau', '01-cach-tao-hui-dau', 'Hụi đấu'], ['gop', '02-cach-tao-hui-gop', 'Hụi góp'], ['codinh', '03-cach-tao-hui-xep-ky', 'Hụi xếp kỳ'], ['botham', '04-cach-tao-hui-tham-co-dinh', 'Hụi thăm cố định'], ['hotky1', '05-cach-tao-hui-hot-ky-1', 'Hụi hốt kỳ 1'], ['tuychinh', '06-cach-tao-hui-tuy-chinh', 'Hụi tùy chỉnh']];
+window.hdChon = (src, poster, ten, fn, el) => { const v = $('#hdV'); v.pause(); v.src = src; v.poster = poster; $('#hdT').textContent = ten; const a = $('#hdA'); a.href = src; a.download = fn;
+  $$('.hd-ls button').forEach(b => b.classList.toggle('on', b === el)); v.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); v.play().catch(() => {}); };
+window.xemHD = app => { const key = app || (window.HV ? 'hv' : 'chu'), [src, poster, ten, fn] = HD_VIDEO[key];
+  const ls = key === 'chu' ? [[src, poster, ten, fn, '👑']].concat(HD_LOAI.map(([k, f, t]) => [`videos/${f}.mp4`, `videos/${f}.jpg`, 'Cách tạo ' + t, f + '.mp4', LOAI_INFO[k][0]])) : [];
+  modal(`${cardH('🎬', 'Video hướng dẫn')}<div id="hdT" style="font-weight:900;font-size:16px;margin:0 0 6px;text-align:center">${ten}</div>
+    <video id="hdV" src="${src}" poster="${poster}" controls playsinline preload="metadata" style="width:100%;max-height:62vh;border-radius:14px;background:#000"></video>
+    <a id="hdA" class="btn btn-pink" href="${src}" download="${fn}" style="display:block;text-align:center;margin-top:8px;text-decoration:none">⬇️ Tải video về điện thoại</a>
+    ${ls.length ? `<div style="font-weight:900;margin:12px 0 6px">📚 Chọn video</div><div class="hd-ls">${ls.map((x, i) => `<button type="button" class="${i ? '' : 'on'}" onclick="hdChon('${x[0]}','${x[1]}','${x[2]}','${x[3]}',this)"><i>${x[4]}</i><span>${x[2]}</span><b>▶</b></button>`).join('')}</div>` : ''}
     <div class="f-note" style="margin-top:6px">📱 iPhone: bấm Tải → mở app <b>Tệp (Files)</b> → mục Tải về → bấm video → nút Chia sẻ ⬆️ → <b>Lưu video</b> để vào Ảnh.<br>🤖 Android: bấm Tải → video nằm trong mục <b>Tải xuống</b>.</div>
     <div class="bottom-bar"><a class="btn btn-white" href="https://zalo.me/${ADMIN_PHONE}" target="_blank" style="text-decoration:none">💬 Hỏi hỗ trợ</a><button class="btn btn-pink" onclick="closeModal()">Đóng</button></div>`); };
 

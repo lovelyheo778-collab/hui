@@ -708,3 +708,6 @@ table.t td .tag{white-space:normal;line-height:1.2}
 .cl-btns { display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px; } .cl-btns .btn { color: #fff; font-size: 17px; font-weight: 900; padding: 8px; line-height: 1.2; } .cl-btns small { display: block; font-size: 11px; font-weight: 700; opacity: .9; }
 .cl-cn { background: linear-gradient(180deg, #8e5be0, #6a3cc4); } .cl-cn:disabled { opacity: .55; } .cl-zl { background: linear-gradient(180deg, #ff5fa2, #e0337f); }
 .cl-btns .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; } .cl-hot .btn { font-size: 13px !important; padding: 4px 10px !important; min-height: 0; }
+
+.hd-ls{display:grid;grid-template-columns:1fr 1fr;gap:6px}.hd-ls button{display:flex;align-items:center;gap:6px;padding:8px;border:2px solid #e3d3f3;border-radius:12px;background:#fff;font:inherit;font-weight:800;font-size:13px;text-align:left;cursor:pointer;color:#2a1c48}
+.hd-ls button i{font-style:normal;font-size:22px}.hd-ls button span{flex:1;line-height:1.2}.hd-ls button b{color:#c2185b;font-size:12px}.hd-ls button.on{border-color:#c2185b;background:#fff0f6}
