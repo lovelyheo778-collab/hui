@@ -210,7 +210,7 @@ window.sangChan = (cid) => { // sang chân đã pass cho hụi viên khác
     <div class="pay-line"><span>Người bị pass</span><b>${esc(cu.name)} · ${fdate(ps.t)}</b></div>
     <div class="pay-line"><span>Chân đã góp</span><b>${money(ps.gop)}</b></div>
     <div class="pay-line"><span>Hoàn lại người cũ</span><b class="c-red">${money(ps.hoan)}</b></div>
-    <div class="field mt"><label>Sang cho hụi viên</label><select class="inp" id="sc_m" onchange="$('#sc_new').style.display=this.value?'none':''"><option value="">— Hụi viên mới —</option>${S.members.filter(m => m.id !== cu.id).map(m => `<option value="${m.id}">${esc(m.name)} – ${esc(m.phone)}</option>`).join('')}</select></div>
+    <div class="field mt"><label>Sang cho hụi viên</label><select class="inp" id="sc_m" onchange="$('#sc_new').style.display=this.value?'none':''"><option value="">— Hụi viên mới —</option>${S.members.filter(m => m.id !== cu.id && !m.trong).map(m => `<option value="${m.id}">${esc(m.name)} – ${esc(m.phone)}</option>`).join('')}</select></div>
     <div id="sc_new"><div class="field"><label>Tên người nhận chân</label><input class="inp" id="sc_n" placeholder="VD: Ngọc"></div><div class="field"><label>SĐT</label><input class="inp" id="sc_p" placeholder="09xx..."></div></div>
     <div class="field"><label>Giá sang chân (người mới trả chủ hụi)</label><input class="inp" id="sc_g" inputmode="numeric" data-money value="${money(ps.gop)}" style="text-align:right" onfocus="selMoney(this)" oninput="$('#sc_l').textContent=money(parseMoney(this.value)-${ps.hoan})"></div>
     <div class="pay-line"><span>Chủ hụi còn lại (giá sang − hoàn lại)</span><b class="c-green" id="sc_l">${money(ps.gop - ps.hoan)}</b></div>
@@ -267,10 +267,20 @@ window.xepNguoi = (id, k) => { // chọn / đổi người hốt cho 1 kỳ chư
     log('Đổi người hốt (xếp kỳ)', `${d.ten}: kỳ ${k} → ${nm(st)}${j && j !== k ? ` · kỳ ${j} → ${nm(cu)}` : ''}`); save(); mm.remove(); render();
     toast(j && j !== k ? `🔄 Kỳ ${k} ↔ kỳ ${j} đã đổi chỗ` : `✔ Kỳ ${k}: ${nm(st)}`); };
 };
+window.ganTrong = (cid) => { const c = S.chans.find(x => x.id === cid); if (!c) return; const d = day(c.dayId);
+  const mm = modal(`${cardH('👤', 'Gán chân trống')}<div class="pay-line"><span>Dây / chân</span><b>${esc(d.ten)} · chân ${c.stt}</b></div>
+    <div class="field mt"><label>Gán cho hụi viên</label><select class="inp" id="gt_m" onchange="$('#gt_new').style.display=this.value?'none':''"><option value="">— Hụi viên mới —</option>${S.members.filter(m => !m.trong).map(m => `<option value="${m.id}">${esc(m.name)} – ${esc(m.phone)}</option>`).join('')}</select></div>
+    <div id="gt_new"><div class="field"><label>Tên</label><input class="inp" id="gt_n"></div><div class="field"><label>SĐT</label><input class="inp" id="gt_p"></div></div>
+    <div class="f-note">Người được gán tiếp tục chân này. Tiền đã đóng, kỳ đã hốt của chân giữ nguyên.</div>
+    <div class="grid g2 mt"><button class="btn btn-white" onclick="closeModal()">Hủy</button><button class="btn btn-pink" id="gt_ok">✔ Gán</button></div>`);
+  $('#gt_ok', mm).onclick = () => { let mid = $('#gt_m', mm).value;
+    if (!mid) { const name = $('#gt_n', mm).value.trim(); if (!name) return toast('⚠️ Nhập tên'); const m = { id: uid('m'), name, phone: $('#gt_p', mm).value.trim(), joined: new Date().toISOString() }; S.members.push(m); mid = m.id; }
+    c.memberId = mid; log('Gán chân trống', `${d.ten} · chân ${c.stt} → ${member(mid).name}`); save(); closeModal(); toast('✅ Đã gán cho ' + member(mid).name); render(); }; };
 window.dsSang = (id) => { // danh sách chân đã pass trong dây để sang cho người khác
-  const d = day(id), ps = daysChans(S, id).filter(c => c.pass);
+  const d = day(id), ps = daysChans(S, id).filter(c => c.pass), tr = daysChans(S, id).filter(c => !c.pass && (member(c.memberId) || {}).trong);
   modal(`${cardH('🔁', 'Sang chân – ' + esc(d.ten))}
-    ${ps.length ? ps.map(c => `<div class="pay-line"><span><b>Chân ${c.stt} – ${esc(memberName(c))}</b><br><small>Pass ${fdate(c.pass.t)} · hoàn ${money(c.pass.hoan)}</small></span><button class="btn btn-pink btn-sm" onclick="closeModal();sangChan('${c.id}')">🔁 Sang</button></div>`).join('')
+    ${tr.map(c => `<div class="pay-line"><span><b>Chân ${c.stt} – Chân trống</b><br><small>${c.tenCu ? 'Trước: ' + esc(c.tenCu) + ' · ' : ''}đã đóng ${money(paidOf(S, c.id))}</small></span><button class="btn btn-pink btn-sm" onclick="closeModal();ganTrong('${c.id}')">👤 Gán</button></div>`).join('')}
+    ${ps.length || tr.length ? ps.map(c => `<div class="pay-line"><span><b>Chân ${c.stt} – ${esc(memberName(c))}</b><br><small>Pass ${fdate(c.pass.t)} · hoàn ${money(c.pass.hoan)}</small></span><button class="btn btn-pink btn-sm" onclick="closeModal();sangChan('${c.id}')">🔁 Sang</button></div>`).join('')
     : `<div class="f-note">Dây này chưa có chân nào bị pass. Chân bị pass khi hụi viên trễ đủ ${luat().passSau || '…'} lần (Cài đặt → Phạt trễ & Pass hụi): vào <b>Thu tiền</b> → bấm nhãn "⏰ Trễ" → <b>🚫 Pass hụi</b>, rồi quay lại đây để sang chân.</div>`}
     <button class="btn btn-white mt" style="width:100%" onclick="closeModal()">Đóng</button>`);
 };
@@ -758,7 +768,7 @@ R.create = (arg) => {
     </div>
     ${id ? '' : `<div class="card mt"><div class="row between"><b style="font-size:18px">👥 Hụi viên</b><span id="cf_nmc"></span></div>
       <div class="nm-row mt">
-        <select class="inp" id="nm_sel" onchange="$('#nm_new').style.display=this.value?'none':''"><option value="">＋ Người mới</option>${S.members.map(m => `<option value="${m.id}">${esc(m.name)} – ${esc(m.phone)}</option>`).join('')}</select>
+        <select class="inp" id="nm_sel" onchange="$('#nm_new').style.display=this.value?'none':''"><option value="">＋ Người mới</option>${S.members.filter(m => !m.trong).map(m => `<option value="${m.id}">${esc(m.name)} – ${esc(m.phone)}</option>`).join('')}</select>
         <div id="nm_new" class="row" style="gap:6px"><input class="inp" id="nm_name" placeholder="Tên"><input class="inp" id="nm_phone" placeholder="SĐT" inputmode="tel"></div>
         <div class="row" style="gap:8px;justify-content:space-between"><div class="stepper"><button type="button" onclick="$('#nm_c').value=Math.max(1,+$('#nm_c').value-1)">−</button><input class="inp" id="nm_c" value="1"><button type="button" onclick="$('#nm_c').value=+$('#nm_c').value+1">＋</button></div><span style="font-weight:700">chân</span><button class="btn btn-green btn-sm" style="margin-left:auto" onclick="nmAdd()">＋ Thêm</button></div>
       </div>
@@ -1005,7 +1015,7 @@ window.resetLich = id => { const d = day(id); d.lich = {}; log('Tính lại lị
 window.addMemberToDay = (id) => {
   const d = day(id);
   modal(`${cardH('👥', 'Thêm hụi viên vào ' + esc(d.ten))}
-    <div class="field"><label>Chọn hụi viên</label><select class="inp" id="am_m"><option value="">— Hụi viên mới —</option>${S.members.map(m => `<option value="${m.id}">${esc(m.name)} – ${esc(m.phone)}</option>`).join('')}</select></div>
+    <div class="field"><label>Chọn hụi viên</label><select class="inp" id="am_m"><option value="">— Hụi viên mới —</option>${S.members.filter(m => !m.trong).map(m => `<option value="${m.id}">${esc(m.name)} – ${esc(m.phone)}</option>`).join('')}</select></div>
     <div class="field"><label>Tên (nếu mới)</label><input class="inp" id="am_n" placeholder="VD: Ngọc"></div>
     <div class="field"><label>SĐT (nếu mới)</label><input class="inp" id="am_p" placeholder="09xx..."></div>
     <div class="field"><label>Số chân</label><div class="stepper"><button onclick="$('#am_c').value=Math.max(1,+$('#am_c').value-1)">−</button><input class="inp" id="am_c" value="1"><button onclick="$('#am_c').value=+$('#am_c').value+1">＋</button></div></div>
@@ -1635,7 +1645,7 @@ R.members = () => `${header('App Chủ Hụi', '👥 Quản Lý Hụi Viên', 'H
   <div class="wrap"><div class="card tbl-wrap">${cardH('👥', `Danh sách hụi viên (${S.members.length})`)}
     <div style="position:absolute;right:14px;top:12px"><button class="btn btn-green btn-sm" onclick="newMember()">＋ Thêm hụi viên</button></div>
     <table class="t"><tr><th>STT</th><th>Tên</th><th>SĐT</th><th>Số dây</th><th>Số chân</th><th>Sống</th><th>Chết</th><th>Công nợ</th><th>Phiếu</th></tr>
-    ${S.members.map((m, i) => { let dc = 0, ch = 0, so = 0, de = 0; S.days.forEach(d => { const r = memberInDay(S, d, m.id); if (r.chans.length) { dc++; ch += r.chans.length; so += r.song; de += r.debt; } });
+    ${S.members.filter(m => !m.trong).map((m, i) => { let dc = 0, ch = 0, so = 0, de = 0; S.days.forEach(d => { const r = memberInDay(S, d, m.id); if (r.chans.length) { dc++; ch += r.chans.length; so += r.song; de += r.debt; } });
       return `<tr><td>${i + 1}</td><td class="l"><span class="mb-ten">${esc(m.name)}<span class="mb-ic"><button class="icon-btn ib-p" title="Sửa tên, SĐT" onclick="suaHV('${m.id}')">✏️</button><button class="icon-btn ib-p" title="Xóa hụi viên" onclick="xoaHV('${m.id}')">🗑️</button></span></span></td><td>${esc(m.phone)}</td><td>${dc}</td><td>${ch}</td><td class="c-green">${so}</td><td class="c-red">${ch - so}</td><td class="${de > 0 ? 'c-red' : ''}">${money(de)}</td><td><button class="btn btn-pink btn-sm" onclick="go('#/bill/${m.id}')">🧾 Phiếu đóng hụi</button></td></tr>`; }).join('')}
     </table></div></div>`;
 window.suaHV = (mid) => { const m = member(mid); if (!m || m.id === 'x') return;
@@ -1650,8 +1660,13 @@ window.xoaHV = (mid) => { const m = member(mid); if (!m) return; const cs = S.ch
   if (cs.length) { const ds = [...new Set(cs.map(c => c.dayId))].map(id => day(id)).filter(Boolean);
     return modal(`${cardH('🗑️', 'Chưa xóa được')}<div style="font-weight:700"><b>${esc(m.name)}</b> đang có <b>${cs.length} chân</b> trong ${ds.length} dây: ${ds.map(d => `<b>${esc(d.ten)}</b>`).join(', ')}.</div>
       <div class="f-note mt">Muốn xóa: vào từng dây dùng <b>🔁 Sang chân</b> cho người khác, hoặc <b>Tất toán</b> xong rồi xóa dây. Khi hụi viên không còn chân nào thì xóa được.<br>Chỉ muốn sửa tên? Bấm ✏️.</div>
-      <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal();suaHV('${mid}')">✏️ Sửa tên</button><button class="btn btn-pink" onclick="closeModal()">Đóng</button></div>`); }
+      <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal();suaHV('${mid}')">✏️ Sửa tên</button><button class="btn btn-white" style="color:#c62828" onclick="closeModal();xoaVV('${mid}')">🗑️ Xóa vĩnh viễn</button><button class="btn btn-pink" onclick="closeModal()">Đóng</button></div>`); }
   askConfirm(`Xóa hụi viên ${m.name}?`, () => { S.members = S.members.filter(x => x.id !== mid); log('Xóa hụi viên', m.name); save(); toast('🗑 Đã xóa ' + m.name); render(); }); };
+window.xoaVV = (mid) => { const m = member(mid); if (!m || m.trong) return; const n = S.chans.filter(c => c.memberId === mid).length;
+  askConfirm(`Xóa vĩnh viễn ${m.name}? ${n} chân sẽ thành "Chân trống" (gán người khác sau bằng 🔁 Sang chân). Tiền đã đóng, kỳ đã hốt giữ nguyên. Không hoàn tác được.`, () => {
+    let t = S.members.find(x => x.trong); if (!t) { t = { id: 'm_trong', name: 'Chân trống', phone: '', trong: true }; S.members.push(t); }
+    S.chans.forEach(c => { if (c.memberId === mid) { c.memberId = t.id; c.tenCu = m.name; } });
+    S.members = S.members.filter(x => x.id !== mid); log('Xóa vĩnh viễn hụi viên', m.name + ' (' + n + ' chân → Chân trống)'); save(); toast('🗑 Đã xóa ' + m.name); render(); }); };
 window.newMember = () => { modal(`${cardH('👤', 'Thêm hụi viên')}<div class="field"><label>Tên</label><input class="inp" id="nm_n"></div><div class="field"><label>SĐT</label><input class="inp" id="nm_p"></div><div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Hủy</button><button class="btn btn-pink" onclick="if(!$('#nm_n').value.trim())return toast('Nhập tên');S.members.push({id:uid('m'),name:$('#nm_n').value.trim(),phone:$('#nm_p').value.trim()});log('Thêm hụi viên',$('#nm_n').value);save();closeModal();render()">✔ Lưu</button></div>`); };
 
 /* ---- Phiếu đóng hụi (bill) ---- */
@@ -1973,7 +1988,7 @@ R.tattoan = (mid) => { const m = member(mid); if (!m) return R.members();
     <div class="seg seg4" style="margin-bottom:8px">${b('⚖️ Tất toán hụi chết', "ttoMode='chet';ttoBo.clear();render()", ttoMode === 'chet')}${b('🚪 Rút hụi sống', "ttoMode='rut';ttoBo.clear();render()", ttoMode === 'rut')}${b('🔁 Sang hụi', "ttoMode='sang';ttoBo.clear();render()", ttoMode === 'sang')}${b('⏩ Đóng trước', `dongTruoc('${ttoDay || ''}','${mid}')`, false)}</div>
     <div class="tto-f"><label>👤 Chọn hụi viên<select class="inp" onchange="ttoBo.clear();ttoDay='';go('#/tattoan/'+this.value)">${S.members.filter(x => S.chans.some(c => c.memberId === x.id)).map(x => `<option value="${x.id}" ${x.id === mid ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
       <label class="req">📋 Chọn dây hụi<select class="inp" onchange="ttoDay=this.value;ttoBo.clear();render()">${ds.length ? ds.map(i => `<option value="${i}" ${ttoDay === i ? 'selected' : ''}>${esc(day(i).ma ? day(i).ma + ' - ' + day(i).ten : day(i).ten)}</option>`).join('') : `<option>— Không có ${ttoMode === 'chet' ? 'hụi chết cần tất toán' : 'chân sống'} —</option>`}</select></label>
-      ${ttoMode === 'sang' ? `<label class="req">🔁 Sang cho hụi viên<select class="inp" onchange="ttoCho=this.value;render()"><option value="">— Chọn người nhận —</option>${S.members.filter(x => x.id !== mid).map(x => `<option value="${x.id}" ${x.id === ttoCho ? 'selected' : ''}>${esc(x.name)}${x.phone ? ' – ' + esc(x.phone) : ''}</option>`).join('')}<option value="new" ${ttoCho === 'new' ? 'selected' : ''}>＋ Hụi viên mới</option></select></label>${ttoCho === 'new' ? `<label>👤 Tên người nhận<input class="inp" id="tto_cn" placeholder="VD: Ngọc"></label><label>📞 SĐT<input class="inp" id="tto_cp" inputmode="tel" placeholder="09xx..."></label>` : ''}` : ''}
+      ${ttoMode === 'sang' ? `<label class="req">🔁 Sang cho hụi viên<select class="inp" onchange="ttoCho=this.value;render()"><option value="">— Chọn người nhận —</option>${S.members.filter(x => x.id !== mid && !x.trong).map(x => `<option value="${x.id}" ${x.id === ttoCho ? 'selected' : ''}>${esc(x.name)}${x.phone ? ' – ' + esc(x.phone) : ''}</option>`).join('')}<option value="new" ${ttoCho === 'new' ? 'selected' : ''}>＋ Hụi viên mới</option></select></label>${ttoCho === 'new' ? `<label>👤 Tên người nhận<input class="inp" id="tto_cn" placeholder="VD: Ngọc"></label><label>📞 SĐT<input class="inp" id="tto_cp" inputmode="tel" placeholder="09xx..."></label>` : ''}` : ''}
       <label>📅 ${ttoMode === 'sang' ? 'Ngày sang' : 'Ngày đóng'}<input type="date" class="inp" value="${nd}" onchange="ttoNgay=this.value;render()"></label>
       ${ttoMode === 'sang' ? `<label class="req">💰 Người mới đóng<b class="c-blue">${money(X.tra)}</b></label>` : `<label class="req">💰 Tổng tiền tất toán<b class="${X.net >= 0 ? 'c-red' : 'c-green'}">${X.net >= 0 ? money(X.net) : '−' + money(-X.net)}</b></label>`}</div>
     ${Rw.length > 1 ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${Rw.map(r => `<label class="tto-ch"><input type="checkbox" ${ttoBo.has(r.c.id) ? '' : 'checked'} onchange="this.checked?ttoBo.delete('${r.c.id}'):ttoBo.add('${r.c.id}');render()"> chân ${r.c.stt}${r.w ? ' · hốt kỳ ' + r.w : ''}</label>`).join('')}</div>` : ''}
