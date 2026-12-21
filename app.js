@@ -1636,8 +1636,22 @@ R.members = () => `${header('App Chủ Hụi', '👥 Quản Lý Hụi Viên', 'H
     <div style="position:absolute;right:14px;top:12px"><button class="btn btn-green btn-sm" onclick="newMember()">＋ Thêm hụi viên</button></div>
     <table class="t"><tr><th>STT</th><th>Tên</th><th>SĐT</th><th>Số dây</th><th>Số chân</th><th>Sống</th><th>Chết</th><th>Công nợ</th><th>Phiếu</th></tr>
     ${S.members.map((m, i) => { let dc = 0, ch = 0, so = 0, de = 0; S.days.forEach(d => { const r = memberInDay(S, d, m.id); if (r.chans.length) { dc++; ch += r.chans.length; so += r.song; de += r.debt; } });
-      return `<tr><td>${i + 1}</td><td class="l">${esc(m.name)}</td><td>${esc(m.phone)}</td><td>${dc}</td><td>${ch}</td><td class="c-green">${so}</td><td class="c-red">${ch - so}</td><td class="${de > 0 ? 'c-red' : ''}">${money(de)}</td><td><button class="btn btn-pink btn-sm" onclick="go('#/bill/${m.id}')">🧾 Phiếu đóng hụi</button></td></tr>`; }).join('')}
+      return `<tr><td>${i + 1}</td><td class="l"><span class="mb-ten">${esc(m.name)}<span class="mb-ic"><button class="icon-btn ib-p" title="Sửa tên, SĐT" onclick="suaHV('${m.id}')">✏️</button><button class="icon-btn ib-p" title="Xóa hụi viên" onclick="xoaHV('${m.id}')">🗑️</button></span></span></td><td>${esc(m.phone)}</td><td>${dc}</td><td>${ch}</td><td class="c-green">${so}</td><td class="c-red">${ch - so}</td><td class="${de > 0 ? 'c-red' : ''}">${money(de)}</td><td><button class="btn btn-pink btn-sm" onclick="go('#/bill/${m.id}')">🧾 Phiếu đóng hụi</button></td></tr>`; }).join('')}
     </table></div></div>`;
+window.suaHV = (mid) => { const m = member(mid); if (!m || m.id === 'x') return;
+  modal(`${cardH('✏️', 'Sửa hụi viên')}<div class="field"><label>Tên</label><input class="inp" id="sh_n" value="${esc(m.name)}"></div><div class="field"><label>SĐT</label><input class="inp" id="sh_p" inputmode="tel" value="${esc(m.phone || '')}"></div>
+    <div class="f-note">Đổi tên / SĐT áp dụng cho tất cả dây hụi, công nợ và bill mới của hụi viên này. Phiếu đã in giữ tên cũ.</div>
+    <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Hủy</button><button class="btn btn-pink" onclick="suaHVLuu('${mid}')">✔ Lưu</button></div>`); };
+window.suaHVLuu = (mid) => { const m = member(mid), n = $('#sh_n').value.trim(), p = $('#sh_p').value.trim(); if (!n) return toast('⚠️ Nhập tên');
+  const trung = p && S.members.find(x => x.id !== mid && (x.phone || '').replace(/\D/g, '') === p.replace(/\D/g, ''));
+  const luu = () => { const cu = m.name; m.name = n; m.phone = p; log('Sửa hụi viên', cu === n ? n : `${cu} → ${n}`); save(); closeModal(); toast('✔ Đã lưu'); render(); };
+  if (trung) return askConfirm(`SĐT này trùng với hụi viên ${trung.name}. Vẫn lưu?`, luu); luu(); };
+window.xoaHV = (mid) => { const m = member(mid); if (!m) return; const cs = S.chans.filter(c => c.memberId === mid);
+  if (cs.length) { const ds = [...new Set(cs.map(c => c.dayId))].map(id => day(id)).filter(Boolean);
+    return modal(`${cardH('🗑️', 'Chưa xóa được')}<div style="font-weight:700"><b>${esc(m.name)}</b> đang có <b>${cs.length} chân</b> trong ${ds.length} dây: ${ds.map(d => `<b>${esc(d.ten)}</b>`).join(', ')}.</div>
+      <div class="f-note mt">Muốn xóa: vào từng dây dùng <b>🔁 Sang chân</b> cho người khác, hoặc <b>Tất toán</b> xong rồi xóa dây. Khi hụi viên không còn chân nào thì xóa được.<br>Chỉ muốn sửa tên? Bấm ✏️.</div>
+      <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal();suaHV('${mid}')">✏️ Sửa tên</button><button class="btn btn-pink" onclick="closeModal()">Đóng</button></div>`); }
+  askConfirm(`Xóa hụi viên ${m.name}?`, () => { S.members = S.members.filter(x => x.id !== mid); log('Xóa hụi viên', m.name); save(); toast('🗑 Đã xóa ' + m.name); render(); }); };
 window.newMember = () => { modal(`${cardH('👤', 'Thêm hụi viên')}<div class="field"><label>Tên</label><input class="inp" id="nm_n"></div><div class="field"><label>SĐT</label><input class="inp" id="nm_p"></div><div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Hủy</button><button class="btn btn-pink" onclick="if(!$('#nm_n').value.trim())return toast('Nhập tên');S.members.push({id:uid('m'),name:$('#nm_n').value.trim(),phone:$('#nm_p').value.trim()});log('Thêm hụi viên',$('#nm_n').value);save();closeModal();render()">✔ Lưu</button></div>`); };
 
 /* ---- Phiếu đóng hụi (bill) ---- */
