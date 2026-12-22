@@ -374,11 +374,11 @@ function chanStats(s, day, chan) {
   const done = doneKy(s, day); const w = wonKy(s, chan);
   let due = 0; for (let k = 1; k <= done; k++) due += dueOf(s, day, chan, k);
   const paid = paidOf(s, chan.id);
-  const recv = w ? receiveOf(s, day, w, chan.id).net : 0;
-  const duong = w ? 0 : paid;
-  const am = w ? (day.soKy - w) * day.gop - paidAfter(s, day, chan, w) : 0;
+  const recv = w ? receiveOf(s, day, w, chan.id).net : 0, hk1 = day.loai === 'hotky1'; // hốt kỳ 1: mọi chân đã nhận tiền từ đầu → chân chết
+  const duong = w || hk1 || chan.pass ? 0 : paid;
+  const am = hk1 ? day.soKy * day.gop - paid : w ? (day.soKy - w) * day.gop - paidAfter(s, day, chan, w) : 0;
   const paidDone = s.pays.filter(p => p.chanId === chan.id && !(p.k > done)).reduce((a2, p) => a2 + p.amount, 0); // tiền đóng trước / tất toán cho kỳ sau không trừ vào nợ hiện tại
-  return { due, paid, debt: due - paidDone, won: w, recv, duong, am: Math.max(0, am), song: !w };
+  return { due, paid, debt: due - paidDone, won: w, recv, duong, am: Math.max(0, am), song: !w && !hk1 };
 }
 function paidAfter(s, day, chan, w) { return s.pays.filter(p => p.chanId === chan.id && p.k > w).reduce((a, p) => a + p.amount, 0); }
 function memberInDay(s, day, memberId) {
@@ -1546,8 +1546,8 @@ R.wheel = (id) => {
 window.wheelRegM = (id, mid, on) => { const d = day(id); daysChans(S, id).filter(c => c.memberId === mid && !wonKy(S, c)).forEach(c => wheelReg(id, c.id, on, true)); render(true); };
 window.wheelReg = (id, cid, on, noRender) => { const ws = wheelState[id]; if (ws.result) return toast('🔒 Đã quay – không đổi được'); on ? ws.reg.add(cid) : ws.reg.delete(cid); S.dk = S.dk || {}; S.dk[dkKey(id, doneKy(S, day(id)) + 1)] = [...ws.reg]; save(); if (!noRender) render(true); };
 // Cân bằng âm dương của hụi viên: trong dây này hoặc cộng tất cả các dây (theo cài đặt dây)
-// = Dương − Âm − tiền còn nợ chưa đóng
-function canBangOf(d, mid) { const one = x => { const r = memberInDay(S, x, mid); return r.balance - Math.max(0, r.debt); }; return S.days.reduce((a, x) => a + one(x), 0); }
+// = Dương (tiền thật đã góp chân sống) − Âm (tiền còn phải đóng chân chết, gồm cả kỳ trễ) – nợ đã nằm sẵn trong 2 số này, không trừ lần nữa
+function canBangOf(d, mid) { const one = x => x.trangThai === 'ketthuc' ? 0 : memberInDay(S, x, mid).balance; return S.days.reduce((a, x) => a + one(x), 0); }
 // Chế độ 1: người đăng ký, cơ hội như nhau. Chế độ 2: tất cả chân sống, người âm/dương ít trúng theo cài đặt dây.
 function wheelPool(d, ws, song, all) {
   if (ws.mode === 1) return song.filter(c => ws.reg.has(c.id)).map(c => ({ c, w: 1 }));
@@ -2107,7 +2107,7 @@ window.ttCSV = id => { const d = day(id), rows = ttRows(d); const out = [[`Chủ
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `thong-tin-day-${(d.ma || d.ten).replace(/\s+/g, '-')}.csv`; a.click(); toast('📗 Đã xuất file Excel'); };
 window.exportCSV = (dayId) => {
   const ds = dayId ? [day(dayId)] : S.days; const rows = [['Dây', 'Chân', 'Hụi viên', 'SĐT', 'Đã đóng', 'Công nợ', 'Trạng thái']];
-  ds.forEach(d => daysChans(S, d.id).forEach(c => { const s = chanStats(S, d, c); const m = member(c.memberId); rows.push([d.ten, c.stt, m.name, m.phone, s.paid, s.debt, s.song ? 'Sống' : 'Chết kỳ ' + s.won]); }));
+  ds.forEach(d => daysChans(S, d.id).forEach(c => { const s = chanStats(S, d, c); const m = member(c.memberId); rows.push([d.ten, c.stt, m.name, m.phone, s.paid, s.debt, s.song ? 'Sống' : 'Chết kỳ ' + (s.won || 1)]); }));
   const csv = '﻿' + rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'danh-sach-hui.csv'; a.click(); toast('📗 Đã xuất file Excel (CSV)');
 };
@@ -2527,7 +2527,8 @@ function ctChanO(d, c) { const done = doneKy(S, d), hk1 = d.loai === 'hotky1', w
   const nhan = hk1 ? hk1Tong(d) - hk1Thao(d) - (d.tienDan || 0) : wr ? receiveOf(S, d, wr, c.id).net : wp ? receiveOf(S, d, wp, c.id).net + fut(wp) : 0, dk = !w && !hk1 && !c.pass;
   let tongDK = 0; if (dk) for (let k = 1; k < d.soKy; k++) tongDK += dueOf(S, d, c, k);
   const nhanDK = dk ? receiveOf(S, d, d.soKy, c.id).net + fut(d.soKy) : nhan, laiMan = c.pass ? 0 : dk ? nhanDK - tongDK : nhan - tong;
-  return { d, c, w, wp, hk1, chet, done, tong, daDong, con, nhan, nhanDK, dk, pass: !!c.pass, paid: paidOf(S, c.id), duong: chet || c.pass ? 0 : daDong, am: chet ? con : 0, laiNay: c.pass ? 0 : chet ? nhan - tong : thamNay, laiMan, hoan: !chet && !c.pass ? passCalc(c).hoan : 0 }; }
+  const cs = chanStats(S, d, c); // Dương/Âm dùng chung 1 cách tính với bill, trang Hụi viên, vòng quay
+  return { d, c, w, wp, hk1, chet, done, tong, daDong, con, nhan, nhanDK, dk, pass: !!c.pass, paid: paidOf(S, c.id), duong: cs.duong, am: cs.am, laiNay: c.pass ? 0 : chet ? nhan - tong : thamNay, laiMan, hoan: !chet && !c.pass ? passCalc(c).hoan : 0 }; }
 function dhvRows(mid) { return S.days.filter(d => d.trangThai !== 'ketthuc').flatMap(d => daysChans(S, d.id).filter(c => c.memberId === mid).sort((a, b) => a.stt - b.stt).map(c => ctChanO(d, c))); }
 function dhvSum(R) { const t = { duong: 0, am: 0, nay: 0, man: 0, paid: 0, s: 0, c: 0, hoan: 0 }; R.forEach(r => { t.duong += r.duong; t.am += r.am; t.nay += r.laiNay; t.man += r.laiMan; t.paid += r.paid; t.hoan += r.hoan; r.chet ? t.c++ : r.pass || t.s++; }); t.cb = t.duong - t.am; return t; }
 let dhvLoc = 'all';
