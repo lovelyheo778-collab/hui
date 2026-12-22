@@ -2522,13 +2522,13 @@ window.xemHD = app => { const key = app || (window.HV ? 'hv' : 'chu'), [src, pos
 function ctChanO(d, c) { const done = doneKy(S, d), hk1 = d.loai === 'hotky1', wr = wonKy(S, c); let wp = 0;
   if (!wr && !hk1 && !c.pass && hotMode(d) === 'xepky') { const xk = d.xepKy || [], k = xk.some(Boolean) ? xk.indexOf(c.stt) + 1 : c.stt; if (k > done && k <= d.soKy && !S.kys.some(y => y.dayId === d.id && y.k === k)) wp = k; }
   const w = hk1 ? 1 : wr || wp, chet = hk1 || !!wr, u = k => !w || hk1 || k < w ? dueOf(S, d, c, k) : k === w ? 0 : d.gop;
-  let tong = 0, daDong = 0, con = 0, thamNay = 0; for (let k = 1; k <= d.soKy; k++) { const x = u(k); tong += x; if (k <= done) daDong += x; else con += x; if (!hk1 && k <= done && (!w || k < w)) thamNay += d.gop - x; }
+  let tong = 0, daDong = 0, con = 0, thamNay = 0; for (let k = 1; k <= d.soKy; k++) { const x = u(k); tong += x; if (k <= done) daDong += x; else con += x; if (!hk1 && k <= done && (!w || k < w)) thamNay += d.gop - x; if (!hk1 && wr && k > wr && k <= done) { const y = kyOf(S, d.id, k); thamNay -= y ? y.tham : thamMD(d, k); } }
   const fut = k => Math.max(0, k - 1 - done) * thamMD(d, k); // các kỳ chưa khui trước kỳ k: mỗi kỳ thêm 1 chân chết đóng đủ
   const nhan = hk1 ? hk1Tong(d) - hk1Thao(d) - (d.tienDan || 0) : wr ? receiveOf(S, d, wr, c.id).net : wp ? receiveOf(S, d, wp, c.id).net + fut(wp) : 0, dk = !w && !hk1 && !c.pass;
   let tongDK = 0; if (dk) for (let k = 1; k < d.soKy; k++) tongDK += dueOf(S, d, c, k);
   const nhanDK = dk ? receiveOf(S, d, d.soKy, c.id).net + fut(d.soKy) : nhan, laiMan = c.pass ? 0 : dk ? nhanDK - tongDK : nhan - tong;
   const cs = chanStats(S, d, c); // Dương/Âm dùng chung 1 cách tính với bill, trang Hụi viên, vòng quay
-  return { d, c, w, wp, hk1, chet, done, tong, daDong, con, nhan, nhanDK, dk, pass: !!c.pass, paid: paidOf(S, c.id), duong: cs.duong, am: cs.am, laiNay: c.pass ? 0 : chet ? nhan - tong : thamNay, laiMan, hoan: !chet && !c.pass ? passCalc(c).hoan : 0 }; }
+  return { d, c, w, wp, hk1, chet, done, tong, daDong, con, nhan, nhanDK, dk, pass: !!c.pass, paid: paidOf(S, c.id), duong: cs.duong, am: cs.am, laiNay: c.pass ? 0 : hk1 ? nhan - tong : thamNay, laiMan, hoan: !chet && !c.pass ? passCalc(c).hoan : 0 }; }
 function dhvRows(mid) { return S.days.filter(d => d.trangThai !== 'ketthuc').flatMap(d => daysChans(S, d.id).filter(c => c.memberId === mid).sort((a, b) => a.stt - b.stt).map(c => ctChanO(d, c))); }
 function dhvSum(R) { const t = { duong: 0, am: 0, nay: 0, man: 0, paid: 0, s: 0, c: 0, hoan: 0 }; R.forEach(r => { t.duong += r.duong; t.am += r.am; t.nay += r.laiNay; t.man += r.laiMan; t.paid += r.paid; t.hoan += r.hoan; r.chet ? t.c++ : r.pass || t.s++; }); t.cb = t.duong - t.am; return t; }
 let dhvLoc = 'all';
