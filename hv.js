@@ -878,9 +878,9 @@ function bnRows(x, D) { ld(x); const end = new Date(D); end.setHours(23, 59, 59,
     const prev = 0, prevK = []; /* bill ngày: chỉ tính tiền của đúng ngày đang xem, không cộng nợ kỳ trước */
     const p = k ? phieuOf(d, k) : null, due = p ? p.due : 0, paidK = p ? paidBy(d, k, cs) : 0;
     const khuiNay = k && +d0(kyDate(d, k)) === +day0, iRaw = k ? Math.floor((day0 - d0(kyDate(d, k))) / 864e5) + 1 : 0, i = N > 1 ? Math.min(N, Math.max(1, iRaw)) : 1, lanNay = N > 1 && k && iRaw >= 1 && iRaw <= N;
-    const homNay = (dc, pc) => N > 1 ? (lanNay ? Math.max(0, lanCum(dc, N, i) - Math.max(pc, lanCum(dc, N, i - 1))) : 0) : (khuiNay ? Math.max(0, dc - pc) : 0);
+    const homNay = (dc, pc, pn) => N > 1 ? (lanNay ? Math.max(0, Math.min(lanCum(dc, N, i) - lanCum(dc, N, i - 1) - (pn || 0), lanCum(dc, N, i) - pc)) : 0) /* pn: đã đóng trong ngày này – lần trước còn thiếu không làm mất tiền đóng hôm nay */ : (khuiNay ? Math.max(0, dc - pc) : 0);
     const ky = k && kyOf(S, d.id, k), hotNay = ky && cs.some(c => c.id === ky.chanId);
-    let amtS = 0, amtC = 0; const parts = []; cs.forEach(c => { const w = wonP(S, c), dead = w && w < k; const o = k ? homNay(dueOf(S, d, c, k), paidBy(d, k, [c])) : 0; dead ? amtC += o : amtS += o; if (o > 0) parts.push([c.id, o]); });
+    let amtS = 0, amtC = 0; const parts = []; cs.forEach(c => { const w = wonP(S, c), dead = w && w < k; const o = k ? homNay(dueOf(S, d, c, k), paidBy(d, k, [c]), S.pays.filter(p => p.dayId === d.id && p.k === k && p.chanId === c.id && p.t && +d0(new Date(p.t)) === +day0).reduce((a, p) => a + p.amount, 0)) : 0; dead ? amtC += o : amtS += o; if (o > 0) parts.push([c.id, o]); });
     const now = amtS + amtC, amt = now, no = 0;
     const pTo = k ? paidToK(d, k) : 0, tt = !!d.tatToan && pTo >= d.soKy, dt = !tt && pTo > k;
     const boPays = k ? S.pays.filter(p => p.dayId === d.id && p.k === k && cs.some(c => c.id === p.chanId) && (N > 1 ? p.t && +d0(new Date(p.t)) === +day0 : true)) : [], bo = boPays.reduce((a, p) => a + p.amount, 0);
