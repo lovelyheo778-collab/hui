@@ -306,7 +306,7 @@ function billData(mid) {
     const r = memberInDay(S, d, mid); if (!r.chans.length) return;
     const k = doneKy(S, d); const ky = kyOf(S, d.id, k);
     let quaHan = 0; if (coPhat(d)) r.chans.forEach(c => { for (let x = k + 1; x <= d.soKy && hanDong(d, x) <= new Date(); x++) quaHan += Math.max(0, dueOf(S, d, c, x) - paidOf(S, c.id, x)); }); // trừ phần đã đóng trước // kỳ đã quá giờ chốt nhưng chưa khui
-    let dong = Math.max(0, r.debt + quaHan), hot = 0; const cg = ky && choGiao(d, k), bg = ky && (S.bills || []).find(b => b.dayId === d.id && b.k === k && !b.huy), daGiao = !!(bg && bg.xnGiao && r.chans.some(c => c.id === ky.chanId) && ymd(kyDate(d, k)) < ymd(new Date())); /* kỳ hốt hôm nay vẫn tính để trừ: được nhận = tiền hốt − tiền đóng */ r.chans.forEach(c => { if (ky && ky.chanId === c.id && !cg && !daGiao) hot += receiveOf(S, d, k, c.id).net; }); // chủ hụi đã giao hụi → không còn nợ tiền hốt
+    let dong = Math.max(0, r.debt + quaHan), hot = 0; const cg = ky && choGiao(d, k), bg = ky && (S.bills || []).find(b => b.dayId === d.id && b.k === k && !b.huy), daGiao = !!(bg && bg.xnGiao && r.chans.some(c => c.id === ky.chanId) && (ymd(kyDate(d, k)) < ymd(new Date()) || bg.truHot)); /* kỳ hốt hôm nay vẫn tính để trừ: được nhận = tiền hốt − tiền đóng */ r.chans.forEach(c => { if (ky && ky.chanId === c.id && !cg && !daGiao) hot += receiveOf(S, d, k, c.id).net; }); // chủ hụi đã giao hụi → không còn nợ tiền hốt
     const tLai = ky && ymd(kyDate(d, k)) > ymd(new Date()); if (tLai) hot = 0; // kỳ chốt trước cho ngày sau → chưa tới ngày, không tính
     const tham = ky && !tLai && d.loai !== 'hotky1' ? (ky.tham || thamMD(d, k) || 0) : 0; // thăm kỳ hiện tại – mọi loại dây (đấu, xếp kỳ, cố định…)
     const thamSong = tham * r.chans.filter(c => !wonKy(S, c)).length;
@@ -1166,6 +1166,13 @@ window.thuHV = (mid) => { const m = member(mid); if (!m) return; const ds = thuH
   $('#thvOk', mm).onclick = () => { const pm = mm.querySelector('input[name=thvPm]:checked').value, t = new Date().toISOString(); let tong = 0, n = 0;
     [...mm.querySelectorAll('.thv-ck')].filter(b => b.checked).forEach(b => { const x = ds[+b.dataset.i]; n++; x.ct.forEach(y => { S.pays.push({ id: uid('p'), dayId: x.l.d.id, chanId: y.c.id, k: y.k, amount: y.a, method: pm, note: 'Thu theo hụi viên', t }); tong += y.a; }); });
     log('Thu tiền hụi viên', `${m.name} – ${n} dây – ${money(tong)}`); save(); closeModal(); render(); toast(`✔ Đã ghi ${m.name} đóng ${n} dây · ${money(tong)}`); }; };
+// Người hốt hôm nay: trừ tiền đóng các dây vào tiền hốt, 1 nút: đã giao phần còn lại / đã thu bù
+window.giaoHV = (mid) => { const m = member(mid), hs = billData(mid).lines.filter(l => l.hot > 0 && l.ky), ds = thuHVDs(mid);
+  const hot = hs.reduce((a, l) => a + l.hot, 0), dg = ds.reduce((a, x) => a + x.tien, 0), nt = hot - dg; if (!hot) return thuHV(mid);
+  askConfirm(nt >= 0 ? `Xác nhận ĐÃ GIAO ${money(nt)} cho ${m.name}? (Tiền hốt ${money(hot)} − tiền đóng ${money(dg)} của ${ds.length} dây hôm nay)` : `Xác nhận ĐÃ THU BÙ ${money(-nt)} của ${m.name}? (Tiền đóng ${money(dg)} của ${ds.length} dây − tiền hốt ${money(hot)})`, () => {
+    const t = new Date().toISOString(); ds.forEach(x => x.ct.forEach(y => S.pays.push({ id: uid('p'), dayId: x.l.d.id, chanId: y.c.id, k: y.k, amount: y.a, method: 'tm', note: 'Trừ vào tiền hốt', t })));
+    hs.forEach(l => { const b = billKy(l.d, l.ky); b.xnGiao = t; b.truHot = 1; b.truDong = dg; });
+    log(nt >= 0 ? 'Giao hụi (trừ tiền đóng)' : 'Thu bù (trừ tiền hốt)', `${m.name} – hốt ${money(hot)} – đóng ${money(dg)} – ${nt >= 0 ? 'giao' : 'thu bù'} ${money(Math.abs(nt))}`); save(); render(); toast(nt >= 0 ? `✔ Đã giao ${money(nt)} cho ${m.name}` : `✔ Đã thu bù ${money(-nt)} của ${m.name}`); }); };
 window.partialPay = (id, k) => {
   const d = day(id);
   modal(`${cardH('✏️', 'Ghi nhận đóng thiếu / dư – kỳ ' + k)}
@@ -1882,7 +1889,7 @@ R._bill = (mid) => {
     <div class="b2-foot"><div class="b2-note">📌 Vui lòng chuyển đúng số tiền, nội dung: <b>${esc(m.name.toUpperCase())} + Kỳ + Tên dây</b><br>Cảm ơn bạn đã đồng hành cùng ${esc(S.owner.shop)} 💜${billTh()[10] ? `<div class="b2-chuc">${billTh()[8][0]} ${billTh()[10]} ${billTh()[8][1]}</div>` : ''}</div>
       <div class="b2-qr">${bank.qr ? qrHtml(bank, 130) : `<canvas class="qr" id="qrCv" width="120" height="120"></canvas>`}<div>Ngân hàng ${esc(bank.bank)}<br>${esc(bank.holder)}<br><b>${esc(bank.no)}</b></div></div></div>
   </div></div>
-  <div class="bottom-bar footer-actions"><button class="btn btn-pink" onclick="inBill()">🖨️ In / Lưu PDF</button><button class="btn btn-white" onclick="guiBill('${mid}','luu')">🖼️ Lưu hình</button><button class="btn btn-white" onclick="guiBill('${mid}')">💬 Gửi qua Zalo</button><button class="btn btn-green" onclick="thuHV('${mid}')">💵 Thu tiền – đóng hết các dây hôm nay</button></div>
+  <div class="bottom-bar footer-actions"><button class="btn btn-pink" onclick="inBill()">🖨️ In / Lưu PDF</button><button class="btn btn-white" onclick="guiBill('${mid}')">💬 Gửi qua Zalo</button>${(() => { if (!T.hot) return `<button class="btn btn-green" onclick="thuHV('${mid}')">💵 Thu tiền – đóng hết các dây hôm nay</button>`; const dg = thuHVDs(mid).reduce((a, x) => a + x.tien, 0), nt = T.hot - dg; return `<button class="btn btn-green" onclick="giaoHV('${mid}')">🤝 ${nt >= 0 ? `Đã giao ${money(nt)}` : `Đã thu bù ${money(-nt)}`}<small style="display:block;font-size:12px;opacity:.9">hốt ${money(T.hot)} − đóng ${money(dg)}</small></button>`; })()}</div>
   </div>`;
 };
 function fitBill() { const b = $('.bill2') || $('.tt-sheet'); if (!b) return; const f = b.parentElement; b.style.transform = 'none'; const sc = Math.min(1, f.clientWidth / Math.max(b.classList.contains('tt-sheet') ? 660 : 1000, b.scrollWidth)); b.style.transform = `scale(${sc})`; b.style.margin = sc < 1 ? '0' : '0 auto'; f.style.height = Math.ceil(b.offsetHeight * sc) + 'px'; preHinh(); }
