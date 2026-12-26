@@ -564,13 +564,14 @@ function leRai(g, cv, oy, s, bay) { let D; try { D = cv.getContext('2d').getImag
   for (let j = 0; j < ny; j++) { const pm = new Map(), y0 = j * c; for (let y = y0; y < y0 + c; y += 2) for (let x = 0; x < Math.round(10 * s); x += 2) [x, W - 1 - x].forEach(xx => { const i = (y * W + xx) * 4; pm.set((D[i] >> 2) << 12 | (D[i + 1] >> 2) << 6 | (D[i + 2] >> 2), [D[i], D[i + 1], D[i + 2]]); });
     const pal = [...pm.values()], bg = (i) => { const r = D[i], g2 = D[i + 1], b = D[i + 2]; for (const p of pal) if (Math.abs(p[0] - r) + Math.abs(p[1] - g2) + Math.abs(p[2] - b) <= 14) return true; return false; }; /* đúng màu nền (không phải ô trắng, chữ) */
     free.push([]); for (let i = 0; i < nx; i++) { let n = 0, ok = 0; for (let y = y0 + 1; y < y0 + c; y += st) for (let x = i * c + 1; x < i * c + c; x += st) { n++; if (bg((y * W + x) * 4)) ok++; } free[j].push(ok >= n * 0.97); } }
+  free.forEach(row => { const a = row.indexOf(false), b = row.lastIndexOf(false); if (a >= 0) for (let i = a + 1; i < b; i++) row[i] = false; }); // không chen vào giữa bảng / dòng chữ – chỉ lề hai bên và dòng trống
   const fits = (i, j, k) => { if (i + k > nx || j + k > ny) return false; for (let b = j; b < j + k; b++) for (let a = i; a < i + k; a++) if (!free[b][a]) return false; return true; };
   const take = (i, j, k) => { for (let b = Math.max(0, j - 1); b < Math.min(ny, j + k + 1); b++) for (let a = Math.max(0, i - 1); a < Math.min(nx, i + k + 1); a++) free[b][a] = false; };
   const em = (t, x, y, z) => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${z}px 'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif`; g.fillText(t, x, y); g.textBaseline = 'alphabetic'; };
   let n = 0; const max = Math.max(8, Math.min(40, Math.round(nx * ny / 22)));
   g.save(); g.globalAlpha = 0.92;
-  [4, 3, 2].forEach(k => { for (let j = 0; j < ny && n < max; j++) for (let i0 = 0; i0 < nx && n < max; i0++) { const i = (j % 2) ? nx - 1 - i0 : i0; if (!fits(i, j, k)) continue;
-    if ((i * 7 + j * 13) % 3 && k < 4) continue; take(i, j, k); em(bay[n % bay.length], (i + k / 2) * c, oy + (j + k / 2) * c, k * c * 0.78); n++; } });
+  [3, 2, 1].forEach(k => { for (let j = 0; j < ny && n < max; j++) for (let i0 = 0; i0 < nx && n < max; i0++) { const i = (j % 2) ? nx - 1 - i0 : i0; if (!fits(i, j, k)) continue;
+    if ((i * 7 + j * 13) % (k === 1 ? 4 : 3) && k < 3) continue; take(i, j, k); em(bay[n % bay.length], (i + k / 2) * c, oy + (j + k / 2) * c, k * c * 0.78); n++; } });
   g.restore(); }
 // 🎉 Khung trang trí theo chủ đề Lễ/Tết & dễ thương cho MỌI hình gửi đi: dải đầu (thông tin chủ hụi + biểu tượng lễ) và dải cuối (lời chúc)
 const leKey = () => window.HV ? (() => { try { return JSON.parse(localStorage.getItem('hv_theme')); } catch (e) { return null; } })() : S.owner.billTheme;
