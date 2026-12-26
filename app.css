@@ -716,3 +716,5 @@ table.t td .tag{white-space:normal;line-height:1.2}
 
 .b2-tk{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;text-align:left;font-size:13px;font-weight:700;padding:4px 10px}.b2-tk b{font-size:14px}.b2-tk-kq{grid-column:1/-1;text-align:center;font-size:15px;border-top:1px dashed #ccc;padding-top:3px;margin-top:2px}
 .bill2 .b2-top>.b2-shop:first-child{background:rgba(255,255,255,.93);color:#3a1020;border-radius:10px;padding:6px 10px}
+
+.cl-cs{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:10px;margin-left:4px;vertical-align:middle}.cl-cs.chet{background:#ffe4e4;color:#d32f2f}.cl-cs.song{background:#e3f6e8;color:#1f9a48}

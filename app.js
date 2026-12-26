@@ -2677,7 +2677,7 @@ function colSum(R) { const due = R.filter(r => r.due && !r.c.pass); return { da:
 function colList(d, k, rows, chans) { const R = colRows(d, k, rows), T = colSum(R), L = lanOf(d, k), n = T.da + T.chua, pct = n ? Math.round(T.da * 100 / n) : 100, gop = d.loai === 'gop';
   const moi = (rows.find(r => r.due && r.due !== d.gop) || rows.find(r => r.due) || { due: d.gop }).due;
   const tr = r => `<tr class="cl-r ${r.st} ${collectSel.set.has(r.c.id) ? 'on' : ''}" ${!r.ok && !r.c.pass ? `onclick="collectToggle('${r.c.id}',${!collectSel.set.has(r.c.id)})"` : r.ok && r.due && r.paid ? `onclick="colBoDong('${d.id}',${k},'${r.c.id}')"` : r.st === 'hot' ? `onclick="xemBillKy('${d.id}',${k})"` : r.c.pass ? `onclick="sangChan('${r.c.id}')"` : ''}>
-    <td><b class="cl-stt">${r.c.stt}</b></td><td class="l"><span class="cl-av">👤</span><b>${esc(r.m.name)}</b>${r.tre ? ' <small class="c-red">⏰ trễ</small>' : ''}</td>
+    <td><b class="cl-stt">${r.c.stt}</b></td><td class="l"><span class="cl-av">👤</span><b>${esc(r.m.name)}</b>${r.c.pass ? '' : (w => ` <small class="cl-cs ${w ? 'chet' : 'song'}">${w ? 'Chết · K' + w : 'Sống'}</small>`)(wonKy(S, r.c))}${r.tre ? ' <small class="c-red">⏰ trễ</small>' : ''}</td>
     <td class="r"><b class="cl-tien">${r.due ? money(r.due) : '0đ'}</b>${L > 1 && r.due ? `<small>${money(Math.floor(r.due / L))}/lần</small>` : ''}</td><td><span class="cl-st ${r.st}">${collectSel.set.has(r.c.id) && !r.ok ? '☑ ' : ''}${r.tx}</span></td></tr>`;
   const hb = (S.bills || []).find(x => x.dayId === d.id && x.k === k && !x.huy);
   return `<div class="card cl-card">
@@ -2710,7 +2710,8 @@ window.colZalo = async (id, k) => { const d = day(id), rows = daysChans(S, id).m
   const SC = { ok: ['#e3f6e8', '#1f9a48'], chua: ['#ffe9ee', '#e53950'], mot: ['#fff3dc', '#c77700'], hot: ['#fff6c4', '#a67c00'], pass: ['#eceff1', '#666'] };
   R.forEach((r, i) => { g.fillStyle = i % 2 ? '#ffffff' : '#fcf9ff'; g.fillRect(P, y, W - 2 * P, RH - 4); const c = SC[r.st];
     rr(P + 30, y + 12, 40, 36, 8, r.ok || r.st === 'hot' ? '#e3f6e8' : '#ffe9ee'); tx(String(r.c.stt), P + 50, y + 38, `800 22px ${F}`, r.ok || r.st === 'hot' ? '#1f9a48' : '#e53950', 'center');
-    tx(fit(r.m.name, 430, `700 25px ${F}`), P + 110, y + 40, `700 25px ${F}`, '#222');
+    { const nm = fit(r.m.name, 320, `700 25px ${F}`), w = wonKy(S, r.c), lb = r.c.pass ? '' : w ? `Chết · K${w}` : 'Sống'; tx(nm, P + 110, y + 40, `700 25px ${F}`, '#222'); g.font = `700 25px ${F}`; const nx = P + 110 + g.measureText(nm).width + 10;
+      if (lb) { g.font = `800 17px ${F}`; const bw2 = g.measureText(lb).width + 20; rr(nx, y + 16, bw2, 30, 15, w ? '#ffe4e4' : '#e3f6e8'); tx(lb, nx + bw2 / 2, y + 37, `800 17px ${F}`, w ? '#d32f2f' : '#1f9a48', 'center'); } } // chết (hốt kỳ nào) / sống
     tx(r.due ? money(r.due) : '0đ', P + 680, y + (L > 1 && r.due ? 30 : 40), `800 24px ${F}`, '#d32f2f', 'right'); if (L > 1 && r.due) tx(money(Math.floor(r.due / L)) + '/lần', P + 680, y + 54, `600 16px ${F}`, '#777', 'right');
     const t = r.tx.replace(/^[^\wÀ-ỹĐđ]+\s*/u, ''), ic = r.st === 'ok' ? '✔ ' : r.st === 'chua' ? '✖ ' : r.st === 'hot' ? '♛ ' : ''; rr(W - P - 250, y + 10, 240, 40, 20, c[0]); tx(fit(ic + t, 228, `800 20px ${F}`), W - P - 130, y + 37, `800 20px ${F}`, c[1], 'center'); y += RH; });
   y += 10; const hw = (W - 2 * P - 12) / 2; rr(P, y, hw, 80, 16, '#fff8dc', '#f0d98a'); rr(P + hw + 12, y, hw, 80, 16, '#fff0f3', '#f5b8c6');
