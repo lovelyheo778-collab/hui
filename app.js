@@ -1667,11 +1667,21 @@ R.debt = (id) => {
 /* ---- Hụi viên (tổng hợp theo người) ---- */
 R.members = () => `${header('App Chủ Hụi', '👥 Quản Lý Hụi Viên', 'Hồ sơ hụi viên, theo dõi tất cả dây và công nợ')}
   <div class="wrap"><div class="card tbl-wrap">${cardH('👥', `Danh sách hụi viên (${S.members.length})`)}
-    <div style="position:absolute;right:14px;top:12px"><button class="btn btn-green btn-sm" onclick="newMember()">＋ Thêm hụi viên</button></div>
+    <div style="position:absolute;right:14px;top:12px;display:flex;gap:6px"><button class="btn btn-white btn-sm" onclick="go('#/dshv')">🖼️ Gửi hình</button><button class="btn btn-green btn-sm" onclick="newMember()">＋ Thêm hụi viên</button></div>
     <table class="t"><tr><th>STT</th><th>Tên</th><th>SĐT</th><th>Số dây</th><th>Số chân</th><th>Sống</th><th>Chết</th><th>Công nợ</th><th>Phiếu</th></tr>
     ${S.members.filter(m => !m.trong).map((m, i) => { let dc = 0, ch = 0, so = 0, de = 0; S.days.forEach(d => { const r = memberInDay(S, d, m.id); if (r.chans.length) { dc++; ch += r.chans.length; so += r.song; de += r.debt; } });
       return `<tr><td>${i + 1}</td><td class="l"><span class="mb-ten">${esc(m.name)}<span class="mb-ic"><button class="icon-btn ib-p" title="Sửa tên, SĐT" onclick="suaHV('${m.id}')">✏️</button><button class="icon-btn ib-p" title="Xóa hụi viên" onclick="xoaHV('${m.id}')">🗑️</button></span></span></td><td>${esc(m.phone)}</td><td>${dc}</td><td>${ch}</td><td class="c-green">${so}</td><td class="c-red">${ch - so}</td><td class="${de > 0 ? 'c-red' : ''}">${money(de)}</td><td><button class="btn btn-pink btn-sm" onclick="go('#/bill/${m.id}')">🧾 Phiếu đóng hụi</button></td></tr>`; }).join('')}
     </table></div></div>`;
+let dshvSdt = false;
+R.dshv = () => { const t = new Date(), m = n => n ? n.toLocaleString('en-US') : '0', an = p => { const d = (p || '').replace(/\D/g, ''); return d.length >= 7 ? d.slice(0, 4) + '.xxx.' + d.slice(-3) : esc(p || ''); };
+  let T = { dc: 0, ch: 0, so: 0, de: 0 }; const rows = S.members.filter(x => !x.trong).map((x, i) => { let dc = 0, ch = 0, so = 0, de = 0; S.days.filter(d => d.trangThai !== 'ketthuc').forEach(d => { const r = memberInDay(S, d, x.id); if (r.chans.length) { dc++; ch += r.chans.length; so += r.song; de += Math.max(0, r.debt); } });
+    T.dc += dc; T.ch += ch; T.so += so; T.de += de; return `<tr><td>${i + 1}</td><td class="l">${esc(x.name)}</td><td>${dshvSdt ? esc(x.phone || '') : an(x.phone)}</td><td>${dc}</td><td>${ch}</td><td class="gr">${so}</td><td class="rd">${ch - so}</td><td class="r ${de > 0 ? 'rd' : ''}">${m(de)}</td></tr>`; }).join('');
+  const inner = `<table class="tt-tb tt-g"><tr><th>#</th><th>HỤI VIÊN</th><th>SĐT</th><th>SỐ DÂY</th><th>SỐ CHÂN</th><th>SỐNG</th><th>CHẾT</th><th>CÔNG NỢ</th></tr>${rows}<tr class="tt-tong"><td></td><td>TỔNG CỘNG</td><td></td><td></td><td>${T.ch}</td><td class="gr">${T.so}</td><td class="rd">${T.ch - T.so}</td><td class="r rd">${m(T.de)}</td></tr></table>`;
+  const b = (tx, f, on) => `<button class="${on ? 'on' : ''}" onclick="${f}">${tx}</button>`;
+  return `${header('App Chủ Hụi', '👥 Danh Sách Hụi Viên', 'Gửi hình danh sách qua Zalo')}
+  <div class="wrap"><div class="card" style="padding:10px 8px"><div class="seg seg4" style="margin-bottom:8px">${b(dshvSdt ? '📞 Hiện đủ SĐT' : '🔒 Ẩn bớt SĐT', 'dshvSdt=!dshvSdt;render()', !dshvSdt)}</div>
+    <div class="bill-fit"><div class="tt-sheet tt-v2" id="billBox">${lichWrap('DANH SÁCH HỤI VIÊN', ymd(t), inner)}</div></div>
+    <div class="seg seg4 mt">${b('📄 PDF / In', 'inBill()')}${b('💬 Zalo', "guiSheet('Danh sách hụi viên','danh-sach-hui-vien')")}${b('↩ Quay về', "go('#/members')")}</div></div></div>`; };
 window.suaHV = (mid) => { const m = member(mid); if (!m || m.id === 'x') return;
   modal(`${cardH('✏️', 'Sửa hụi viên')}<div class="field"><label>Tên</label><input class="inp" id="sh_n" value="${esc(m.name)}"></div><div class="field"><label>SĐT</label><input class="inp" id="sh_p" inputmode="tel" value="${esc(m.phone || '')}"></div>
     <div class="f-note">Đổi tên / SĐT áp dụng cho tất cả dây hụi, công nợ và bill mới của hụi viên này. Phiếu đã in giữ tên cũ.</div>
