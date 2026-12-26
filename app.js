@@ -1987,7 +1987,8 @@ function ttRows(d) { const cs = daysChans(S, d.id), done = doneKy(S, d), rows = 
     rows.push({ c, k, dt: new Date(ky.date || kyDate(d, k)), sc: 'X', tham, dong: song ? dueOf(S, d, song, k) : d.gop - tham, hot: receiveOf(S, d, k, ky.chanId).net }); }
   const xk = d.xepKy || [];
   for (let k = done + 1; k <= d.soKy; k++) { const stt = xk[k - 1]; const c = stt && cs.find(x => x.stt === stt && !used.has(x.id) && !wonKy(S, x)); if (!c) continue; used.add(c.id); rows.push({ c, dt: kyDate(d, k), sc: 'V', kk: k }); }
-  cs.filter(c => !used.has(c.id)).forEach(c => rows.push({ c, dt: null, sc: 'V' }));
+  const co = new Set(rows.map(x => x.k || x.kk).filter(Boolean)); let kk = done + 1;
+  cs.filter(c => !used.has(c.id)).forEach(c => { while (kk <= d.soKy && co.has(kk)) kk++; rows.push({ c, dt: kk <= d.soKy ? kyDate(d, kk) : null, sc: 'V' }); kk++; });
   return rows; }
 const ttThao = d => d.kieuThao === 'ky1' ? `Thu kỳ 1: ${money(thaoChan(d))}` : d.thaoDV === 'pt' ? `Mỗi lần hốt: ${d.thaoPt || 0}%` : d.thaoDV === 'chan' ? `Mỗi chân: ${money(d.hoaHong || 0)}` : `Mỗi lần hốt: ${money(d.hoaHong || 0)}`;
 const ttHotCuoi = d => { const n = daysChans(S, d.id).length; return (n - 1) * d.gop - (d.kieuThao === 'ky1' ? 0 : thaoOf(d, (n - 1) * d.gop, n - 1)) - (d.tienDan || 0); };
@@ -2017,7 +2018,7 @@ function ttGonSheet(d, id) { const G = ttGroups(d), rows = ttRows(d), t = new Da
       <div>Số kỳ: <b>${d.soKy}</b> <b class="rd">(${d.kieuThao === 'ky1' ? 'Thu thảo kỳ 1' : 'Thu thảo khi hốt'})</b></div><div>Số tiền: <b class="rd">${m(d.gop)}</b> - Khui: <b class="bl">${esc(chuKyName(d))}</b></div>
       <div>Hốt chót kỳ ${d.soKy}: <b class="bl">${m(ttHotCuoi(d))}</b></div><div>Đã khui: <b>${done}/${d.soKy} kỳ</b></div></div>
     <div class="tt-gon"><table class="tt-tb tt-g"><tr><th>#</th><th>HỤI VIÊN</th><th>SỐ CHÂN</th>${ttCols.filter(([k]) => sh(k)).map(([, n]) => `<th>${n.toUpperCase()}</th>`).join('')}${ttTT ? '<th>ĐÃ ĐÓNG</th><th>CÒN NỢ</th>' : ''}</tr>
-      ${L.map((x, i) => `<tr class="${x.dead ? 'dc' : ''}"><td>${i + 1}</td><td class="l">${esc(memberName(x.c))}</td><td>${x.dead ? '<span class="tt-b c">C</span>' : `<span class="tt-b s">${x.n > 1 ? x.n + ' ' : ''}S</span>`}</td>${sh('ky') ? `<td>${x.dead ? `<b>${x.r.k}</b> <small>(${pad(x.r.dt.getDate())}/${pad(x.r.dt.getMonth() + 1)})</small>` : ''}</td>` : ''}${sh('tham') ? `<td class="r">${x.dead ? m(x.r.tham) : ''}</td>` : ''}${sh('dong') ? `<td class="r">${x.dead ? m(x.r.dong) : ''}</td>` : ''}${sh('hot') ? `<td class="r">${x.dead ? m(x.r.hot) : ''}</td>` : ''}${ttc(x.c)}</tr>`).join('')}
+      ${L.map((x, i) => `<tr class="${x.dead ? 'dc' : ''}"><td>${i + 1}</td><td class="l">${esc(memberName(x.c))}</td><td>${x.dead ? '<span class="tt-b c">C</span>' : `<span class="tt-b s">${x.n > 1 ? x.n + ' ' : ''}S</span>`}</td>${sh('ky') ? `<td>${x.dead ? `<b>${x.r.k}</b> <small>(${pad(x.r.dt.getDate())}/${pad(x.r.dt.getMonth() + 1)})</small>` : x.r && x.r.dt ? `<small style="color:#888;font-style:italic">${fdate(x.r.dt)}</small>` : ''}</td>` : ''}${sh('tham') ? `<td class="r">${x.dead ? m(x.r.tham) : ''}</td>` : ''}${sh('dong') ? `<td class="r">${x.dead ? m(x.r.dong) : ''}</td>` : ''}${sh('hot') ? `<td class="r">${x.dead ? m(x.r.hot) : ''}</td>` : ''}${ttc(x.c)}</tr>`).join('')}
       <tr class="tt-tong"><td></td><td>TỔNG CỘNG</td><td>${rows.length}</td>${sh('ky') ? '<td></td>' : ''}${sh('tham') ? `<td class="r rd">${m(tot.tham)}</td>` : ''}${sh('dong') ? `<td class="r rd">${m(tot.dong)}</td>` : ''}${sh('hot') ? `<td class="r rd">${m(tot.hot)}</td>` : ''}${ttTT ? `<td></td><td class="r rd">${m(no)}</td>` : ''}</tr></table>
       <div class="tt-dk"><b>Dự kiến<br>hốt</b>${Array.from({ length: d.soKy }, (_, i) => { const k = i + 1, dt = kyDate(d, k); return `<div class="${k <= done ? 'xong' : ''}">${k} - ${pad(dt.getDate())}/${pad(dt.getMonth() + 1)}(${ttWD(dt)})</div>`; }).join('')}</div></div>
     <div class="tt-foot">S = chân sống · C = chân chết (đã hốt) · ${esc(S.owner.shop || '')}</div></div>`; }
@@ -2157,8 +2158,10 @@ function tkRows(d) { const done = doneKy(S, d); return daysChans(S, d.id).map(c 
   const paid = paidOf(S, c.id), hot = w ? receiveOf(S, d, w, c.id).net : 0;
   const o = !w && !c.pass ? ctChanO(d, c) : null, wp = o ? o.wp : 0, ky = w ? kyOf(S, d.id, w) : null;
   return { c, w, wp, ngay: w ? new Date((ky && ky.date) || kyDate(d, w)) : wp ? kyDate(d, wp) : null, hotDK: wp ? o.nhan : 0, due, paid, no: due - paid, hot, lai: w ? hot - all : loi, pass: !!c.pass }; })
-    .sort((a, b) => ((a.w || a.wp || 1e9) - (b.w || b.wp || 1e9)) || (a.c.stt - b.c.stt)); } // xếp theo thứ tự hốt: chết kỳ 1, 2, 3… rồi tới chân sống (hụi xếp kỳ theo lịch xếp)
-function tkSum(d) { const R = tkRows(d), done = doneKy(S, d); let giao = 0; for (let k = 1; k <= done; k++) { const ky = kyOf(S, d.id, k); if (ky) giao += receiveOf(S, d, k, ky.chanId).net; }
+    .sort((a, b) => ((a.w || a.wp || 1e9) - (b.w || b.wp || 1e9)) || (a.c.stt - b.c.stt)); }
+function tkRowsN(d) { const R = tkRows(d), done = doneKy(S, d), dung = new Set(R.map(r => r.w || r.wp).filter(Boolean)); let k = done + 1; // chân sống chưa biết ai hốt: chỉ hiện ngày các kỳ còn lại theo thứ tự
+  R.forEach(r => { if (r.w || r.wp || r.pass) return; while (k <= d.soKy && dung.has(k)) k++; if (k <= d.soKy) { r.ngay = kyDate(d, k); r.kyTrong = k; k++; } }); return R.sort((a, b) => ((a.w || a.wp || a.kyTrong || 1e9) - (b.w || b.wp || b.kyTrong || 1e9)) || (a.c.stt - b.c.stt)); } // xếp theo thứ tự hốt: chết kỳ 1, 2, 3… rồi tới chân sống (hụi xếp kỳ theo lịch xếp)
+function tkSum(d) { const R = tkRowsN(d), done = doneKy(S, d); let giao = 0; for (let k = 1; k <= done; k++) { const ky = kyOf(S, d.id, k); if (ky) giao += receiveOf(S, d, k, ky.chanId).net; }
   const due = R.reduce((a, r) => a + r.due, 0), paid = R.reduce((a, r) => a + Math.min(r.paid, r.due), 0), no = R.reduce((a, r) => a + Math.max(0, r.no), 0);
   return { R, done, due, paid, no, giao, thao: due - giao, quy: R.reduce((a, r) => a + r.paid, 0) - giao }; }
 R.tongket = (id) => { const d = day(id); if (!d) return R.days(); const T = tkSum(d), mo = n => n ? n.toLocaleString('en-US') : '', b = (t, f, on) => `<button class="${on ? 'on' : ''}" onclick="${f}">${t}</button>`, xong = d.trangThai === 'ketthuc';
