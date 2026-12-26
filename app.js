@@ -307,7 +307,8 @@ function billData(mid) {
     const k = doneKy(S, d); const ky = kyOf(S, d.id, k);
     let quaHan = 0; if (coPhat(d)) r.chans.forEach(c => { for (let x = k + 1; x <= d.soKy && hanDong(d, x) <= new Date(); x++) quaHan += Math.max(0, dueOf(S, d, c, x) - paidOf(S, c.id, x)); }); // trừ phần đã đóng trước // kỳ đã quá giờ chốt nhưng chưa khui
     let dong = Math.max(0, r.debt + quaHan), hot = 0; const cg = ky && choGiao(d, k), bg = ky && (S.bills || []).find(b => b.dayId === d.id && b.k === k && !b.huy), daGiao = !!(bg && bg.xnGiao && r.chans.some(c => c.id === ky.chanId) && ymd(kyDate(d, k)) < ymd(new Date())); /* kỳ hốt hôm nay vẫn tính để trừ: được nhận = tiền hốt − tiền đóng */ r.chans.forEach(c => { if (ky && ky.chanId === c.id && !cg && !daGiao) hot += receiveOf(S, d, k, c.id).net; }); // chủ hụi đã giao hụi → không còn nợ tiền hốt
-    const tham = ky && d.loai !== 'hotky1' ? (ky.tham || thamMD(d, k) || 0) : 0; // thăm kỳ hiện tại – mọi loại dây (đấu, xếp kỳ, cố định…)
+    const tLai = ky && ymd(kyDate(d, k)) > ymd(new Date()); if (tLai) hot = 0; // kỳ chốt trước cho ngày sau → chưa tới ngày, không tính
+    const tham = ky && !tLai && d.loai !== 'hotky1' ? (ky.tham || thamMD(d, k) || 0) : 0; // thăm kỳ hiện tại – mọi loại dây (đấu, xếp kỳ, cố định…)
     const thamSong = tham * r.chans.filter(c => !wonKy(S, c)).length;
     let thao = (k >= 1 || hanDong(d, 1) <= new Date()) && !(kyOf(S, d.id, 2)) ? Math.min(dong, r.chans.filter(c => wonKy(S, c) !== 1).length * thaoK1(d, 1)) : 0;
     let tt = null; { const TTN = ['Đóng dứt (tất toán)', 'Tất toán dây'], ps = S.pays.filter(p => TTN.includes(p.note) && r.chans.some(c => c.id === p.chanId)), rut = r.chans.filter(c => c.pass && c.pass.rut);
@@ -374,12 +375,12 @@ function curKy(day) { if (day.loai !== 'hotky1') return Math.min(doneKy(S, day) 
 function doneKy(s, day) { return s.kys.filter(x => x.dayId === day.id).length; }
 function chanStats(s, day, chan) {
   const done = doneKy(s, day); const w = wonKy(s, chan);
-  let due = 0; for (let k = 1; k <= done; k++) due += dueOf(s, day, chan, k);
+  let due = 0; const homN = ymd(new Date()); for (let k = 1; k <= done; k++) if (ymd(kyDate(day, k)) <= homN) due += dueOf(s, day, chan, k); // kỳ chốt trước cho ngày sau: chưa tới ngày đóng
   const paid = paidOf(s, chan.id);
   const recv = w ? receiveOf(s, day, w, chan.id).net : 0, hk1 = day.loai === 'hotky1'; // hốt kỳ 1: mọi chân đã nhận tiền từ đầu → chân chết
   const duong = w || hk1 || chan.pass ? 0 : Math.max(0, paid - (done >= 1 ? thaoK1(day, 1) : 0)); // hụi sống không tính tiền thảo kỳ 1 (tiền của chủ hụi)
   const am = hk1 ? day.soKy * day.gop - paid : w ? (day.soKy - w) * day.gop - paidAfter(s, day, chan, w) : 0;
-  const paidDone = s.pays.filter(p => p.chanId === chan.id && !(p.k > done)).reduce((a2, p) => a2 + p.amount, 0); // tiền đóng trước / tất toán cho kỳ sau không trừ vào nợ hiện tại
+  const paidDone = s.pays.filter(p => p.chanId === chan.id && !(p.k > done) && !(p.k && ymd(kyDate(day, p.k)) > homN)).reduce((a2, p) => a2 + p.amount, 0); // tiền đóng trước / tất toán cho kỳ sau không trừ vào nợ hiện tại
   return { due, paid, debt: due - paidDone, won: w, recv, duong, am: Math.max(0, am), song: !w && !hk1 };
 }
 function paidAfter(s, day, chan, w) { return s.pays.filter(p => p.chanId === chan.id && p.k > w).reduce((a, p) => a + p.amount, 0); }
