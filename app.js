@@ -572,6 +572,9 @@ function leRai(g, cv, oy, s, bay) { let D; try { D = cv.getContext('2d').getImag
   g.restore(); }
 // 🎉 Khung trang trí theo chủ đề Lễ/Tết & dễ thương cho MỌI hình gửi đi: dải đầu (thông tin chủ hụi + biểu tượng lễ) và dải cuối (lời chúc)
 const leKey = () => window.HV ? (() => { try { return JSON.parse(localStorage.getItem('hv_theme')); } catch (e) { return null; } })() : S.owner.billTheme;
+function chuDong() { const o = S.owner, bk = S.banks.find(b => b.def) || S.banks[0]; return [[o.phone && 'SĐT: ' + o.phone, o.address && 'ĐC: ' + o.address].filter(Boolean).join(' · '), bk && bk.no ? `${bk.bank} · STK: ${bk.no}` : ''].filter(Boolean); }
+function leChu(g, W, y, LM, F) { if (!LM) return y; g.textAlign = 'center'; g.fillStyle = LM.mau; g.shadowColor = LM.sang ? 'transparent' : 'rgba(0,0,0,.35)'; g.shadowBlur = 8;
+  chuDong().forEach(t => { let fs = 32; do { g.font = `800 ${fs}px ${F}`; } while (g.measureText(t).width > W - 120 && --fs > 18); y += 44; g.fillText(t, W / 2, y); }); g.shadowBlur = 0; return y + 6; }
 function leMau() { const le = BILL_LE[leKey()]; if (!le) return null;
   const lg = (le[7].match(/linear-gradient\([^)]*\)[^,]*$/) || [le[7]])[0], cols = (lg.match(/#[0-9a-f]{6}|#[0-9a-f]{3}\b/gi) || [le[1], le[2]]);
   const lum = c => { c = c.replace('#', ''); if (c.length === 3) c = c.split('').map(x => x + x).join(''); const v = [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16)); return (v[0] * 299 + v[1] * 587 + v[2] * 114) / 1000; };
@@ -1341,7 +1344,7 @@ async function billCanvas(b) {
     g.textAlign = 'center'; let y = 120; if (LM) { g.shadowColor = LM.sang ? 'transparent' : 'rgba(0,0,0,.35)'; g.shadowBlur = 8; }
     const tg = g.createLinearGradient(240, 0, 840, 0); tg.addColorStop(0, '#8e2de2'); tg.addColorStop(1, '#e94fa1'); g.fillStyle = LM ? LM.mau : tg; g.font = `800 92px ${FB}`; g.fillText('PHIẾU GIAO HỤI', W / 2, y);
     y += 70; g.fillStyle = LM ? LM.mau : '#2b1546'; g.font = `800 52px ${FB}`; g.fillText(b.ten.toUpperCase(), W / 2, y);
-    y += 46; g.fillStyle = LM ? LM.mau : '#8a6aaa'; g.font = `700 30px ${F}`; g.fillText(`Số ${b.so} · ${b.shop}`, W / 2, y); g.shadowBlur = 0;
+    y += 46; g.fillStyle = LM ? LM.mau : '#8a6aaa'; g.font = `700 30px ${F}`; g.fillText(`Số ${b.so} · ${b.shop}`, W / 2, y); g.shadowBlur = 0; y = leChu(g, W, y, LM, F);
     // thông tin
     y += 40; const info = [['Hụi viên:', `${b.hv.toUpperCase()} · chân ${b.chan}`, '#1d1030', true], ['Ngày mở hụi:', `${p.moHui ? fdate(p.moHui) : '—'} - ${p.gioMo}`], ['Số tiền:', money(p.gop)], ['Số kỳ hụi:', String(p.soKy)], ['Khui:', p.khui], ['Ngày hốt:', `${fdate(p.ngayKhui)} - ${ftime(b.t).slice(0, 5)}`, '#2a3cc7'], ['Kỳ hốt số:', String(b.k), '#2a3cc7'], [/Đấu/.test(b.cach || '') ? 'Thăm đấu:' : 'Thăm kêu:', money(p.tham)], ['Ngày giao tiền:', p.ngG ? fdate(p.ngG) : '—', '#d81b60']];
     const note = (b.ghiChu || '') + (b.nhuongTu ? ` Nhận nhường từ ${b.nhuongTu}.` : '') + (p.ngG ? ` Kỳ ${b.k}: người hốt được trừ kỳ này – không phải đóng.` : '');
@@ -1454,7 +1457,7 @@ async function sangCanvas(x) {
   const fit = (t, mw, wgt, fs) => { do { g.font = `${wgt} ${fs}px ${F}`; } while (g.measureText(t).width > mw && --fs > 18); };
   g.textAlign = 'center'; let y = 120; const tg = g.createLinearGradient(160, 0, 920, 0); tg.addColorStop(0, '#8e2de2'); tg.addColorStop(1, '#e94fa1'); if (LM) { g.shadowColor = LM.sang ? 'transparent' : 'rgba(0,0,0,.35)'; g.shadowBlur = 8; } g.fillStyle = LM ? LM.mau : tg; g.font = `800 80px ${FB}`; g.fillText('PHIẾU SANG CHÂN HỤI', W / 2, y);
   y += 70; g.fillStyle = LM ? LM.mau : '#2b1546'; g.font = `800 50px ${FB}`; g.fillText(x.ten.toUpperCase(), W / 2, y);
-  y += 46; g.fillStyle = LM ? LM.mau : '#8a6aaa'; g.font = `700 30px ${F}`; g.fillText(`Số ${x.so} · ${x.shop}`, W / 2, y); g.shadowBlur = 0;
+  y += 46; g.fillStyle = LM ? LM.mau : '#8a6aaa'; g.font = `700 30px ${F}`; g.fillText(`Số ${x.so} · ${x.shop}`, W / 2, y); g.shadowBlur = 0; y = leChu(g, W, y, LM, F);
   y += 40; const ih = 2 * 80 + 3 * 80 + 50; box(y, ih); let yy = y + 66; g.textAlign = 'left';
   [['Người bị pass:', `${x.tu.toUpperCase()} · ${x.tuPhone || ''}`, '#1d1030'], ['Người nhận chân:', `${x.cho.toUpperCase()} · ${x.choPhone || ''}`, '#2a3cc7']].forEach(([a, v, c]) => { g.font = `600 32px ${F}`; g.fillStyle = '#3d2b55'; g.fillText(a, 90, yy); const aw = g.measureText(a).width + 14; fit(v, W - 180 - aw, 800, 34); g.fillStyle = c; g.fillText(v, 90 + aw, yy); yy += 80; });
   for (let r = 0; r < 3; r++) { [0, 1].forEach(cI => { const [a, v] = info[r * 2 + cI], x0 = cI ? W / 2 + 10 : 90, mw = W / 2 - 110; g.font = `600 30px ${F}`; g.fillStyle = '#3d2b55'; g.fillText(a, x0, yy); const aw = g.measureText(a).width + 10; fit(v, mw - aw, 800, 30); g.fillStyle = '#1d1030'; g.fillText(v, x0 + aw, yy); }); yy += 80; }
@@ -1468,7 +1471,7 @@ async function sangCanvas(x) {
 }
 window.guiSang = async (id, chiLuu) => {
   const x = S.sangs.find(y => y.id === id); toast('🖼️ Đang tạo hình phiếu...');
-  const cv = leKhung(await sangCanvas(x), { tag: 'Phiếu sang chân ' + x.so }); const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `phieu-sang-chan-${x.so}.png`, { type: 'image/png' });
+  const cv = leKhung(await sangCanvas(x), { info: false }); const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `phieu-sang-chan-${x.so}.png`, { type: 'image/png' });
   if (!chiLuu && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Phiếu sang chân ' + x.so }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
   toast(chiLuu ? '🖼️ Đã lưu hình phiếu' : '🖼️ Đã lưu hình phiếu – mở Zalo, chọn hình vừa lưu để gửi');
@@ -1499,7 +1502,7 @@ window.themBank = () => { syncBanks(); S.banks.push({ id: uid('b'), bank: '', no
 window.xoaBank = i => { syncBanks(); if (S.banks.length < 2) return toast('Cần ít nhất 1 tài khoản'); const [b] = S.banks.splice(i, 1); if (b.def) S.banks[0].def = true; save(); render(); };
 window.guiZalo = async (bid, chiLuu) => {
   const b = S.bills.find(x => x.id === bid); toast('🖼️ Đang tạo hình phiếu...');
-  const cv = leKhung(await billCanvas(b), { tag: `${b.ten} · kỳ ${b.k}` }); const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `phieu-giao-hui-${b.so}.png`, { type: 'image/png' });
+  const cv = leKhung(await billCanvas(b), { info: false }); const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `phieu-giao-hui-${b.so}.png`, { type: 'image/png' });
   if (!chiLuu && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Phiếu giao hụi ' + b.so }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
   toast(chiLuu ? '🖼️ Đã lưu hình phiếu' : '🖼️ Đã lưu hình phiếu – mở Zalo, chọn hình vừa lưu để gửi');
