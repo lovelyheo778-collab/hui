@@ -726,3 +726,14 @@ table.t td .tag{white-space:normal;line-height:1.2}
 @keyframes leDu{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
 .al-tethong .le-bunting{background:linear-gradient(#ffffffd9,#ffe3ea99);border-bottom:2px dashed #ff9fb3}
 .al-tethong .pill-title{background:linear-gradient(180deg,#ff5a6e,#d81b3c)!important;box-shadow:0 4px 0 #9e0f2a,inset 0 2px 0 #ffffff70!important}
+/* hình Tết 3D */
+img.tk{height:1.25em;width:auto;vertical-align:middle;display:inline-block;filter:drop-shadow(0 2px 2px #0002)}
+#leDeco span img.tk{height:1.7em}
+.le-bunting img.tk{height:22px}
+.al-tethong #leDeco::before,.al-tethong #leDeco::after{content:none}
+.tet-den{position:absolute;top:20px;height:70px;transform-origin:50% 0;animation:leDu 3.2s ease-in-out infinite alternate;filter:drop-shadow(0 4px 4px #b7193344)}
+.tet-den.l{left:2px}.tet-den.r{right:2px;animation-delay:-1.6s}
+.tet-goc{position:absolute;left:0;bottom:64px;height:118px;filter:drop-shadow(0 4px 6px #b7193333)}
+body.al-tethong .wrap>.card::after{content:""!important;background:var(--stki) center/contain no-repeat;width:46px;height:46px;top:-22px;transform:rotate(8deg)}
+body.al-tethong .tile:nth-child(3n+1)::after{content:""!important;background:var(--stki2) center/contain no-repeat;width:30px;height:30px}
+.b2-title h1 img.tk{height:1.15em}.b2-c img.tk{height:42px}

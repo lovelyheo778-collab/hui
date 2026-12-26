@@ -933,8 +933,8 @@ window.bnBo = (u, did, k) => { const D = bnDate(), x = OWN().find(y => y.uid ===
 // 📤 Gửi bill ngày: vẽ thành HÌNH để gửi Zalo (không có chia sẻ hình thì lưu hình về máy)
 window.hvTheme = () => { const k = LS('theme'), b = (key, ic, ten) => `<button class="${(k || '') === key ? 'on' : ''}" onclick="LS('theme',${key ? `'${key}'` : 'null'});closeModal();render();hvTheme()"><i style="background:${key ? BILL_LE[key][7] : '#fff'};font-size:20px;line-height:34px">${ic}</i>${ten}</button>`;
   modal(`${cardH('🎨', 'Giao diện app & hình gửi Zalo')}<div class="f-note" style="margin:0 0 6px">Chọn chủ đề – giao diện app và mọi hình bill / phiếu gửi đi sẽ có khung trang trí (đầu, cuối và chỗ trống).</div>
-  <div class="th-sw mt">${b('', '⬜', 'Không trang trí')}</div><b class="mt" style="display:block;margin-top:12px">🎉 Lễ, Tết</b><div class="th-sw mt">${Object.entries(BILL_LE).filter(([, t]) => t[12] !== 'cute').map(([key, t]) => b(key, t[8].join(''), t[0])).join('')}</div>
-  <b class="mt" style="display:block;margin-top:12px">🧸 Dễ thương</b><div class="th-sw mt">${Object.entries(BILL_LE).filter(([, t]) => t[12] === 'cute').map(([key, t]) => b(key, t[8].join(''), t[0])).join('')}</div>
+  <div class="th-sw mt">${b('', '⬜', 'Không trang trí')}</div><b class="mt" style="display:block;margin-top:12px">🎉 Lễ, Tết</b><div class="th-sw mt">${Object.entries(BILL_LE).filter(([, t]) => t[12] !== 'cute').map(([key, t]) => b(key, t[8].map(tokH).join(''), t[0])).join('')}</div>
+  <b class="mt" style="display:block;margin-top:12px">🧸 Dễ thương</b><div class="th-sw mt">${Object.entries(BILL_LE).filter(([, t]) => t[12] === 'cute').map(([key, t]) => b(key, t[8].map(tokH).join(''), t[0])).join('')}</div>
   <div class="bottom-bar"><button class="btn btn-pink" onclick="closeModal()">✔ Xong</button></div>`); };
 async function bnCanvas(x, D) { try { await document.fonts.ready; } catch (e) {}
   const ten = myName(), rows = bnRows(x, D); ld(x); const F = "Nunito, sans-serif", FB = "'Baloo 2', Nunito, sans-serif", W = 1080, P = 30;
