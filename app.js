@@ -1214,7 +1214,7 @@ R.hot = (id) => {
   </div>`}
   <div class="card mt tbl-wrap">${cardH('📅', 'Lịch sử hốt các kỳ')}
     <table class="t"><tr><th>Kỳ</th><th>Ngày hốt</th><th>Người hốt</th><th>Thăm</th><th>Thực nhận</th><th>Hình thức</th></tr>
-    ${history.map(x => `<tr><td>${x.k}</td><td>${fdate(kyDate(d, x.k))}</td><td>${esc(memberName(S.chans.find(c => c.id === x.chanId)))}</td><td>${money(x.tham)}</td><td class="c-green">${choGiao(d, x.k) ? `<small>⏳ Giao ${fdate(ngayGiao(d, x.k))}</small>` : money(receiveOf(S, d, x.k, x.chanId).net)}</td><td>${{ dau: 'Đấu hụi', quay: 'Quay thăm', quaydau: 'Không ai đấu – quay', dangky: '1 người đăng ký', xepky: 'Xếp kỳ', chidinh: 'Chỉ định', hotky1: 'Hốt kỳ 1' }[x.cach] || ''}${x.nhuong ? '<br><small>🔁 nhường</small>' : ''}${coTheSua(id, x.k) ? `<br><button class="btn btn-white btn-sm" onclick="suaNguoiHot('${id}',${x.k})">🔁 Sửa người hốt</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Chưa có</td></tr>'}</table>
+    ${history.map(x => `<tr><td>${x.k}</td><td>${fdate(kyDate(d, x.k))}</td><td>${esc(memberName(S.chans.find(c => c.id === x.chanId)))}</td><td>${money(x.tham)}</td><td class="c-green">${choGiao(d, x.k) ? `<small>⏳ Giao ${fdate(ngayGiao(d, x.k))}</small>` : money(receiveOf(S, d, x.k, x.chanId).net)}</td><td>${{ dau: 'Đấu hụi', quay: 'Quay thăm', quaydau: 'Không ai đấu – quay', dangky: '1 người đăng ký', xepky: 'Xếp kỳ', chidinh: 'Chỉ định', hotky1: 'Hốt kỳ 1' }[x.cach] || ''}${x.nhuong ? '<br><small>🔁 nhường</small>' : ''}${coTheSua(id, x.k) ? `<br><button class="btn btn-white btn-sm" onclick="suaNguoiHot('${id}',${x.k})">🔁 Sửa người hốt</button>` : ''}${x.k === doneKy(S, d) ? `<br><button class="btn btn-white btn-sm c-red" onclick="xoaKy('${id}',${x.k})">🗑️ Xóa kỳ</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Chưa có</td></tr>'}</table>
   </div>
   <div class="bottom-bar footer-actions"><button class="btn btn-white btn-lg" onclick="go('#/day/${id}')">↩ Quay về</button>${finished || hs.mode === 'botham' ? '' : `<button class="btn btn-pink btn-lg" onclick="finishHot('${id}')">✔ Hoàn tất kỳ hốt</button>`}</div>
   </div>`;
@@ -1517,7 +1517,12 @@ window.guiZalo = async (bid, chiLuu) => {
   toast(chiLuu ? '🖼️ Đã lưu hình phiếu' : '🖼️ Đã lưu hình phiếu – mở Zalo, chọn hình vừa lưu để gửi');
 };
 // Sửa người hốt / nhường hốt: áp dụng mọi loại dây, chỉ kỳ hốt gần nhất và khi phiếu chưa xác nhận giao/nhận
-const billOfKy = (dayId, k) => (S.bills || []).find(x => x.dayId === dayId && x.k === k);
+window.xoaKy = (dayId, k) => { const d = day(dayId), ky = kyOf(S, dayId, k); if (!d || !ky || k !== doneKy(S, d)) return toast('⚠️ Chỉ xóa được kỳ khui gần nhất');
+  const c = S.chans.find(x => x.id === ky.chanId), b = (S.bills || []).find(x => x.dayId === dayId && x.k === k && !x.huy);
+  askConfirm(`Xóa kỳ ${k} của dây ${d.ten} (người hốt: ${memberName(c) || '?'})? Kỳ này trở về chưa khui${b ? ', phiếu giao hụi ' + b.so + ' bị hủy' + (b.xnGiao ? ' (phiếu ĐÃ GIAO – nhớ thu lại tiền nếu cần)' : '') : ''}. Tiền hụi viên đã đóng vẫn giữ nguyên.`, () => {
+    S.kys = S.kys.filter(x => x !== ky); if (b) b.huy = new Date().toISOString();
+    log('Xóa kỳ', `${d.ten} – kỳ ${k} – ${memberName(c) || ''}`); save(); render(); toast(`🗑️ Đã xóa kỳ ${k} – dây ${d.ten}`); }); };
+const billOfKy = (dayId, k) => (S.bills || []).find(x => x.dayId === dayId && x.k === k && !x.huy);
 function coTheSua(dayId, k) { const d = day(dayId); if (!d || !k || k !== doneKy(S, d)) return false; const b = billOfKy(dayId, k); return !b || (!b.xnGiao && !b.xnNhan); }
 function coTheNhuong(b) { return coTheSua(b.dayId, b.k); }
 window.nhuongHot = bid => { const b = S.bills.find(x => x.id === bid); suaNguoiHot(b.dayId, b.k); };
