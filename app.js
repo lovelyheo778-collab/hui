@@ -571,7 +571,8 @@ function leRai(g, cv, oy, s, bay) { let D; try { D = cv.getContext('2d').getImag
     if ((i * 7 + j * 13) % 3 && k < 4) continue; take(i, j, k); em(bay[n % bay.length], (i + k / 2) * c, oy + (j + k / 2) * c, k * c * 0.78); n++; } });
   g.restore(); }
 // 🎉 Khung trang trí theo chủ đề Lễ/Tết & dễ thương cho MỌI hình gửi đi: dải đầu (thông tin chủ hụi + biểu tượng lễ) và dải cuối (lời chúc)
-function leKhung(cv, o = {}) { const key = S.owner.billTheme, le = BILL_LE[key]; if (!le || !cv) return cv;
+const leKey = () => window.HV ? (() => { try { return JSON.parse(localStorage.getItem('hv_theme')); } catch (e) { return null; } })() : S.owner.billTheme;
+function leKhung(cv, o = {}) { const key = leKey(), le = BILL_LE[key]; if (!le || !cv) return cv;
   const W = cv.width, s = W / 1080, info = o.info !== false, HH = Math.round((info ? 400 : 250) * s), FH = Math.round(150 * s);
   const out = document.createElement('canvas'); out.width = W; out.height = HH + cv.height + FH; const g = out.getContext('2d');
   const lg = (le[7].match(/linear-gradient\([^)]*\)[^,]*$/) || [le[7]])[0], cols = (lg.match(/#[0-9a-f]{6}|#[0-9a-f]{3}\b/gi) || [le[1], le[2]]);
@@ -592,7 +593,7 @@ function leKhung(cv, o = {}) { const key = S.owner.billTheme, le = BILL_LE[key];
     em(le[8][0], W * 0.66, HH - 30 * s, 150); em(le[8][1], W * 0.86, HH - 26 * s, 128); em(bay[2] || bay[0], W * 0.555, HH - 26 * s, 58); em(bay[3] || bay[1], W * 0.965, HH - 120 * s, 46); em(bay[4] || bay[0], W * 0.76, HH - 150 * s, 40); em(bay[1], 60 * s, HH - 22 * s, 44); em(bay[5] || bay[2], 140 * s, HH - 28 * s, 34);
   } else { em(le[8][0], W * 0.12, HH - 36 * s, 120); em(le[8][1], W * 0.88, HH - 36 * s, 120); em(bay[2] || bay[0], W * 0.25, HH - 24 * s, 44); em(bay[3] || bay[1], W * 0.75, HH - 24 * s, 44); tx(le[10] || le[0], W / 2, HH * 0.6, `800 ${44 * s}px ${FB}`, 'center', W * 0.62); }
   const fy = HH + cv.height; em(bay[2] || bay[0], 70 * s, fy + FH - 34 * s, 80); em(bay[0], W - 70 * s, fy + FH - 34 * s, 80); em(bay[1], 170 * s, fy + FH - 26 * s, 46); em(bay[3] || bay[1], W - 170 * s, fy + FH - 26 * s, 46);
-  tx(info ? (le[10] || le[0]) : (S.owner.shop || ''), W / 2, fy + FH * 0.62, `800 ${36 * s}px ${FB}`, 'center', W * 0.66);
+  tx(info ? (le[10] || le[0]) : window.HV ? 'App Hụi Viên' : (S.owner.shop || ''), W / 2, fy + FH * 0.62, `800 ${36 * s}px ${FB}`, 'center', W * 0.66);
   return out; }
 async function billHinh() { await loadH2C(); const b = $('.bill2') || $('.tt-sheet'); if (!b) throw new Error('nobill'); const f = b.parentElement, tf = b.style.transform, fh = f.style.height;
   b.style.transform = 'none'; f.style.height = 'auto'; f.style.overflow = 'visible';
