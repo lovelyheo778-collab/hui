@@ -536,7 +536,7 @@ window.hinhQuay = async id => { const d = day(id), cv0 = $('#wheelCv'), ws = whe
   g.font = '60px sans-serif'; g.fillText('📍', W / 2, 190);
   const rs = $('#wheelResult'); g.fillStyle = '#1a1a1a'; g.font = 'bold 38px sans-serif'; g.fillText(rs ? rs.textContent.replace(/\s+/g, ' ').trim().slice(0, 40) : '', W / 2, 1010);
   g.font = '24px sans-serif'; g.fillStyle = '#666'; g.fillText(`${S.owner.shop} · ${fdate(new Date())} ${ftime(new Date()).slice(0, 5)}`, W / 2, 1056);
-  const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `vong-quay-${(d.ma || d.ten).replace(/\s+/g, '-')}.png`, { type: 'image/png' }), url = URL.createObjectURL(blob);
+  const cvK = leKhung(cv, { tag: d.ma || d.ten }); const blob = await new Promise(r => cvK.toBlob(r, 'image/png')); const file = new File([blob], `vong-quay-${(d.ma || d.ten).replace(/\s+/g, '-')}.png`, { type: 'image/png' }), url = URL.createObjectURL(blob);
   window.__billFile = file; window.__billUrl = url; window.__billWhy = 'quay'; window.__billMid = '';
   modal(`${cardH('🎡', 'Hình kết quả vòng quay')}<img src="${url}" style="width:100%;border-radius:10px;border:1px solid #ddd"><div class="grid g2 mt"><button class="btn btn-pink" onclick="shareBill()">💬 Gửi Zalo</button><button class="btn btn-white" onclick="taiBill()">🖼️ Lưu hình</button></div><div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`); };
 window.khoiPhuc = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
@@ -556,9 +556,33 @@ window.nhacDongHV = mid => { closeModal(); go('#/bill/' + mid); setTimeout(() =>
 // Bill hụi viên → hình ảnh (gửi Zalo / lưu hình)
 let h2cP = null;
 const loadH2C = () => h2cP = h2cP || new Promise((ok, no) => { if (window.html2canvas) return ok(); const sc = document.createElement('script'); sc.src = 'vendor/html2canvas.min.js'; sc.onload = ok; sc.onerror = () => { h2cP = null; no(new Error('load')); }; document.head.appendChild(sc); });
+// 🎉 Khung trang trí theo chủ đề Lễ/Tết & dễ thương cho MỌI hình gửi đi: dải đầu (thông tin chủ hụi + biểu tượng lễ) và dải cuối (lời chúc)
+function leKhung(cv, o = {}) { const key = S.owner.billTheme, le = BILL_LE[key]; if (!le || !cv) return cv;
+  const W = cv.width, s = W / 1080, info = o.info !== false, HH = Math.round((info ? 340 : 230) * s), FH = Math.round(140 * s);
+  const out = document.createElement('canvas'); out.width = W; out.height = HH + cv.height + FH; const g = out.getContext('2d');
+  const lg = (le[7].match(/linear-gradient\([^)]*\)[^,]*$/) || [le[7]])[0], cols = (lg.match(/#[0-9a-f]{6}|#[0-9a-f]{3}\b/gi) || [le[1], le[2]]);
+  const lum = c => { c = c.replace('#', ''); if (c.length === 3) c = c.split('').map(x => x + x).join(''); const v = [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16)); return (v[0] * 299 + v[1] * 587 + v[2] * 114) / 1000; };
+  const sang = cols.reduce((a, c) => a + lum(c), 0) / cols.length > 165, mau = sang ? (le[11] || le[1]) : '#ffffff';
+  const band = (y, h) => { const gr = g.createLinearGradient(0, y, W * 0.35, y + h * 2.2); cols.forEach((c, i) => gr.addColorStop(cols.length > 1 ? i / (cols.length - 1) : 0, c)); g.fillStyle = gr; g.fillRect(0, y, W, h);
+    g.fillStyle = sang ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.22)'; for (let i = 0; i < 46; i++) { const x = (i * 197 % 1000) / 1000 * W, yy = y + ((i * 131 % 997) / 997) * h; g.beginPath(); g.arc(x, yy, (2 + i % 4) * s, 0, 7); g.fill(); } };
+  const tx = (t, x, y, f, al = 'left', mw) => { g.textAlign = al; g.font = f; g.fillStyle = mau; g.shadowColor = sang ? 'transparent' : 'rgba(0,0,0,.35)'; g.shadowBlur = 6 * s; if (mw) { let fs = parseFloat(f.match(/(\d+(\.\d+)?)px/)[1]); while (g.measureText(t).width > mw && fs > 12) { fs -= 1; g.font = f.replace(/\d+(\.\d+)?px/, fs + 'px'); } } g.fillText(t, x, y); g.shadowBlur = 0; };
+  const em = (t, x, y, z) => { g.textAlign = 'center'; g.shadowBlur = 0; g.font = `${z * s}px 'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif`; g.fillText(t, x, y); };
+  const bay = (LE_BAY[key] || le[8].join(' ')).split(' '), F = "Nunito, sans-serif", FB = "'Baloo 2', Nunito, sans-serif";
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, out.height); band(0, HH); g.drawImage(cv, 0, HH); band(HH + cv.height, FH);
+  g.fillStyle = '#f5c542'; g.fillRect(0, HH - 5 * s, W, 5 * s); g.fillRect(0, HH + cv.height, W, 5 * s);
+  g.save(); g.globalAlpha = 0.9; em(le[9], W / 2, 52 * s, 34); g.restore();
+  if (info) { const o2 = S.owner, bk = S.banks.find(b => b.def) || S.banks[0], mw = W * 0.5; let y = 128 * s;
+    tx('Chủ hụi: ' + (o2.shop || o2.name || ''), 40 * s, y, `800 50px ${FB}`.replace('50px', 50 * s + 'px'), 'left', mw); y += 50 * s;
+    [o2.phone && 'SĐT: ' + o2.phone, o2.address && 'ĐC: ' + o2.address, bk && bk.no && `${bk.bank} · STK: ${bk.no}`].filter(Boolean).forEach(l => { tx(l, 40 * s, y, `700 ${30 * s}px ${F}`, 'left', mw); y += 42 * s; });
+    (o.tag ? [o.tag] : []).concat(['Ngày: ' + fdate(new Date())]).forEach((l, i) => tx(l, W - 36 * s, (110 + i * 42) * s, `800 ${30 * s}px ${F}`, 'right', W * 0.36));
+    em(le[8][0], W * 0.66, HH - 34 * s, 150); em(le[8][1], W * 0.86, HH - 30 * s, 128); em(bay[2] || bay[0], W * 0.54, HH - 30 * s, 58); em(bay[3] || bay[1], W * 0.965, HH - 110 * s, 46);
+  } else { em(le[8][0], W * 0.12, HH - 40 * s, 120); em(le[8][1], W * 0.88, HH - 40 * s, 120); tx(le[10] || le[0], W / 2, HH * 0.62, `800 ${44 * s}px ${FB}`, 'center', W * 0.62); }
+  const fy = HH + cv.height; em(bay[2] || bay[0], 70 * s, fy + FH - 34 * s, 80); em(bay[0], W - 70 * s, fy + FH - 34 * s, 80);
+  tx(info ? (le[10] || le[0]) : (S.owner.shop || ''), W / 2, fy + FH * 0.62, `800 ${36 * s}px ${FB}`, 'center', W * 0.66);
+  return out; }
 async function billHinh() { await loadH2C(); const b = $('.bill2') || $('.tt-sheet'); if (!b) throw new Error('nobill'); const f = b.parentElement, tf = b.style.transform, fh = f.style.height;
   b.style.transform = 'none'; f.style.height = 'auto'; f.style.overflow = 'visible';
-  try { return await html2canvas(b, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false }); } finally { b.style.transform = tf; f.style.height = fh; f.style.overflow = ''; } }
+  try { return leKhung(await html2canvas(b, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false }), { info: false }); } finally { b.style.transform = tf; f.style.height = fh; f.style.overflow = ''; } }
 window.guiBill = async (mid, why) => { const m = member(mid); if (!m) return; toast('⏳ Đang tạo hình bill…');
   let cv; try { cv = await billHinh(); } catch (e) { return toast('⚠️ Không tạo được hình bill'); }
   const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const ten = `bill-${m.name.replace(/\s+/g, '-')}-${fdate(new Date()).replace(/\//g, '-')}.png`; const file = new File([blob], ten, { type: 'image/png' }); const url = URL.createObjectURL(blob);
@@ -1426,7 +1450,7 @@ async function sangCanvas(x) {
 }
 window.guiSang = async (id, chiLuu) => {
   const x = S.sangs.find(y => y.id === id); toast('🖼️ Đang tạo hình phiếu...');
-  const cv = await sangCanvas(x); const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `phieu-sang-chan-${x.so}.png`, { type: 'image/png' });
+  const cv = leKhung(await sangCanvas(x), { tag: 'Phiếu sang chân ' + x.so }); const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `phieu-sang-chan-${x.so}.png`, { type: 'image/png' });
   if (!chiLuu && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Phiếu sang chân ' + x.so }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
   toast(chiLuu ? '🖼️ Đã lưu hình phiếu' : '🖼️ Đã lưu hình phiếu – mở Zalo, chọn hình vừa lưu để gửi');
@@ -1457,7 +1481,7 @@ window.themBank = () => { syncBanks(); S.banks.push({ id: uid('b'), bank: '', no
 window.xoaBank = i => { syncBanks(); if (S.banks.length < 2) return toast('Cần ít nhất 1 tài khoản'); const [b] = S.banks.splice(i, 1); if (b.def) S.banks[0].def = true; save(); render(); };
 window.guiZalo = async (bid, chiLuu) => {
   const b = S.bills.find(x => x.id === bid); toast('🖼️ Đang tạo hình phiếu...');
-  const cv = await billCanvas(b); const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `phieu-giao-hui-${b.so}.png`, { type: 'image/png' });
+  const cv = leKhung(await billCanvas(b), { tag: `${b.ten} · kỳ ${b.k}` }); const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `phieu-giao-hui-${b.so}.png`, { type: 'image/png' });
   if (!chiLuu && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Phiếu giao hụi ' + b.so }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
   toast(chiLuu ? '🖼️ Đã lưu hình phiếu' : '🖼️ Đã lưu hình phiếu – mở Zalo, chọn hình vừa lưu để gửi');
@@ -2625,6 +2649,6 @@ window.colZalo = async (id, k) => { const d = day(id), rows = daysChans(S, id).m
   y += 10; const hw = (W - 2 * P - 12) / 2; rr(P, y, hw, 80, 16, '#fff8dc', '#f0d98a'); rr(P + hw + 12, y, hw, 80, 16, '#fff0f3', '#f5b8c6');
   tx(gop ? 'Tổng đã góp:' : 'Tổng đã thu:', P + 24, y + 32, `800 22px ${F}`, '#333'); tx(money(T.thu), P + 24, y + 66, `900 30px ${F}`, '#1f9a48'); tx('Tổng còn thu:', P + hw + 36, y + 32, `800 22px ${F}`, '#333'); tx(money(T.con), P + hw + 36, y + 66, `900 30px ${F}`, '#e53950');
   tx('App Chủ Hụi · ' + fdate(new Date()) + ' ' + new Date().toTimeString().slice(0, 5), W / 2, y + 116, `600 17px ${F}`, '#aaa', 'center');
-  const blob = await new Promise(r2 => cv.toBlob(r2, 'image/png')), file = new File([blob], `ds-${(d.ma || d.ten).replace(/\s+/g, '-')}-ky${k}.png`, { type: 'image/png' }), url = URL.createObjectURL(blob);
+  const cvK = leKhung(cv, { tag: `${d.ma || d.ten} · kỳ ${k}` }); const blob = await new Promise(r2 => cvK.toBlob(r2, 'image/png')), file = new File([blob], `ds-${(d.ma || d.ten).replace(/\s+/g, '-')}-ky${k}.png`, { type: 'image/png' }), url = URL.createObjectURL(blob);
   window.__billFile = file; window.__billUrl = url; window.__billWhy = 'tt'; window.__billMid = '';
   modal(`${cardH('💬', 'Danh sách ' + esc(d.ten) + ' – kỳ ' + k)}<img src="${url}" style="width:100%;border-radius:10px;border:1px solid #ddd"><div class="grid g2 mt"><button class="btn btn-pink" onclick="shareBill()">💬 Gửi Zalo</button><button class="btn btn-white" onclick="taiBill()">🖼️ Lưu hình</button></div><div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`); };
