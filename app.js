@@ -1058,7 +1058,7 @@ window.memberHist = mid => { const m = member(mid);
     ${rows.map(({ d, r }) => `<div class="list-item" style="display:block"><b>${esc(d.ten)}</b> · ${r.chans.length} chân (<span class="c-green">${r.song} sống</span> / <span class="c-red">${r.chet} chết</span>)<br>
       <small>Đã góp <b class="c-green">${money(r.paid)}</b> · Còn thiếu <b class="${r.debt > 0 ? 'c-red' : ''}">${money(Math.max(0, r.debt))}</b></small>
       ${r.chans.filter(c => wonKy(S, c)).map(c => { const w = wonKy(S, c); return `<br><small>👑 Hốt kỳ ${w} (chân ${c.stt}) · ${fdate(kyDate(d, w))} · ${choGiao(d, w) ? 'giao ngày ' + fdate(ngayGiao(d, w)) : 'nhận ' + money(receiveOf(S, d, w, c.id).net)}</small>`; }).join('')}</div>`).join('')}
-    <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button><button class="btn btn-pink" onclick="closeModal();go('#/bill/${mid}')">🧾 Phiếu đóng hụi</button></div>`); };
+    <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button><button class="btn btn-green" onclick="closeModal();thuHV('${mid}')">💵 Thu hết hôm nay</button><button class="btn btn-pink" onclick="closeModal();go('#/bill/${mid}')">🧾 Phiếu đóng hụi</button></div>`); };
 window.showSchedule = id => { const d = day(id); const iso = x => `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; let r = '';
   for (let k = 1; k <= d.soKy; k++) { const x = kyDate(d, k); const sua = d.lich && d.lich[k]; r += `<div class="frow"><label>Kỳ ${k}${sua ? ' <span class="tag o" style="font-size:11px">đã sửa</span>' : ''}</label><div><input class="inp lich-k" data-k="${k}" type="date" value="${iso(x)}"></div></div>`; }
   modal(`${cardH('📅', 'Lịch khui ' + esc(d.ten))}<div class="f-note" style="margin:0 0 6px">${chuKyName(d)}. Có thể sửa ngày bất kỳ kỳ nào rồi bấm Lưu.</div><div style="max-height:55vh;overflow:auto">${r}</div>
@@ -1150,6 +1150,22 @@ window.confirmCollect = (id, k) => {
   collectSel.set.forEach(cid => { const c = S.chans.find(x => x.id === cid); let amt = dueOf(S, d, c, k) - paidOf(S, cid, k); if (collectLan && lanOf(d, k) > 1) amt = lanAmt(d, dueOf(S, d, c, k), paidOf(S, cid, k), k); if (amt > 0) { S.pays.push({ id: uid('p'), dayId: id, chanId: cid, k, amount: amt, method, note, t }); total += amt; } });
   log('Thu tiền kỳ', `${d.ten} – kỳ ${k} – ${collectSel.set.size} chân – ${money(total)}`); collectSel = null; save(); toast(`✔ Đã ghi nhận ${money(total)}`); render();
 };
+// Thu tiền 1 hụi viên: mọi dây phải đóng hôm nay, bấm 1 lần ghi đã đóng hết
+function thuHVDs(mid) { const hom = ymd(new Date()); return billData(mid).lines.filter(l => l.dong > 0 && !l.tt).map(l => { const ct = [];
+  l.r.chans.forEach(c => { for (let k = 1; k <= Math.max(l.k, 1); k++) { if (ymd(kyDate(l.d, k)) > hom && !(l.k === 0 && k === 1)) continue; const a = dueOf(S, l.d, c, k) - paidOf(S, c.id, k); if (a > 0) ct.push({ c, k, a }); } });
+  return { l, ct, tien: ct.reduce((x, y) => x + y.a, 0) }; }).filter(x => x.tien > 0); }
+window.thuHV = (mid) => { const m = member(mid); if (!m) return; const ds = thuHVDs(mid), hot = billData(mid).lines.reduce((a, l) => a + l.hot, 0);
+  if (!ds.length) return toast(`✔ ${m.name} không còn dây nào phải đóng hôm nay`);
+  const mm = modal(`${cardH('💵', 'Thu tiền – ' + esc(m.name))}<div class="f-note" style="margin:0 0 6px">Các dây <b>${esc(m.name)}</b> phải đóng hôm nay. Bỏ chọn dây chưa đóng rồi bấm <b>Đóng hết</b>.</div>
+    <table class="t thv"><tr><th></th><th>Dây</th><th class="r">Số tiền</th></tr>${ds.map((x, i) => `<tr onclick="const b=this.querySelector('input');if(event.target!==b)b.checked=!b.checked;thuHVTong()"><td><input type="checkbox" class="thv-ck" data-i="${i}" checked onclick="thuHVTong()"></td><td class="l" style="border-left:4px solid ${mauDay(x.l.d)}"><b>${esc(x.l.d.ten)}</b><div class="sub">Kỳ ${[...new Set(x.ct.map(y => y.k))].join(', ')} · ${x.l.r.chans.length} chân</div></td><td class="r c-red b" style="white-space:nowrap">${money(x.tien)}</td></tr>`).join('')}</table>
+    <div class="pay-line" style="margin-top:8px"><span>Tổng phải đóng</span><b class="c-red" id="thvT"></b></div>${hot ? `<div class="pay-line"><span>👑 Tiền hốt hôm nay</span><b class="c-green">${money(hot)}</b></div><div class="pay-line" id="thvN"></div>` : ''}
+    <div class="chips" style="margin:8px 0"><label><input type="radio" name="thvPm" value="tm" checked> 💵 Tiền mặt</label> <label><input type="radio" name="thvPm" value="ck"> 🏦 Chuyển khoản</label></div>
+    <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Hủy</button><button class="btn btn-pink" id="thvOk">✔ Đóng hết</button></div>`);
+  window.thuHVTong = () => { const t = [...mm.querySelectorAll('.thv-ck')].filter(b => b.checked).reduce((a, b) => a + ds[+b.dataset.i].tien, 0); $('#thvT', mm).textContent = money(t); const n = $('#thvN', mm); if (n) n.innerHTML = hot >= t ? `<span>Chủ hụi giao lại</span><b class="c-green">${money(hot - t)}</b>` : `<span>Hụi viên còn đóng</span><b class="c-red">${money(t - hot)}</b>`; $('#thvOk', mm).disabled = !t; };
+  thuHVTong();
+  $('#thvOk', mm).onclick = () => { const pm = mm.querySelector('input[name=thvPm]:checked').value, t = new Date().toISOString(); let tong = 0, n = 0;
+    [...mm.querySelectorAll('.thv-ck')].filter(b => b.checked).forEach(b => { const x = ds[+b.dataset.i]; n++; x.ct.forEach(y => { S.pays.push({ id: uid('p'), dayId: x.l.d.id, chanId: y.c.id, k: y.k, amount: y.a, method: pm, note: 'Thu theo hụi viên', t }); tong += y.a; }); });
+    log('Thu tiền hụi viên', `${m.name} – ${n} dây – ${money(tong)}`); save(); closeModal(); render(); toast(`✔ Đã ghi ${m.name} đóng ${n} dây · ${money(tong)}`); }; };
 window.partialPay = (id, k) => {
   const d = day(id);
   modal(`${cardH('✏️', 'Ghi nhận đóng thiếu / dư – kỳ ' + k)}
@@ -1708,7 +1724,7 @@ R.members = () => `${header('App Chủ Hụi', '👥 Quản Lý Hụi Viên', 'H
     <div style="position:absolute;right:14px;top:12px;display:flex;gap:6px"><button class="btn btn-white btn-sm" onclick="go('#/dshv')">🖼️ Gửi hình</button><button class="btn btn-green btn-sm" onclick="newMember()">＋ Thêm hụi viên</button></div>
     <table class="t"><tr><th>STT</th><th>Tên</th><th>SĐT</th><th>Số dây</th><th>Số chân</th><th>Sống</th><th>Chết</th><th>Công nợ</th><th>Phiếu</th></tr>
     ${S.members.filter(m => !m.trong).map((m, i) => { let dc = 0, ch = 0, so = 0, de = 0; S.days.forEach(d => { const r = memberInDay(S, d, m.id); if (r.chans.length) { dc++; ch += r.chans.length; so += r.song; de += r.debt; } });
-      return `<tr><td>${i + 1}</td><td class="l"><span class="mb-ten">${esc(m.name)}<span class="mb-ic"><button class="icon-btn ib-p" title="Sửa tên, SĐT" onclick="suaHV('${m.id}')">✏️</button><button class="icon-btn ib-p" title="Xóa hụi viên" onclick="xoaHV('${m.id}')">🗑️</button></span></span></td><td>${esc(m.phone)}</td><td>${dc}</td><td>${ch}</td><td class="c-green">${so}</td><td class="c-red">${ch - so}</td><td class="${de > 0 ? 'c-red' : ''}">${money(de)}</td><td><button class="btn btn-pink btn-sm" onclick="go('#/bill/${m.id}')">🧾 Phiếu đóng hụi</button></td></tr>`; }).join('')}
+      return `<tr><td>${i + 1}</td><td class="l"><span class="mb-ten">${esc(m.name)}<span class="mb-ic"><button class="icon-btn ib-b" title="Thu tiền hôm nay – đóng hết các dây" onclick="thuHV('${m.id}')">💵</button><button class="icon-btn ib-p" title="Sửa tên, SĐT" onclick="suaHV('${m.id}')">✏️</button><button class="icon-btn ib-p" title="Xóa hụi viên" onclick="xoaHV('${m.id}')">🗑️</button></span></span></td><td>${esc(m.phone)}</td><td>${dc}</td><td>${ch}</td><td class="c-green">${so}</td><td class="c-red">${ch - so}</td><td class="${de > 0 ? 'c-red' : ''}">${money(de)}</td><td><button class="btn btn-pink btn-sm" onclick="go('#/bill/${m.id}')">🧾 Phiếu đóng hụi</button></td></tr>`; }).join('')}
     </table></div></div>`;
 let dshvSdt = false;
 R.dshv = () => { const t = new Date(), m = n => n ? n.toLocaleString('en-US') : '0', an = p => { const d = (p || '').replace(/\D/g, ''); return d.length >= 7 ? d.slice(0, 4) + '.xxx.' + d.slice(-3) : esc(p || ''); };
@@ -1866,7 +1882,7 @@ R._bill = (mid) => {
     <div class="b2-foot"><div class="b2-note">📌 Vui lòng chuyển đúng số tiền, nội dung: <b>${esc(m.name.toUpperCase())} + Kỳ + Tên dây</b><br>Cảm ơn bạn đã đồng hành cùng ${esc(S.owner.shop)} 💜${billTh()[10] ? `<div class="b2-chuc">${billTh()[8][0]} ${billTh()[10]} ${billTh()[8][1]}</div>` : ''}</div>
       <div class="b2-qr">${bank.qr ? qrHtml(bank, 130) : `<canvas class="qr" id="qrCv" width="120" height="120"></canvas>`}<div>Ngân hàng ${esc(bank.bank)}<br>${esc(bank.holder)}<br><b>${esc(bank.no)}</b></div></div></div>
   </div></div>
-  <div class="bottom-bar footer-actions"><button class="btn btn-pink" onclick="inBill()">🖨️ In / Lưu PDF</button><button class="btn btn-white" onclick="guiBill('${mid}','luu')">🖼️ Lưu hình</button><button class="btn btn-white" onclick="guiBill('${mid}')">💬 Gửi qua Zalo</button></div>
+  <div class="bottom-bar footer-actions"><button class="btn btn-pink" onclick="inBill()">🖨️ In / Lưu PDF</button><button class="btn btn-white" onclick="guiBill('${mid}','luu')">🖼️ Lưu hình</button><button class="btn btn-white" onclick="guiBill('${mid}')">💬 Gửi qua Zalo</button><button class="btn btn-green" onclick="thuHV('${mid}')">💵 Thu tiền – đóng hết các dây hôm nay</button></div>
   </div>`;
 };
 function fitBill() { const b = $('.bill2') || $('.tt-sheet'); if (!b) return; const f = b.parentElement; b.style.transform = 'none'; const sc = Math.min(1, f.clientWidth / Math.max(b.classList.contains('tt-sheet') ? 660 : 1000, b.scrollWidth)); b.style.transform = `scale(${sc})`; b.style.margin = sc < 1 ? '0' : '0 auto'; f.style.height = Math.ceil(b.offsetHeight * sc) + 'px'; preHinh(); }
@@ -2677,7 +2693,7 @@ function colSum(R) { const due = R.filter(r => r.due && !r.c.pass); return { da:
 function colList(d, k, rows, chans) { const R = colRows(d, k, rows), T = colSum(R), L = lanOf(d, k), n = T.da + T.chua, pct = n ? Math.round(T.da * 100 / n) : 100, gop = d.loai === 'gop';
   const moi = (rows.find(r => r.due && r.due !== d.gop) || rows.find(r => r.due) || { due: d.gop }).due;
   const tr = r => `<tr class="cl-r ${r.st} ${collectSel.set.has(r.c.id) ? 'on' : ''}" ${!r.ok && !r.c.pass ? `onclick="collectToggle('${r.c.id}',${!collectSel.set.has(r.c.id)})"` : r.ok && r.due && r.paid ? `onclick="colBoDong('${d.id}',${k},'${r.c.id}')"` : r.st === 'hot' ? `onclick="xemBillKy('${d.id}',${k})"` : r.c.pass ? `onclick="sangChan('${r.c.id}')"` : ''}>
-    <td><b class="cl-stt">${r.c.stt}</b></td><td class="l"><span class="cl-av">👤</span><b>${esc(r.m.name)}</b>${r.c.pass ? '' : (w => ` <small class="cl-cs ${w ? 'chet' : 'song'}">${w ? 'Chết · K' + w : 'Sống'}</small>`)(wonKy(S, r.c))}${r.tre ? ' <small class="c-red">⏰ trễ</small>' : ''}</td>
+    <td><b class="cl-stt">${r.c.stt}</b></td><td class="l" onclick="event.stopPropagation();thuHV('${r.c.memberId}')" style="cursor:pointer"><span class="cl-av">👤</span><b style="text-decoration:underline dotted">${esc(r.m.name)}</b>${r.c.pass ? '' : (w => ` <small class="cl-cs ${w ? 'chet' : 'song'}">${w ? 'Chết · K' + w : 'Sống'}</small>`)(wonKy(S, r.c))}${r.tre ? ' <small class="c-red">⏰ trễ</small>' : ''}</td>
     <td class="r"><b class="cl-tien">${r.due ? money(r.due) : '0đ'}</b>${L > 1 && r.due ? `<small>${money(Math.floor(r.due / L))}/lần</small>` : ''}</td><td><span class="cl-st ${r.st}">${collectSel.set.has(r.c.id) && !r.ok ? '☑ ' : ''}${r.tx}</span></td></tr>`;
   const hb = (S.bills || []).find(x => x.dayId === d.id && x.k === k && !x.huy);
   return `<div class="card cl-card">
