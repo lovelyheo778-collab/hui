@@ -377,7 +377,7 @@ function chanStats(s, day, chan) {
   let due = 0; for (let k = 1; k <= done; k++) due += dueOf(s, day, chan, k);
   const paid = paidOf(s, chan.id);
   const recv = w ? receiveOf(s, day, w, chan.id).net : 0, hk1 = day.loai === 'hotky1'; // hốt kỳ 1: mọi chân đã nhận tiền từ đầu → chân chết
-  const duong = w || hk1 || chan.pass ? 0 : paid;
+  const duong = w || hk1 || chan.pass ? 0 : Math.max(0, paid - (done >= 1 ? thaoK1(day, 1) : 0)); // hụi sống không tính tiền thảo kỳ 1 (tiền của chủ hụi)
   const am = hk1 ? day.soKy * day.gop - paid : w ? (day.soKy - w) * day.gop - paidAfter(s, day, chan, w) : 0;
   const paidDone = s.pays.filter(p => p.chanId === chan.id && !(p.k > done)).reduce((a2, p) => a2 + p.amount, 0); // tiền đóng trước / tất toán cho kỳ sau không trừ vào nợ hiện tại
   return { due, paid, debt: due - paidDone, won: w, recv, duong, am: Math.max(0, am), song: !w && !hk1 };
