@@ -41,7 +41,7 @@ const BUOI = { sang: '☀️ Sáng', chieu: '🌤️ Chiều' };
 let S;
 let HOTRO = null; // quản lý đang vào sửa dữ liệu của 1 chủ hụi: { uid, ten, unsub }
 const ownUid = () => HOTRO ? HOTRO.uid : fbUser.uid;
-function save() { if (!HOTRO) localStorage.setItem('hui_demo_v1', JSON.stringify(S)); cloudPush(); }
+function save() { if (!HOTRO) { localStorage.setItem('hui_demo_v1', JSON.stringify(S)); localStorage.setItem('hui_dirty', String(Date.now())); } cloudPush(); } // hui_dirty: còn thay đổi chưa lên máy chủ → không để bản cũ trên máy chủ ghi đè
 function load() {
   try { S = JSON.parse(localStorage.getItem('hui_demo_v1')); } catch (e) { S = null; }
   if (!S || !S.v) { S = seed(); localStorage.setItem('hui_demo_v1', JSON.stringify(S)); }
@@ -664,7 +664,7 @@ R.home = () => {
   const running = S.days.filter(d => d.trangThai === 'chay' && doneKy(S, d) < d.soKy);
   const mems = new Set(S.chans.map(c => c.memberId)).size;
   const thu = S.pays.reduce((a, p) => a + p.amount, 0);
-  const chi = S.kys.reduce((a, k) => { const d = day(k.dayId); return a + receiveOf(S, d, k.k, k.chanId).net; }, 0);
+  const chi = S.kys.reduce((a, k) => { const d = day(k.dayId); return d ? a + receiveOf(S, d, k.k, k.chanId).net : a; }, 0);
   const tiles = [['📝', 'Tạo dây hụi', '#/create'], ['📋', 'Danh sách<br>dây hụi', '#/days'], ['👭', 'Hụi viên', '#/members'], ['📒', 'Công nợ', '#/debt/' + S.days[0]?.id],
     ['🎡', 'Vòng quay<br>Bốc thăm', '#/wheel/' + (S.days[1] || S.days[0])?.id], ['🧾', 'Phiếu<br>giao hụi', '#/giaohui'], ['⚖️', 'Tất toán<br>hụi viên', '#/tattoan/' + (S.chans[0]?.memberId || '')], ['🗓️', 'Lịch khui<br>& đóng hụi', '#/lich'], ['📊', 'Xuất Excel<br>Thống kê', '!Xuất Excel'], ['🧑‍🤝‍🧑', 'Dây hụi<br>× Hụi viên', '#/dayhv']];
   return `
@@ -2272,11 +2272,17 @@ var CLOUD = !!(window.FB && window.FB_CONFIG);
 var fbAuth, fbDb, fbUser = null, fbReady = !CLOUD, fbUnsub = null, fbTimer = null, fbState = '', fbLastT = 0, fbDefer = false;
 const DEV_ID = localStorage.getItem('hui_dev') || (() => { const x = Math.random().toString(36).slice(2); localStorage.setItem('hui_dev', x); return x; })();
 function fbSet(x) { fbState = x; const el = $('#fbState'); if (el) el.textContent = x; }
+// nén dữ liệu (gzip) để không vượt giới hạn 1MB của máy chủ – dữ liệu lớn trước đây không lưu lên được → tải lại app bị mất dây mới nhập
+async function zipStr(str) { if (!window.CompressionStream) return ''; try { const buf = new Uint8Array(await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); let b = ''; for (let i = 0; i < buf.length; i += 0x8000) b += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000)); return btoa(b); } catch (e) { return ''; } }
+async function unzipStr(z) { const bin = Uint8Array.from(atob(z), c => c.charCodeAt(0)); return await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
+async function docData(x) { if (!x) return ''; if (x.z) try { return await unzipStr(x.z); } catch (e) { console.warn('unzip', e); } return x.data || ''; }
+const coData = x => !!(x && (x.data || x.z));
 function cloudPush() {
   if (!CLOUD || !fbUser) return; clearTimeout(fbTimer); fbSet('⏳ Đang lưu…');
-  fbTimer = setTimeout(async () => { const data = JSON.stringify(S), t = Date.now();
-    if (data.length > 950000) return fbSet('⚠️ Dữ liệu quá lớn (ảnh QR) – chưa đồng bộ được');
-    try { await FB.setDoc(FB.doc(fbDb, 'owners', ownUid()), { data, t, dev: DEV_ID }); if (HOTRO) HOTRO.t = t; else fbLastT = t; fbSet('☁️ Đã đồng bộ'); hvPublish(); } catch (e) { fbSet('⚠️ Chưa lưu lên máy chủ – kiểm tra mạng'); } }, 600);
+  fbTimer = setTimeout(async () => { const raw = JSON.stringify(S), t = Date.now(), z = await zipStr(raw);
+    const doc = { data: raw.length <= 600000 || !z ? raw : '', z, t, dev: DEV_ID };
+    if (doc.data.length + z.length > 1000000) return fbSet('⚠️ Dữ liệu quá lớn (ảnh QR / hình nền) – chưa đồng bộ được, hãy dùng hình nhỏ hơn');
+    try { await FB.setDoc(FB.doc(fbDb, 'owners', ownUid()), doc); if (HOTRO) HOTRO.t = t; else { fbLastT = t; if (JSON.stringify(S) === raw) localStorage.removeItem('hui_dirty'); } fbSet('☁️ Đã đồng bộ'); hvPublish(); } catch (e) { console.warn('push', e); fbSet('⚠️ Chưa lưu lên máy chủ – kiểm tra mạng'); } }, 600);
 }
 /* ---- APP HỤI VIÊN: gửi dữ liệu của từng hụi viên (theo SĐT) + nhận xác nhận / báo chuyển khoản ---- */
 function normPhone(p) { let d = String(p || '').replace(/[^\dx+]/gi, ''); if (/x/i.test(d)) return ''; d = d.replace(/^\+/, ''); if (/^84\d{9}$/.test(d)) return '+' + d; if (/^0\d{9}$/.test(d)) return '+84' + d.slice(1); return ''; }
@@ -2310,9 +2316,9 @@ function hvActsListen(ouid) { if (hvActsUnsub) hvActsUnsub(); hvPublish();
 window.xemBaoCK = () => { const ls = S.hvBao || [];
   modal(`${cardH('💸', 'Hụi viên báo đã chuyển khoản')}${ls.length ? ls.map(x => { const m = member(x.mid); return `<div class="pay-line"><span><b>${esc(m ? m.name : '?')}</b> · ${money(x.tien)}<br><small>${fdate(x.t)} ${ftime(x.t).slice(0, 5)}${x.note ? ' · ' + esc(x.note) : ''}</small></span><span class="row" style="gap:4px"><button class="btn btn-pink btn-sm" onclick="closeModal();go('#/bill/${x.mid}')">Xem</button><button class="btn btn-white btn-sm" onclick="S.hvBao=S.hvBao.filter(y=>y.id!=='${x.id}');save();closeModal();render();xemBaoCK()">✔ Xong</button></span></div>`; }).join('') : '<div class="empty">Chưa có báo chuyển khoản</div>'}
   <div class="f-note">Hụi viên bấm "Báo đã chuyển khoản" trong App Hụi Viên. Kiểm tra tài khoản rồi ghi nhận thu tiền như bình thường, sau đó bấm ✔ Xong.</div><button class="btn btn-white mt" style="width:100%" onclick="closeModal()">Đóng</button>`); };
-function fbApply(x) { // nhận dữ liệu từ máy chủ
-  if (localStorage.getItem('hui_demo_v1') && !localStorage.getItem('hui_truoc_dong_bo')) localStorage.setItem('hui_truoc_dong_bo', localStorage.getItem('hui_demo_v1')); // giữ bản cũ của máy này phòng khi cần
-  S = JSON.parse(x.data); fixS(); localStorage.setItem('hui_demo_v1', x.data); fbLastT = x.t || 0;
+function fbApply(x, data) { // nhận dữ liệu từ máy chủ (data: chuỗi đã giải nén)
+  try { if (localStorage.getItem('hui_demo_v1') && !localStorage.getItem('hui_truoc_dong_bo')) localStorage.setItem('hui_truoc_dong_bo', localStorage.getItem('hui_demo_v1')); } catch (e) { localStorage.removeItem('hui_truoc_dong_bo'); } // giữ bản cũ của máy này phòng khi cần (bỏ qua nếu đầy bộ nhớ)
+  S = JSON.parse(data); fixS(); localStorage.setItem('hui_demo_v1', data); localStorage.removeItem('hui_dirty'); fbLastT = x.t || 0;
 }
 const fbBusy = () => /^#\/create/.test(location.hash) || ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement && document.activeElement.tagName) || $('.modal-bg');
 if (CLOUD && !window.HV) {
@@ -2321,8 +2327,10 @@ if (CLOUD && !window.HV) {
   FB.onAuthStateChanged(fbAuth, async u => {
     if (fbUnsub) { fbUnsub(); fbUnsub = null; } fbUser = u;
     if (u) { fbSet('⏳ Đang tải dữ liệu…'); await resetNhan(fbDb, u, 'chu'); const ref = FB.doc(fbDb, 'owners', u.uid);
-      try { const sn = await FB.getDoc(ref); if (sn.exists() && sn.data().data) { fbApply(sn.data()); S.uid = u.uid; fbSet('☁️ Đã đồng bộ'); } else { if (S.uid !== u.uid) { S = emptyS(); S.uid = u.uid; } if ((u.email || '').endsWith(CHU_MAIL) && !S.owner.phone) S.owner.phone = u.email.replace(CHU_MAIL, ''); localStorage.setItem('hui_demo_v1', JSON.stringify(S)); cloudPush(); } } catch (e) { fbSet('⚠️ Không tải được dữ liệu – kiểm tra mạng'); }
-      fbUnsub = FB.onSnapshot(ref, sn => { const x = sn.data(); if (HOTRO || !x || !x.data || x.dev === DEV_ID || (x.t || 0) <= fbLastT) return; fbApply(x); fbSet('☁️ Đã đồng bộ');
+      try { const sn = await FB.getDoc(ref), x = sn.exists() ? sn.data() : null, dirty = +localStorage.getItem('hui_dirty') || 0;
+        if (coData(x) && dirty > (x.t || 0) && S.uid === u.uid && (S.days || []).length) { fbLastT = x.t || 0; cloudPush(); fbSet('⏳ Đang lưu thay đổi chưa đồng bộ…'); } // máy này có thay đổi mới hơn máy chủ (chưa lưu lên được) → giữ, đẩy lên
+        else if (coData(x)) { fbApply(x, await docData(x)); S.uid = u.uid; fbSet('☁️ Đã đồng bộ'); } else { if (S.uid !== u.uid) { S = emptyS(); S.uid = u.uid; } if ((u.email || '').endsWith(CHU_MAIL) && !S.owner.phone) S.owner.phone = u.email.replace(CHU_MAIL, ''); localStorage.setItem('hui_demo_v1', JSON.stringify(S)); cloudPush(); } } catch (e) { fbSet('⚠️ Không tải được dữ liệu – kiểm tra mạng'); }
+      fbUnsub = FB.onSnapshot(ref, async sn => { const x = sn.data(); if (HOTRO || !coData(x) || x.dev === DEV_ID || (x.t || 0) <= fbLastT) return; const dt = await docData(x); if ((x.t || 0) <= fbLastT) return; fbApply(x, dt); fbSet('☁️ Đã đồng bộ');
         if (fbBusy()) { fbDefer = true; toast('🔄 Có dữ liệu mới từ máy khác – sẽ hiện khi bạn xong thao tác'); } else { render(); toast('🔄 Đã cập nhật dữ liệu từ máy khác'); } });
     }
     if (u) hvActsListen(u.uid);
@@ -2391,9 +2399,9 @@ R.admin = () => { if (!licAdmin()) return `${header('App Chủ Hụi', '🛡️ 
 /* 🔧 Quản lý vào xem / sửa dữ liệu của chủ hụi (chủ hụi thấy dòng "Quản lý hỗ trợ" trong nhật ký) */
 window.admVao = uid => { const x = (ADM.list || []).find(y => y.uid === uid); if (!x || !licAdmin()) return; const ten = x.acc || x.name || x.email || uid;
   askConfirm(`Vào xem và sửa dữ liệu của chủ hụi ${ten}? Mọi thay đổi lưu thẳng vào tài khoản của họ.`, async () => { toast('⏳ Đang tải dữ liệu chủ hụi…');
-    try { const ref = FB.doc(fbDb, 'owners', uid), sn = await FB.getDoc(ref); if (!sn.exists() || !sn.data().data) return toast('⚠️ Tài khoản này chưa có dữ liệu');
-      clearTimeout(fbTimer); HOTRO = { uid, ten, t: sn.data().t || 0 }; S = JSON.parse(sn.data().data); fixS(); appThKey = '';
-      HOTRO.unsub = FB.onSnapshot(ref, s2 => { const d = s2.data(); if (!HOTRO || !d || !d.data || d.dev === DEV_ID || (d.t || 0) <= HOTRO.t) return; HOTRO.t = d.t; S = JSON.parse(d.data); fixS(); render(); toast('🔄 Chủ hụi vừa cập nhật dữ liệu'); });
+    try { const ref = FB.doc(fbDb, 'owners', uid), sn = await FB.getDoc(ref); if (!sn.exists() || !coData(sn.data())) return toast('⚠️ Tài khoản này chưa có dữ liệu');
+      clearTimeout(fbTimer); HOTRO = { uid, ten, t: sn.data().t || 0 }; S = JSON.parse(await docData(sn.data())); fixS(); appThKey = '';
+      HOTRO.unsub = FB.onSnapshot(ref, async s2 => { const d = s2.data(); if (!HOTRO || !coData(d) || d.dev === DEV_ID || (d.t || 0) <= HOTRO.t) return; HOTRO.t = d.t; const dt = await docData(d); if (!HOTRO) return; S = JSON.parse(dt); fixS(); render(); toast('🔄 Chủ hụi vừa cập nhật dữ liệu'); });
       log('Quản lý hỗ trợ', 'Vào kiểm tra / chỉnh sửa dữ liệu'); save(); go('#/home'); render(); toast('🔧 Đang sửa dữ liệu của ' + ten);
     } catch (e) { HOTRO = null; toast('⚠️ Không mở được (' + (e.code || e) + ') – cần cập nhật luật Firebase'); } }); };
 window.admThoat = () => { if (!HOTRO) return; clearTimeout(fbTimer); const ten = HOTRO.ten, push = async () => { try { if (HOTRO.unsub) HOTRO.unsub(); } catch (e) {} location.hash = '#/admin'; location.reload(); };
@@ -2588,9 +2596,9 @@ window.quenMail = async () => { const em = ($('#qmEmail').value || '').trim().to
 async function resetNhan(db, u, app) { if (!CLOUD || !u || !u.email) return null;
   try { const rr = FB.doc(db, 'reset', u.email), r = await FB.getDoc(rr); if (!r.exists()) return null; const x = r.data(); if (!x.old || x.old === u.uid || x.moi === u.uid) return null;
     const col = app === 'chu' ? 'owners' : 'hvself', o = await FB.getDoc(FB.doc(db, col, x.old)), me = await FB.getDoc(FB.doc(db, col, u.uid));
-    if (o.exists() && !(me.exists() && me.data().data)) await FB.setDoc(FB.doc(db, col, u.uid), Object.assign({}, o.data(), { dev: 'reset', t: Date.now() }));
+    if (o.exists() && !(me.exists() && coData(me.data()))) await FB.setDoc(FB.doc(db, col, u.uid), Object.assign({}, o.data(), { dev: 'reset', t: Date.now() }));
     try { const lo = await FB.getDoc(FB.doc(db, 'lic', x.old)), lm = FB.doc(db, 'lic', u.uid); if (lo.exists() && !lo.data().cu && !(await FB.getDoc(lm)).exists()) { await FB.setDoc(lm, lo.data()); await FB.setDoc(FB.doc(db, 'lic', x.old), { cu: true }, { merge: true }); } } catch (e) { console.warn('reset lic', e); }
-    if (app === 'chu' && o.exists()) try { const S0 = JSON.parse(o.data().data); for (const m of S0.members || []) { const ph = normPhone(m.phone); if (ph) try { await FB.deleteDoc(FB.doc(db, 'hv', ph, 'chu', x.old)); } catch (_) {} } } catch (e) { console.warn('reset hv', e); }
+    if (app === 'chu' && o.exists()) try { const S0 = JSON.parse(await docData(o.data())); for (const m of S0.members || []) { const ph = normPhone(m.phone); if (ph) try { await FB.deleteDoc(FB.doc(db, 'hv', ph, 'chu', x.old)); } catch (_) {} } } catch (e) { console.warn('reset hv', e); }
     await FB.setDoc(rr, { moi: u.uid }, { merge: true });
     setTimeout(() => toast('✅ Đã chuyển dữ liệu cũ về tài khoản mới'), 800); return x.old;
   } catch (e) { console.warn('reset', e); return null; } }
