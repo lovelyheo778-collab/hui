@@ -787,3 +787,4 @@ body.al-tethong .hv-top .t3{display:none}body.al-tethong .hv-top{min-height:140p
 /* Tết hồng nền sáng: chữ đỏ đậm cho dễ đọc */
 .tt-v2 .tt-sang .tt-top,.tt-v2 .tt-sang .tt-ngay,.tt-v2 .tt-sang .tt-foot,.tt-sang .tt-top,.tt-sang .tt-chu-y,.tt-sang .bb-ky,.tt-v2 .tt-sang .bb-ky i{color:#9e1030!important;text-shadow:0 1px 0 #fff!important}
 .tt-sang h2{color:#d81b3c!important;text-shadow:0 2px 0 #fff,0 3px 6px #d81b3c33!important}
+.tt-v2 .tt-box.tk-box3{grid-template-columns:1.3fr 1fr 1.1fr;background:#fff}
