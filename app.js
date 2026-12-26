@@ -48,6 +48,7 @@ function load() {
   fixS();
 }
 function fixS() {
+  if (!window.HV && S.owner && !S.owner.tet27) { S.owner.billTheme = 'tethong'; S.owner.tet27 = 1; } // 🧧 mặc định Tết hồng cho mọi tài khoản (1 lần – sau đó tự đổi được)
   S.days.forEach(d => { d.buoi = [...new Set((d.buoi || []).map(b => b === 'toi' ? 'chieu' : b))]; if (!d.buoi.length) d.buoi = ['sang']; if (d.loai === 'hotky1') d.thucNhan = hk1Tong(d) - hk1Thao(d) - (d.tienDan || 0); }); // chỉ còn buổi sáng / chiều
 }
 function log(action, detail) { S.logs.unshift({ t: Date.now(), who: S.owner.name, action, detail }); }
@@ -1797,7 +1798,7 @@ const BILL_LE = { tethong: ['Tết hồng – Vạn Sự Như Ý', '#e0284f', '#
   dem: ['Bầu trời sao', '#3949ab', '#ffb300', '#c5cae9', '#f7f8ff', '#dfe3fb', '#eef0ff', 'radial-gradient(circle,#ffffff 0 1.5px,transparent 2.5px) 0 0/46px 46px,radial-gradient(circle,#fff59d 0 1px,transparent 2px) 23px 23px/46px 46px,linear-gradient(180deg,#1a237e,#4a148c)', ['🌙', '⭐'], '⭐ 🌙 ✨ ☁️ 🪐 ⭐ 🌙 ✨ ☁️ 🪐 ⭐ 🌙 ✨ ☁️ 🪐 ⭐ 🌙', 'Chúc bạn ngủ ngon, mơ đẹp', '', 'cute'] };
 const LE_BAY = { tethong: '@meo @hoadao @denlong @lixi @hoamai @banhchung @dongxu @tho @caudoi @cayquat @phaohoa @tuitien @thoivang @begai @ngua @trong @phao @nutthat @mamqua @banhtet', tet: '🏮 🧧 🌸 🌼 🐉 💰', noel: '❄️ 🎄 ⛄ 🎁 🦌 🔔', t304: '⭐ 🇻🇳 🕊️ 🎈 🎉', t29: '🇻🇳 ⭐ 🎆 🎈 🎉', trungthu: '🏮 🥮 🌕 🐇 ⭐', t83: '🌷 💐 🌸 💗 🦋', t2010: '🌹 💝 🎀 🌸 🦋', hoa: '🌸 🌼 🌷 🌺 💮 🦋', la: '🍃 🌿 🍀 🌱 🐞', bien: '🐠 🐚 🐳 🦀 🐙 🫧', dongvat: '🐱 🐶 🐰 🐼 🐻 🐥 🐾', hoathinh: '🦄 🌈 ⭐ 🧸 🍭 ☁️ 💫', keo: '🍭 🍬 🧁 🍩 🍓 🍦', dem: '⭐ 🌙 ✨ ☁️ 🪐 💫' };
 const BILL_DC = { hiendai: ['✨', 'Hiện đại'], codien: ['📜', 'Cổ điển'], thiep: ['💌', 'Thiệp góc hoa'], ruybang: ['🎀', 'Ruy băng'], khung: ['🖼️', 'Khung hoa văn'], toigian: ['⬜', 'Tối giản'], sotay: ['📒', 'Giấy kẻ dòng'], tem: ['🎫', 'Vé răng cưa'], bong: ['🫧', 'Bong bóng'], sticker: ['🏷️', 'Nhãn dán'], chambi: ['🔴', 'Chấm bi'], neon: ['💡', 'Đèn neon'], kinh: ['🪟', 'Kính mờ'], ren: ['🧶', 'Viền ren'], washi: ['🩹', 'Băng dính'] };
-const billDc = () => BILL_DC[S.owner.billDecor] ? S.owner.billDecor : 'hiendai';
+const billDc = () => S && S.owner && BILL_DC[S.owner.billDecor] ? S.owner.billDecor : 'hiendai';
 const billTh = () => (window.HV && BILL_LE[leKey()]) || BILL_LE[S.owner.billTheme] || BILL_TH[S.owner.billTheme] || BILL_TH.tim;
 const billStyle = () => { const o = S.owner, t = billTh(); return `--b2a:${t[1]};--b2b:${t[2]};--b2line:${t[3]};--b2l:${t[4]};--b2s:${t[5]};--b2n:${t[6]};--b2t:${t[11] || t[2]};${o.billBg ? `background-image:url(${o.billBg})` : t[7] ? `background:${t[7]}` : ''}`; };
 const KCOL_A = '9b4fe0 6c1fb5 4a1185 efe3ff d9c2f5 f3e6ff ead6ff f6e8ff a95ef0 6d22b8 4d1189 9a4ee3 6a20b3 a65cf0 6a1fb3 a359ec 6c22b6 f4e9ff d6bdf3 f6eeff dcc6f6 b06cf2 7426c0 9a4fe2 6d23b7 eadcf9 fbf6ff f3eaff cdb2ef f1e6ff fbe6ff 8c2ad6 e3d0f7 f6ecff c9a6ee eadcf7 f4eaff e1ccf8 f3e4ff a03be0 c05cf0 fbf2ff e2c4fa f4f2f8 cfcad8 c9b6e0 fbf7ff efe4fb 8e2de2 2b1546 eee3f5 1d1030 6b5a80'.split(' '), KCOL_B = 'ff7fc0 e8288a ff73b4 e0287f ffe9f4 ffe3ef ff8ac6 b0156a ffe6f2 a3125e fff0fa f5bde0 f5a8d6 c2185b fff0f7 ffe3f1 e94fa1 d81b60'.split(' ');

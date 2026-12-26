@@ -21,6 +21,7 @@ if (CLOUD) { localStorage.removeItem('hv_demo'); localStorage.removeItem('hv_tes
 const hvPhone = () => hvSelf() ? normPhone(selfDB().acc.phone) : hvTest() ? hvTest() : hvDemo() ? '+84974040299' : (hvUser && hvUser.phoneNumber) || '';
 const phoneVN = p => String(p || '').replace(/^\+84/, '0').replace(/(\d{4})(\d{3})(\d+)/, '$1 $2 $3');
 const LS = (k, v) => v === undefined ? (() => { try { return JSON.parse(localStorage.getItem('hv_' + k)); } catch (e) { return null; } })() : localStorage.setItem('hv_' + k, JSON.stringify(v));
+if (!LS('tet27')) { LS('theme', 'tethong'); LS('tet27', 1); } // 🧧 mặc định Tết hồng (1 lần – sau đó tự đổi được)
 const D0 = () => { const x = new Date(); x.setHours(0, 0, 0, 0); return x; };
 const dkey = d => { d = new Date(d); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
 const sameDay = (a, b) => dkey(a) === dkey(b);
