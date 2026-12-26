@@ -1833,6 +1833,7 @@ R._bill = (mid) => {
   const m = member(mid); if (!m) return R.members();
   const { gs, mode } = billGroups(mid); const g = gs.find(x => x.key === billSel[mid]) || gs[0]; const gi = gs.indexOf(g);
   const { lines, tot, phs, phT, net } = g;
+  const ALL = billData(mid), T = ALL.tot; // số dây / âm dương: tính toàn bộ dây của hụi viên, kể cả khi chia nhiều bill
   const bank = g.bank;
   const today = new Date();
   const sm = (v, c) => `<td class="${c || ''}">${v}</td>`;
@@ -1854,7 +1855,7 @@ R._bill = (mid) => {
     ${billTh()[9] ? `<div class="b2-deco">${billTh()[9]}</div>` : ''}
     <table class="b2"><tr><td class="b2-name" colspan="11">${esc(m.name.toUpperCase())}${m.phone ? ` <small>· ${esc(m.phone)}</small>` : ''}${gs.length > 1 ? `<div class="b2-sub">Bill ${gi + 1}/${gs.length} · ${esc(g.ten)}</div>` : ''}</td></tr></table>
     <table class="b2 b2-sum"><tr><th>Số dây</th><th>Số chân</th><th>Chết</th><th>Sống</th><th>Hụi sống<br><small>(Dương)</small></th><th>Hụi chết<br><small>(Âm)</small></th><th>Cân bằng<br><small>(Âm/Dương)</small></th><th>Thăm sống</th></tr>
-      <tr><td>${lines.length}</td><td>${tot.chan}</td><td class="c-red">${tot.chet}</td><td class="c-green">${tot.song}</td><td class="c-green">${money(tot.duong)}</td><td class="c-red">${money(tot.am)}</td><td class="${tot.duong - tot.am < 0 ? 'c-red' : 'c-blue'}">${sMoney(tot.duong - tot.am)}</td><td class="c-blue">${money(thamV)}</td></tr></table>
+      <tr><td>${ALL.lines.length}</td><td>${T.chan}</td><td class="c-red">${T.chet}</td><td class="c-green">${T.song}</td><td class="c-green">${money(T.duong)}</td><td class="c-red">${money(T.am)}</td><td class="${T.duong - T.am < 0 ? 'c-red' : 'c-blue'}">${sMoney(T.duong - T.am)}</td><td class="c-blue">${money(thamV)}</td></tr></table>
     <table class="b2 b2-main"><tr><th>#</th><th>Dây hụi</th><th>Số tiền</th><th>Kỳ</th><th>Ngày khui</th><th>Thăm</th><th>Chết</th><th>Sống</th><th>Tiền đóng</th><th>Tiền hốt</th><th>Ghi chú</th></tr>
       ${hui.map(l => row(l, ++n)).join('')}${gop.length ? `<tr class="sec"><td colspan="11">HỤI GÓP</td></tr>${gop.map(l => row(l, ++n)).join('')}` : ''}${an ? `<tr><td colspan="11" class="note" style="text-align:center;color:#888">Ẩn ${an} dây chưa tới ngày đóng (0đ)</td></tr>` : ''}${lines.length ? '' : '<tr><td colspan="11" class="empty">Hụi viên chưa tham gia dây nào</td></tr>'}
       ${phs.map(x => `<tr class="phat"><td>⏰</td><td class="l" colspan="7"><b class="c-red">Phạt đóng trễ – bill ngày ${ngayTxt(x.ngay)}</b> <small>(chốt ${x.gio} · trễ: ${esc(dsDay(x))})</small></td><td class="c-red b">${money(x.tien)}</td><td></td><td class="note">Phạt 1 lần / tổng bill</td></tr>`).join('')}
