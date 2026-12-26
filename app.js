@@ -556,9 +556,23 @@ window.nhacDongHV = mid => { closeModal(); go('#/bill/' + mid); setTimeout(() =>
 // Bill hụi viên → hình ảnh (gửi Zalo / lưu hình)
 let h2cP = null;
 const loadH2C = () => h2cP = h2cP || new Promise((ok, no) => { if (window.html2canvas) return ok(); const sc = document.createElement('script'); sc.src = 'vendor/html2canvas.min.js'; sc.onload = ok; sc.onerror = () => { h2cP = null; no(new Error('load')); }; document.head.appendChild(sc); });
+// Gắn biểu tượng lễ vào CHỖ TRỐNG của hình (lề, góc, khoảng giữa các ô): ô lưới nào toàn màu nền (giống màu ở mép trái/phải cùng hàng) thì được trang trí
+function leRai(g, cv, oy, s, bay) { let D; try { D = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; } catch (e) { return; }
+  const W = cv.width, H = cv.height, c = Math.max(24, Math.round(40 * s)), nx = Math.floor(W / c), ny = Math.floor(H / c), st = Math.max(3, Math.round(c / 8)), free = [];
+  for (let j = 0; j < ny; j++) { const pm = new Map(), y0 = j * c; for (let y = y0; y < y0 + c; y += 2) for (let x = 0; x < Math.round(10 * s); x += 2) [x, W - 1 - x].forEach(xx => { const i = (y * W + xx) * 4; pm.set((D[i] >> 2) << 12 | (D[i + 1] >> 2) << 6 | (D[i + 2] >> 2), [D[i], D[i + 1], D[i + 2]]); });
+    const pal = [...pm.values()], bg = (i) => { const r = D[i], g2 = D[i + 1], b = D[i + 2]; for (const p of pal) if (Math.abs(p[0] - r) + Math.abs(p[1] - g2) + Math.abs(p[2] - b) <= 14) return true; return false; }; /* đúng màu nền (không phải ô trắng, chữ) */
+    free.push([]); for (let i = 0; i < nx; i++) { let n = 0, ok = 0; for (let y = y0 + 1; y < y0 + c; y += st) for (let x = i * c + 1; x < i * c + c; x += st) { n++; if (bg((y * W + x) * 4)) ok++; } free[j].push(ok >= n * 0.97); } }
+  const fits = (i, j, k) => { if (i + k > nx || j + k > ny) return false; for (let b = j; b < j + k; b++) for (let a = i; a < i + k; a++) if (!free[b][a]) return false; return true; };
+  const take = (i, j, k) => { for (let b = Math.max(0, j - 1); b < Math.min(ny, j + k + 1); b++) for (let a = Math.max(0, i - 1); a < Math.min(nx, i + k + 1); a++) free[b][a] = false; };
+  const em = (t, x, y, z) => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${z}px 'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif`; g.fillText(t, x, y); g.textBaseline = 'alphabetic'; };
+  let n = 0; const max = Math.max(8, Math.min(40, Math.round(nx * ny / 22)));
+  g.save(); g.globalAlpha = 0.92;
+  [4, 3, 2].forEach(k => { for (let j = 0; j < ny && n < max; j++) for (let i0 = 0; i0 < nx && n < max; i0++) { const i = (j % 2) ? nx - 1 - i0 : i0; if (!fits(i, j, k)) continue;
+    if ((i * 7 + j * 13) % 3 && k < 4) continue; take(i, j, k); em(bay[n % bay.length], (i + k / 2) * c, oy + (j + k / 2) * c, k * c * 0.78); n++; } });
+  g.restore(); }
 // 🎉 Khung trang trí theo chủ đề Lễ/Tết & dễ thương cho MỌI hình gửi đi: dải đầu (thông tin chủ hụi + biểu tượng lễ) và dải cuối (lời chúc)
 function leKhung(cv, o = {}) { const key = S.owner.billTheme, le = BILL_LE[key]; if (!le || !cv) return cv;
-  const W = cv.width, s = W / 1080, info = o.info !== false, HH = Math.round((info ? 340 : 230) * s), FH = Math.round(140 * s);
+  const W = cv.width, s = W / 1080, info = o.info !== false, HH = Math.round((info ? 400 : 250) * s), FH = Math.round(150 * s);
   const out = document.createElement('canvas'); out.width = W; out.height = HH + cv.height + FH; const g = out.getContext('2d');
   const lg = (le[7].match(/linear-gradient\([^)]*\)[^,]*$/) || [le[7]])[0], cols = (lg.match(/#[0-9a-f]{6}|#[0-9a-f]{3}\b/gi) || [le[1], le[2]]);
   const lum = c => { c = c.replace('#', ''); if (c.length === 3) c = c.split('').map(x => x + x).join(''); const v = [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16)); return (v[0] * 299 + v[1] * 587 + v[2] * 114) / 1000; };
@@ -568,16 +582,16 @@ function leKhung(cv, o = {}) { const key = S.owner.billTheme, le = BILL_LE[key];
   const tx = (t, x, y, f, al = 'left', mw) => { g.textAlign = al; g.font = f; g.fillStyle = mau; g.shadowColor = sang ? 'transparent' : 'rgba(0,0,0,.35)'; g.shadowBlur = 6 * s; if (mw) { let fs = parseFloat(f.match(/(\d+(\.\d+)?)px/)[1]); while (g.measureText(t).width > mw && fs > 12) { fs -= 1; g.font = f.replace(/\d+(\.\d+)?px/, fs + 'px'); } } g.fillText(t, x, y); g.shadowBlur = 0; };
   const em = (t, x, y, z) => { g.textAlign = 'center'; g.shadowBlur = 0; g.font = `${z * s}px 'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif`; g.fillText(t, x, y); };
   const bay = (LE_BAY[key] || le[8].join(' ')).split(' '), F = "Nunito, sans-serif", FB = "'Baloo 2', Nunito, sans-serif";
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, out.height); band(0, HH); g.drawImage(cv, 0, HH); band(HH + cv.height, FH);
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, out.height); band(0, HH); g.drawImage(cv, 0, HH); leRai(g, cv, HH, s, bay); band(HH + cv.height, FH);
   g.fillStyle = '#f5c542'; g.fillRect(0, HH - 5 * s, W, 5 * s); g.fillRect(0, HH + cv.height, W, 5 * s);
   g.save(); g.globalAlpha = 0.9; em(le[9], W / 2, 52 * s, 34); g.restore();
-  if (info) { const o2 = S.owner, bk = S.banks.find(b => b.def) || S.banks[0], mw = W * 0.5; let y = 128 * s;
+  if (info) { const o2 = S.owner, bk = S.banks.find(b => b.def) || S.banks[0], mw = W * 0.5; let y = 178 * s;
     tx('Chủ hụi: ' + (o2.shop || o2.name || ''), 40 * s, y, `800 50px ${FB}`.replace('50px', 50 * s + 'px'), 'left', mw); y += 50 * s;
     [o2.phone && 'SĐT: ' + o2.phone, o2.address && 'ĐC: ' + o2.address, bk && bk.no && `${bk.bank} · STK: ${bk.no}`].filter(Boolean).forEach(l => { tx(l, 40 * s, y, `700 ${30 * s}px ${F}`, 'left', mw); y += 42 * s; });
-    (o.tag ? [o.tag] : []).concat(['Ngày: ' + fdate(new Date())]).forEach((l, i) => tx(l, W - 36 * s, (110 + i * 42) * s, `800 ${30 * s}px ${F}`, 'right', W * 0.36));
-    em(le[8][0], W * 0.66, HH - 34 * s, 150); em(le[8][1], W * 0.86, HH - 30 * s, 128); em(bay[2] || bay[0], W * 0.54, HH - 30 * s, 58); em(bay[3] || bay[1], W * 0.965, HH - 110 * s, 46);
-  } else { em(le[8][0], W * 0.12, HH - 40 * s, 120); em(le[8][1], W * 0.88, HH - 40 * s, 120); tx(le[10] || le[0], W / 2, HH * 0.62, `800 ${44 * s}px ${FB}`, 'center', W * 0.62); }
-  const fy = HH + cv.height; em(bay[2] || bay[0], 70 * s, fy + FH - 34 * s, 80); em(bay[0], W - 70 * s, fy + FH - 34 * s, 80);
+    (o.tag ? [o.tag] : []).concat(['Ngày: ' + fdate(new Date())]).forEach((l, i) => tx(l, W - 36 * s, (160 + i * 42) * s, `800 ${30 * s}px ${F}`, 'right', W * 0.36));
+    em(le[8][0], W * 0.66, HH - 30 * s, 150); em(le[8][1], W * 0.86, HH - 26 * s, 128); em(bay[2] || bay[0], W * 0.555, HH - 26 * s, 58); em(bay[3] || bay[1], W * 0.965, HH - 120 * s, 46); em(bay[4] || bay[0], W * 0.76, HH - 150 * s, 40); em(bay[1], 60 * s, HH - 22 * s, 44); em(bay[5] || bay[2], 140 * s, HH - 28 * s, 34);
+  } else { em(le[8][0], W * 0.12, HH - 36 * s, 120); em(le[8][1], W * 0.88, HH - 36 * s, 120); em(bay[2] || bay[0], W * 0.25, HH - 24 * s, 44); em(bay[3] || bay[1], W * 0.75, HH - 24 * s, 44); tx(le[10] || le[0], W / 2, HH * 0.6, `800 ${44 * s}px ${FB}`, 'center', W * 0.62); }
+  const fy = HH + cv.height; em(bay[2] || bay[0], 70 * s, fy + FH - 34 * s, 80); em(bay[0], W - 70 * s, fy + FH - 34 * s, 80); em(bay[1], 170 * s, fy + FH - 26 * s, 46); em(bay[3] || bay[1], W - 170 * s, fy + FH - 26 * s, 46);
   tx(info ? (le[10] || le[0]) : (S.owner.shop || ''), W / 2, fy + FH * 0.62, `800 ${36 * s}px ${FB}`, 'center', W * 0.66);
   return out; }
 async function billHinh() { await loadH2C(); const b = $('.bill2') || $('.tt-sheet'); if (!b) throw new Error('nobill'); const f = b.parentElement, tf = b.style.transform, fh = f.style.height;
