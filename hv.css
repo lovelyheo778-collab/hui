@@ -282,3 +282,8 @@ html { background: #ffe9a8; } body.hvapp { min-height: 100vh; }
 .chu-tb td { vertical-align: middle; } .chu-tb .sub { font-size: 10px; color: #888; font-weight: 700; } .chu-ct { cursor: pointer; }
 .bn-cg { margin-top: 8px; background: #fbf6ea; border: 1px dashed #e2cfa3; border-radius: 10px; padding: 6px 8px; font-size: 11.5px; font-weight: 600; color: #5a4a30; line-height: 1.55; }
 .chu-tb tr.chet td { background: #fff0b0; } .chu-tb tr.chu-ct:not(.chet) td { background: #fff; }
+/* Tết hồng cho App Hụi Viên */
+body.hvapp.al-tethong { --h1: #ff5a7a; --h2: #d81b3c; --h3: #ffe3ea; --hbg1: #ffe6ee; --hbg2: #ffd3df; --hbd: #ffa9bd; --htx: #7a0f28; background: radial-gradient(circle at 12% 8%,#ffd1dc 0 80px,transparent 82px),radial-gradient(circle at 90% 18%,#ffeaa6 0 56px,transparent 58px),radial-gradient(circle,#ffffffb0 0 3px,transparent 4px) 0 0/40px 40px,linear-gradient(170deg,#ffe6ee,#ffd3df 55%,#ffe9cf) fixed !important; color: #3a0a18; }
+body.hvapp.al-tethong .hv-card { background: rgba(255,248,250,.93); box-shadow: 0 4px 14px rgba(216,27,60,.12); }
+body.hvapp.al-tethong .hv-it, body.hvapp.al-tethong .hv-tabs button:not(.on) { background: linear-gradient(180deg,#fffafc,#ffe9ef); }
+body.hvapp.al-tethong .hv-top .t3 { background: #fff8fa; }
