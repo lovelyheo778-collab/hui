@@ -1002,7 +1002,7 @@ function kyCards(d, chans, done) {
     const cg = ky && choGiao(d, k); const st = ky ? (cg ? ['Chờ giao tiền', 'o'] : nDong >= rows.length ? ['Đã kết thúc', 'gr'] : ['Đang diễn ra', 'g']) : k === done + 1 ? ['Kỳ tới', 'o'] : ['Sắp tới', 'p'];
     const bill = billOfKy(d.id, k);
     h += `<div class="kyc ${ky ? 'done' : k === done + 1 ? 'next' : ''}">
-      <div class="row between"><b class="kyc-t">Kỳ ${k} <span class="tag ${st[1]}">${st[0]}</span></b><button class="icon-btn ib-p" title="Thu tiền kỳ ${k}" onclick="collectKy['${d.id}']=${k};go('#/collect/${d.id}')">›</button></div>
+      <div class="row between"><b class="kyc-t">Kỳ ${k} <span class="tag ${st[1]}">${st[0]}</span></b><span class="row" style="gap:6px">${ky ? `<button class="icon-btn" title="Xóa kỳ ${k}" onclick="xoaKy('${d.id}',${k})">🗑️</button>` : ''}<button class="icon-btn ib-p" title="Thu tiền kỳ ${k}" onclick="collectKy['${d.id}']=${k};go('#/collect/${d.id}')">›</button></span></div>
       <div class="kyc-d">📅 ${ky ? 'Khui' : 'Lịch'} ${fdate(kyDate(d, k))}${d.loai === 'gop' ? ` · 💰 Giao ${fdate(ngayGiao(d, k))}` : ''}${d.loai === 'gop' && lanOf(d, k) > 1 ? `<br>🗓 Góp <b>${lanOf(d, k)} ${ckThang(d.chuKy) && !d.lanGop ? 'ngày' : 'lần'}</b> · ${money(Math.floor(d.gop / lanOf(d, k)))}/${ckThang(d.chuKy) && !d.lanGop ? 'ngày' : 'lần'}` : ''}</div>
       ${ky ? `<div class="row between kyc-m"><div>👑 <small>Người hốt hụi</small><br><b>${esc(memberName(c))}</b> <small>(chân ${c.stt})</small>${ky.tham ? `<br><small class="c-red">Thăm: ${money(ky.tham)}/chân</small>` : ''}${ky.nhuong ? '<br><small>🔁 nhận nhường</small>' : ''}</div><div style="text-align:right"><small>Thực nhận</small><br>${cg ? `<b class="kyc-wait">⏳ Hiện ngày ${fdate(ngayGiao(d, k))}</b>` : `<b class="c-green">${money(receiveOf(S, d, k, ky.chanId).net)}</b>`}</div></div>
         <div class="kyc-bar"><span style="width:${rows.length ? Math.round(nDong / rows.length * 100) : 100}%"></span></div>
@@ -1024,7 +1024,7 @@ function hk1Cards(d, chans) {
   for (let k = 1; k <= Math.min(n, d.soKy); k++) {
     const nDong = chans.filter(c => paidOf(S, c.id, k) >= d.gop).length, tre = chans.filter(c => (lateOf(S, d, c, k) || {}).tre).length;
     const qua = hanDong(d, k) < new Date(); const st = nDong >= chans.length && chans.length ? ['Đã thu đủ', 'gr'] : k === cur ? ['Đang góp', 'o'] : qua ? ['Còn thiếu', 'r'] : ['Sắp tới', 'p'];
-    h += `<div class="kyc ${k === cur ? 'next' : nDong >= chans.length ? 'done' : ''}"><div class="row between"><b class="kyc-t">Kỳ ${k} <span class="tag ${st[1]}">${st[0]}</span></b><button class="icon-btn ib-p" title="Thu tiền kỳ ${k}" onclick="collectKy['${d.id}']=${k};go('#/collect/${d.id}')">›</button></div>
+    h += `<div class="kyc ${k === cur ? 'next' : nDong >= chans.length ? 'done' : ''}"><div class="row between"><b class="kyc-t">Kỳ ${k} <span class="tag ${st[1]}">${st[0]}</span></b><span class="row" style="gap:6px"><button class="icon-btn ib-p" title="Thu tiền kỳ ${k}" onclick="collectKy['${d.id}']=${k};go('#/collect/${d.id}')">›</button></span></div>
       <div class="kyc-d">📅 ${fdate(kyDate(d, k))} · hạn ${d.gioChot || '20:00'}</div>
       <div class="kyc-bar"><span style="width:${chans.length ? Math.round(nDong / chans.length * 100) : 0}%"></span></div>
       <div class="row between" style="gap:6px;flex-wrap:wrap"><span class="tag ${nDong >= chans.length ? 'g' : 'o'}">${nDong}/${chans.length} đã đóng · ${money(nDong * d.gop)}</span>${tre ? `<span class="tag r">⏰ ${tre} trễ · phạt bill</span>` : ''}</div></div>`;
@@ -1214,7 +1214,7 @@ R.hot = (id) => {
   </div>`}
   <div class="card mt tbl-wrap">${cardH('📅', 'Lịch sử hốt các kỳ')}
     <table class="t"><tr><th>Kỳ</th><th>Ngày hốt</th><th>Người hốt</th><th>Thăm</th><th>Thực nhận</th><th>Hình thức</th></tr>
-    ${history.map(x => `<tr><td>${x.k}</td><td>${fdate(kyDate(d, x.k))}</td><td>${esc(memberName(S.chans.find(c => c.id === x.chanId)))}</td><td>${money(x.tham)}</td><td class="c-green">${choGiao(d, x.k) ? `<small>⏳ Giao ${fdate(ngayGiao(d, x.k))}</small>` : money(receiveOf(S, d, x.k, x.chanId).net)}</td><td>${{ dau: 'Đấu hụi', quay: 'Quay thăm', quaydau: 'Không ai đấu – quay', dangky: '1 người đăng ký', xepky: 'Xếp kỳ', chidinh: 'Chỉ định', hotky1: 'Hốt kỳ 1' }[x.cach] || ''}${x.nhuong ? '<br><small>🔁 nhường</small>' : ''}${coTheSua(id, x.k) ? `<br><button class="btn btn-white btn-sm" onclick="suaNguoiHot('${id}',${x.k})">🔁 Sửa người hốt</button>` : ''}${x.k === doneKy(S, d) ? `<br><button class="btn btn-white btn-sm c-red" onclick="xoaKy('${id}',${x.k})">🗑️ Xóa kỳ</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Chưa có</td></tr>'}</table>
+    ${history.map(x => `<tr><td>${x.k}</td><td>${fdate(kyDate(d, x.k))}</td><td>${esc(memberName(S.chans.find(c => c.id === x.chanId)))}</td><td>${money(x.tham)}</td><td class="c-green">${choGiao(d, x.k) ? `<small>⏳ Giao ${fdate(ngayGiao(d, x.k))}</small>` : money(receiveOf(S, d, x.k, x.chanId).net)}</td><td>${{ dau: 'Đấu hụi', quay: 'Quay thăm', quaydau: 'Không ai đấu – quay', dangky: '1 người đăng ký', xepky: 'Xếp kỳ', chidinh: 'Chỉ định', hotky1: 'Hốt kỳ 1' }[x.cach] || ''}${x.nhuong ? '<br><small>🔁 nhường</small>' : ''}${coTheSua(id, x.k) ? `<br><button class="btn btn-white btn-sm" onclick="suaNguoiHot('${id}',${x.k})">🔁 Sửa người hốt</button>` : ''}<br><button class="btn btn-white btn-sm c-red" onclick="xoaKy('${id}',${x.k})">🗑️ Xóa kỳ</button></td></tr>`).join('') || '<tr><td colspan="6" class="empty">Chưa có</td></tr>'}</table>
   </div>
   <div class="bottom-bar footer-actions"><button class="btn btn-white btn-lg" onclick="go('#/day/${id}')">↩ Quay về</button>${finished || hs.mode === 'botham' ? '' : `<button class="btn btn-pink btn-lg" onclick="finishHot('${id}')">✔ Hoàn tất kỳ hốt</button>`}</div>
   </div>`;
@@ -1517,11 +1517,12 @@ window.guiZalo = async (bid, chiLuu) => {
   toast(chiLuu ? '🖼️ Đã lưu hình phiếu' : '🖼️ Đã lưu hình phiếu – mở Zalo, chọn hình vừa lưu để gửi');
 };
 // Sửa người hốt / nhường hốt: áp dụng mọi loại dây, chỉ kỳ hốt gần nhất và khi phiếu chưa xác nhận giao/nhận
-window.xoaKy = (dayId, k) => { const d = day(dayId), ky = kyOf(S, dayId, k); if (!d || !ky || k !== doneKy(S, d)) return toast('⚠️ Chỉ xóa được kỳ khui gần nhất');
-  const c = S.chans.find(x => x.id === ky.chanId), b = (S.bills || []).find(x => x.dayId === dayId && x.k === k && !x.huy);
-  askConfirm(`Xóa kỳ ${k} của dây ${d.ten} (người hốt: ${memberName(c) || '?'})? Kỳ này trở về chưa khui${b ? ', phiếu giao hụi ' + b.so + ' bị hủy' + (b.xnGiao ? ' (phiếu ĐÃ GIAO – nhớ thu lại tiền nếu cần)' : '') : ''}. Tiền hụi viên đã đóng vẫn giữ nguyên.`, () => {
-    S.kys = S.kys.filter(x => x !== ky); if (b) b.huy = new Date().toISOString();
-    log('Xóa kỳ', `${d.ten} – kỳ ${k} – ${memberName(c) || ''}`); save(); render(); toast(`🗑️ Đã xóa kỳ ${k} – dây ${d.ten}`); }); };
+window.xoaKy = (dayId, k) => { const d = day(dayId), done = d ? doneKy(S, d) : 0; if (!d || !kyOf(S, dayId, k)) return toast('⚠️ Kỳ này chưa khui');
+  const ks = S.kys.filter(x => x.dayId === dayId && x.k >= k).sort((a, b) => a.k - b.k), bs = (S.bills || []).filter(x => x.dayId === dayId && x.k >= k && !x.huy), daG = bs.filter(x => x.xnGiao);
+  const ai = ks.map(x => `kỳ ${x.k}: ${memberName(S.chans.find(c => c.id === x.chanId)) || '?'}`).join(', ');
+  askConfirm(`${ks.length > 1 ? `Kỳ ${k} không phải kỳ mới nhất – sẽ xóa luôn các kỳ sau, tức xóa kỳ ${k} đến kỳ ${done}` : `Xóa kỳ ${k}`} của dây ${d.ten} (${ai})? Các kỳ này trở về chưa khui${bs.length ? `, ${bs.length} phiếu giao hụi bị hủy` + (daG.length ? ` (${daG.length} phiếu ĐÃ GIAO – nhớ thu lại tiền nếu cần)` : '') : ''}. Tiền hụi viên đã đóng vẫn giữ nguyên.`, () => {
+    S.kys = S.kys.filter(x => !ks.includes(x)); const t = new Date().toISOString(); bs.forEach(b => b.huy = t);
+    log('Xóa kỳ', `${d.ten} – ${ai}`); save(); render(); toast(`🗑️ Đã xóa ${ks.length > 1 ? `kỳ ${k}–${done}` : 'kỳ ' + k} – dây ${d.ten}`); }); };
 const billOfKy = (dayId, k) => (S.bills || []).find(x => x.dayId === dayId && x.k === k && !x.huy);
 function coTheSua(dayId, k) { const d = day(dayId); if (!d || !k || k !== doneKy(S, d)) return false; const b = billOfKy(dayId, k); return !b || (!b.xnGiao && !b.xnNhan); }
 function coTheNhuong(b) { return coTheSua(b.dayId, b.k); }
