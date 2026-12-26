@@ -989,7 +989,7 @@ window.bnGui = async () => { const D = bnDate(), x = OWN().find(y => y.uid === B
 render = function () {
   const h = location.hash.replace(/^#\/?/, '') || 'home'; const [name, a1, a2] = h.split('/');
   if (name === 'app') { location.href = 'app.html'; return; }
-  document.body.className = 'hvapp' + (LS('mau') ? ' hc-' + LS('mau') : '') + (LS('fs') ? ' fs-' + LS('fs') : '');
+  document.body.className = 'hvapp' + (LS('mau') ? ' hc-' + LS('mau') : '') + (LS('fs') ? ' fs-' + LS('fs') : ''); try { appThKey = ''; applyAppTheme(); } catch (e) { }
   const inOk = hvDemo() || (CLOUD && hvUser);
   if (!inOk && name !== 'login') { location.hash = '#/login'; return; }
   if (CLOUD && !hvReady && (hvSelfUser() || !hvDemo())) { $('#app').innerHTML = hvTop('Đang tải dữ liệu…'); return; }
