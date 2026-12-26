@@ -572,12 +572,15 @@ function leRai(g, cv, oy, s, bay) { let D; try { D = cv.getContext('2d').getImag
   g.restore(); }
 // 🎉 Khung trang trí theo chủ đề Lễ/Tết & dễ thương cho MỌI hình gửi đi: dải đầu (thông tin chủ hụi + biểu tượng lễ) và dải cuối (lời chúc)
 const leKey = () => window.HV ? (() => { try { return JSON.parse(localStorage.getItem('hv_theme')); } catch (e) { return null; } })() : S.owner.billTheme;
+function leMau() { const le = BILL_LE[leKey()]; if (!le) return null;
+  const lg = (le[7].match(/linear-gradient\([^)]*\)[^,]*$/) || [le[7]])[0], cols = (lg.match(/#[0-9a-f]{6}|#[0-9a-f]{3}\b/gi) || [le[1], le[2]]);
+  const lum = c => { c = c.replace('#', ''); if (c.length === 3) c = c.split('').map(x => x + x).join(''); const v = [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16)); return (v[0] * 299 + v[1] * 587 + v[2] * 114) / 1000; };
+  const sang = cols.reduce((a, c) => a + lum(c), 0) / cols.length > 165;
+  return { le, cols, sang, mau: sang ? (le[11] || le[1]) : '#ffffff', nen: (g, W, H) => { const gr = g.createLinearGradient(0, 0, W * 0.4, H); cols.forEach((c, i) => gr.addColorStop(cols.length > 1 ? i / (cols.length - 1) : 0, c)); g.fillStyle = gr; g.fillRect(0, 0, W, H); } }; }
 function leKhung(cv, o = {}) { const key = leKey(), le = BILL_LE[key]; if (!le || !cv) return cv;
   const W = cv.width, s = W / 1080, info = o.info !== false, HH = Math.round((info ? 400 : 250) * s), FH = Math.round(150 * s);
   const out = document.createElement('canvas'); out.width = W; out.height = HH + cv.height + FH; const g = out.getContext('2d');
-  const lg = (le[7].match(/linear-gradient\([^)]*\)[^,]*$/) || [le[7]])[0], cols = (lg.match(/#[0-9a-f]{6}|#[0-9a-f]{3}\b/gi) || [le[1], le[2]]);
-  const lum = c => { c = c.replace('#', ''); if (c.length === 3) c = c.split('').map(x => x + x).join(''); const v = [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16)); return (v[0] * 299 + v[1] * 587 + v[2] * 114) / 1000; };
-  const sang = cols.reduce((a, c) => a + lum(c), 0) / cols.length > 165, mau = sang ? (le[11] || le[1]) : '#ffffff';
+  const { cols, sang, mau } = leMau();
   const band = (y, h) => { const gr = g.createLinearGradient(0, y, W * 0.35, y + h * 2.2); cols.forEach((c, i) => gr.addColorStop(cols.length > 1 ? i / (cols.length - 1) : 0, c)); g.fillStyle = gr; g.fillRect(0, y, W, h);
     g.fillStyle = sang ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.22)'; for (let i = 0; i < 46; i++) { const x = (i * 197 % 1000) / 1000 * W, yy = y + ((i * 131 % 997) / 997) * h; g.beginPath(); g.arc(x, yy, (2 + i % 4) * s, 0, 7); g.fill(); } };
   const tx = (t, x, y, f, al = 'left', mw) => { g.textAlign = al; g.font = f; g.fillStyle = mau; g.shadowColor = sang ? 'transparent' : 'rgba(0,0,0,.35)'; g.shadowBlur = 6 * s; if (mw) { let fs = parseFloat(f.match(/(\d+(\.\d+)?)px/)[1]); while (g.measureText(t).width > mw && fs > 12) { fs -= 1; g.font = f.replace(/\d+(\.\d+)?px/, fs + 'px'); } } g.fillText(t, x, y); g.shadowBlur = 0; };
@@ -1334,11 +1337,11 @@ async function billCanvas(b) {
   const wrap = (t, x, y, mw, lh, font, color) => { g.font = font; g.fillStyle = color; let line = ''; t.split(' ').forEach(w => { const tt = line ? line + ' ' + w : w; if (g.measureText(tt).width > mw && line) { g.fillText(line, x, y); y += lh; line = w; } else line = tt; }); if (line) { g.fillText(line, x, y); y += lh; } return y; };
   const box = (y, h) => { g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.roundRect(50, y, W - 100, h, 28); g.fill(); };
   const draw = () => {
-    const bg = g.createLinearGradient(0, 0, W, cv.height); bg.addColorStop(0, '#f3e6ff'); bg.addColorStop(.5, '#ffe3f1'); bg.addColorStop(1, '#e6f0ff'); g.fillStyle = bg; g.fillRect(0, 0, W, cv.height);
-    g.textAlign = 'center'; let y = 120;
-    const tg = g.createLinearGradient(240, 0, 840, 0); tg.addColorStop(0, '#8e2de2'); tg.addColorStop(1, '#e94fa1'); g.fillStyle = tg; g.font = `800 92px ${FB}`; g.fillText('PHIẾU GIAO HỤI', W / 2, y);
-    y += 70; g.fillStyle = '#2b1546'; g.font = `800 52px ${FB}`; g.fillText(b.ten.toUpperCase(), W / 2, y);
-    y += 46; g.fillStyle = '#8a6aaa'; g.font = `700 30px ${F}`; g.fillText(`Số ${b.so} · ${b.shop}`, W / 2, y);
+    const LM = leMau(); if (LM) LM.nen(g, W, cv.height); else { const bg = g.createLinearGradient(0, 0, W, cv.height); bg.addColorStop(0, '#f3e6ff'); bg.addColorStop(.5, '#ffe3f1'); bg.addColorStop(1, '#e6f0ff'); g.fillStyle = bg; g.fillRect(0, 0, W, cv.height); }
+    g.textAlign = 'center'; let y = 120; if (LM) { g.shadowColor = LM.sang ? 'transparent' : 'rgba(0,0,0,.35)'; g.shadowBlur = 8; }
+    const tg = g.createLinearGradient(240, 0, 840, 0); tg.addColorStop(0, '#8e2de2'); tg.addColorStop(1, '#e94fa1'); g.fillStyle = LM ? LM.mau : tg; g.font = `800 92px ${FB}`; g.fillText('PHIẾU GIAO HỤI', W / 2, y);
+    y += 70; g.fillStyle = LM ? LM.mau : '#2b1546'; g.font = `800 52px ${FB}`; g.fillText(b.ten.toUpperCase(), W / 2, y);
+    y += 46; g.fillStyle = LM ? LM.mau : '#8a6aaa'; g.font = `700 30px ${F}`; g.fillText(`Số ${b.so} · ${b.shop}`, W / 2, y); g.shadowBlur = 0;
     // thông tin
     y += 40; const info = [['Hụi viên:', `${b.hv.toUpperCase()} · chân ${b.chan}`, '#1d1030', true], ['Ngày mở hụi:', `${p.moHui ? fdate(p.moHui) : '—'} - ${p.gioMo}`], ['Số tiền:', money(p.gop)], ['Số kỳ hụi:', String(p.soKy)], ['Khui:', p.khui], ['Ngày hốt:', `${fdate(p.ngayKhui)} - ${ftime(b.t).slice(0, 5)}`, '#2a3cc7'], ['Kỳ hốt số:', String(b.k), '#2a3cc7'], [/Đấu/.test(b.cach || '') ? 'Thăm đấu:' : 'Thăm kêu:', money(p.tham)], ['Ngày giao tiền:', p.ngG ? fdate(p.ngG) : '—', '#d81b60']];
     const note = (b.ghiChu || '') + (b.nhuongTu ? ` Nhận nhường từ ${b.nhuongTu}.` : '') + (p.ngG ? ` Kỳ ${b.k}: người hốt được trừ kỳ này – không phải đóng.` : '');
@@ -1361,10 +1364,10 @@ async function billCanvas(b) {
     g.font = `700 32px ${F}`; let ln = 1, t2 = ''; tx.split(' ').forEach(w => { const tt = t2 ? t2 + ' ' + w : w; if (g.measureText(tt).width > W - 180) { ln++; t2 = w; } else t2 = tt; });
     const th = ln * 46 + 50; g.fillStyle = xong ? 'rgba(255,255,255,.9)' : 'rgba(255,248,230,.95)'; g.beginPath(); g.roundRect(50, y, W - 100, th, 28); g.fill();
     g.textAlign = 'left'; wrap(tx, 90, y + 56, W - 180, 46, `700 32px ${F}`, '#1d1030');
-    y += th + 60; g.textAlign = 'right'; g.font = `600 30px ${F}`; g.fillStyle = '#3d2b55'; g.fillText(`Ngày ${p.nk.getDate()} tháng ${p.nk.getMonth() + 1} năm ${p.nk.getFullYear()}`, W - 70, y);
+    y += th + 60; if (LM) box(y - 50, 330); g.textAlign = 'right'; g.font = `600 30px ${F}`; g.fillStyle = '#3d2b55'; g.fillText(`Ngày ${p.nk.getDate()} tháng ${p.nk.getMonth() + 1} năm ${p.nk.getFullYear()}`, W - 70, y);
     y += 60; g.textAlign = 'center';
     [[W / 4, 'Người nhận tiền', b.hv, b.xnNhan], [W * 3 / 4, 'Người giao tiền', b.shop, b.xnGiao]].forEach(([x, a, n, ok]) => { g.font = `800 36px ${F}`; g.fillStyle = '#5b2a86'; g.fillText(a, x, y); g.font = `600 28px ${F}`; g.fillStyle = '#6b5a80'; g.fillText('(ký, họ tên)', x, y + 40); if (ok) { g.font = `800 30px ${F}`; g.fillStyle = '#2e9e4f'; g.fillText('✔ Đã ' + (a.includes('nhận') ? 'nhận' : 'giao') + ' ' + fdate(ok), x, y + 100); } g.font = `700 32px ${F}`; g.fillStyle = '#1d1030'; g.fillText(n.toUpperCase(), x, y + 170); });
-    return y + 220;
+    return y + (LM ? 250 : 220);
   };
   const h = draw(); const out = document.createElement('canvas'); out.width = W; out.height = h; out.getContext('2d').drawImage(cv, 0, 0); return out;
 }
@@ -1445,13 +1448,13 @@ async function sangCanvas(x) {
   try { await document.fonts.ready; } catch (e) {}
   const W = 1080, F = "Nunito, sans-serif", FB = "'Baloo 2', Nunito, sans-serif"; const { info, tien } = sangRows(x);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = 2200; const g = cv.getContext('2d');
-  const bg = g.createLinearGradient(0, 0, W, cv.height); bg.addColorStop(0, '#f3e6ff'); bg.addColorStop(.5, '#ffe3f1'); bg.addColorStop(1, '#e6f0ff'); g.fillStyle = bg; g.fillRect(0, 0, W, cv.height);
+  const LM = leMau(); if (LM) LM.nen(g, W, cv.height); else { const bg = g.createLinearGradient(0, 0, W, cv.height); bg.addColorStop(0, '#f3e6ff'); bg.addColorStop(.5, '#ffe3f1'); bg.addColorStop(1, '#e6f0ff'); g.fillStyle = bg; g.fillRect(0, 0, W, cv.height); }
   const box = (y, h) => { g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.roundRect(50, y, W - 100, h, 28); g.fill(); };
   const wrap = (t, x0, y, mw, lh, font, color) => { g.font = font; g.fillStyle = color; let line = ''; t.split(' ').forEach(w => { const tt = line ? line + ' ' + w : w; if (g.measureText(tt).width > mw && line) { g.fillText(line, x0, y); y += lh; line = w; } else line = tt; }); if (line) { g.fillText(line, x0, y); y += lh; } return y; };
   const fit = (t, mw, wgt, fs) => { do { g.font = `${wgt} ${fs}px ${F}`; } while (g.measureText(t).width > mw && --fs > 18); };
-  g.textAlign = 'center'; let y = 120; const tg = g.createLinearGradient(160, 0, 920, 0); tg.addColorStop(0, '#8e2de2'); tg.addColorStop(1, '#e94fa1'); g.fillStyle = tg; g.font = `800 80px ${FB}`; g.fillText('PHIẾU SANG CHÂN HỤI', W / 2, y);
-  y += 70; g.fillStyle = '#2b1546'; g.font = `800 50px ${FB}`; g.fillText(x.ten.toUpperCase(), W / 2, y);
-  y += 46; g.fillStyle = '#8a6aaa'; g.font = `700 30px ${F}`; g.fillText(`Số ${x.so} · ${x.shop}`, W / 2, y);
+  g.textAlign = 'center'; let y = 120; const tg = g.createLinearGradient(160, 0, 920, 0); tg.addColorStop(0, '#8e2de2'); tg.addColorStop(1, '#e94fa1'); if (LM) { g.shadowColor = LM.sang ? 'transparent' : 'rgba(0,0,0,.35)'; g.shadowBlur = 8; } g.fillStyle = LM ? LM.mau : tg; g.font = `800 80px ${FB}`; g.fillText('PHIẾU SANG CHÂN HỤI', W / 2, y);
+  y += 70; g.fillStyle = LM ? LM.mau : '#2b1546'; g.font = `800 50px ${FB}`; g.fillText(x.ten.toUpperCase(), W / 2, y);
+  y += 46; g.fillStyle = LM ? LM.mau : '#8a6aaa'; g.font = `700 30px ${F}`; g.fillText(`Số ${x.so} · ${x.shop}`, W / 2, y); g.shadowBlur = 0;
   y += 40; const ih = 2 * 80 + 3 * 80 + 50; box(y, ih); let yy = y + 66; g.textAlign = 'left';
   [['Người bị pass:', `${x.tu.toUpperCase()} · ${x.tuPhone || ''}`, '#1d1030'], ['Người nhận chân:', `${x.cho.toUpperCase()} · ${x.choPhone || ''}`, '#2a3cc7']].forEach(([a, v, c]) => { g.font = `600 32px ${F}`; g.fillStyle = '#3d2b55'; g.fillText(a, 90, yy); const aw = g.measureText(a).width + 14; fit(v, W - 180 - aw, 800, 34); g.fillStyle = c; g.fillText(v, 90 + aw, yy); yy += 80; });
   for (let r = 0; r < 3; r++) { [0, 1].forEach(cI => { const [a, v] = info[r * 2 + cI], x0 = cI ? W / 2 + 10 : 90, mw = W / 2 - 110; g.font = `600 30px ${F}`; g.fillStyle = '#3d2b55'; g.fillText(a, x0, yy); const aw = g.measureText(a).width + 10; fit(v, mw - aw, 800, 30); g.fillStyle = '#1d1030'; g.fillText(v, x0 + aw, yy); }); yy += 80; }
@@ -1459,9 +1462,9 @@ async function sangCanvas(x) {
   tien.forEach(([a, v, c], i) => { g.textAlign = 'left'; g.font = `800 32px ${F}`; g.fillStyle = c || '#1d1030'; g.fillText(a, 90, yy); g.textAlign = 'right'; g.font = c ? `800 42px ${F}` : `800 32px ${F}`; g.fillText(v, W - 90, yy); if (i < tien.length - 1) { g.strokeStyle = '#eee3f5'; g.lineWidth = 2; g.beginPath(); g.moveTo(90, yy + 28); g.lineTo(W - 90, yy + 28); g.stroke(); } yy += 86; });
   y += th + 30; g.textAlign = 'left'; g.font = `700 30px ${F}`; let ln = 1, t2 = ''; sangTxt(x).split(' ').forEach(w => { const tt = t2 ? t2 + ' ' + w : w; if (g.measureText(tt).width > W - 180) { ln++; t2 = w; } else t2 = tt; });
   const nh = ln * 44 + 50; box(y, nh); wrap(sangTxt(x), 90, y + 56, W - 180, 44, `700 30px ${F}`, '#1d1030');
-  y += nh + 60; const t = new Date(x.t); g.textAlign = 'right'; g.font = `600 30px ${F}`; g.fillStyle = '#3d2b55'; g.fillText(`Ngày ${t.getDate()} tháng ${t.getMonth() + 1} năm ${t.getFullYear()}`, W - 70, y);
+  y += nh + 60; if (LM) box(y - 50, 330); const t = new Date(x.t); g.textAlign = 'right'; g.font = `600 30px ${F}`; g.fillStyle = '#3d2b55'; g.fillText(`Ngày ${t.getDate()} tháng ${t.getMonth() + 1} năm ${t.getFullYear()}`, W - 70, y);
   y += 60; g.textAlign = 'center'; [[W / 6, 'Người sang chân', x.tu], [W / 2, 'Người nhận chân', x.cho], [W * 5 / 6, 'Chủ hụi', x.shop]].forEach(([x0, a, n]) => { g.font = `800 32px ${F}`; g.fillStyle = '#5b2a86'; g.fillText(a, x0, y); g.font = `600 26px ${F}`; g.fillStyle = '#6b5a80'; g.fillText('(ký, họ tên)', x0, y + 38); fit(n, W / 3 - 30, 800, 30); g.fillStyle = '#1d1030'; g.fillText(n, x0, y + 170); });
-  const h = y + 220; const out = document.createElement('canvas'); out.width = W; out.height = h; out.getContext('2d').drawImage(cv, 0, 0); return out;
+  const h = y + (LM ? 250 : 220); const out = document.createElement('canvas'); out.width = W; out.height = h; out.getContext('2d').drawImage(cv, 0, 0); return out;
 }
 window.guiSang = async (id, chiLuu) => {
   const x = S.sangs.find(y => y.id === id); toast('🖼️ Đang tạo hình phiếu...');
