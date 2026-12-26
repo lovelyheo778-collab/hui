@@ -601,10 +601,17 @@ function leKhung(cv, o = {}) { const key = leKey(), le = BILL_LE[key]; if (!le |
   const fy = HH + cv.height; em(bay[2] || bay[0], 70 * s, fy + FH - 34 * s, 80); em(bay[0], W - 70 * s, fy + FH - 34 * s, 80); em(bay[1], 170 * s, fy + FH - 26 * s, 46); em(bay[3] || bay[1], W - 170 * s, fy + FH - 26 * s, 46);
   tx(info ? (le[10] || le[0]) : window.HV ? 'App Hụi Viên' : (S.owner.shop || ''), W / 2, fy + FH * 0.62, `800 ${36 * s}px ${FB}`, 'center', W * 0.66);
   return out; }
-async function billHinh() { await loadH2C(); const b = $('.bill2') || $('.tt-sheet'); if (!b) throw new Error('nobill'); const f = b.parentElement, tf = b.style.transform, fh = f.style.height;
-  b.style.transform = 'none'; f.style.height = 'auto'; f.style.overflow = 'visible';
-  try { return leKhung(await html2canvas(b, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false }), { info: false }); } finally { b.style.transform = tf; f.style.height = fh; f.style.overflow = ''; } }
-window.guiBill = async (mid, why) => { const m = member(mid); if (!m) return; toast('⏳ Đang tạo hình bill…');
+async function billHinh() { await loadH2C(); const b = $('.bill2') || $('.tt-sheet'); if (!b) throw new Error('nobill'); b.setAttribute('data-h2c', '1');
+  return leKhung(await html2canvas(b, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, onclone: dc => { const c = dc.querySelector('[data-h2c]'); if (c) { c.style.transform = 'none'; c.parentElement.style.height = 'auto'; c.parentElement.style.overflow = 'visible'; } } }), { info: false }); }
+/* Làm sẵn hình khi mở phiếu → bấm "Gửi Zalo" mở khung chia sẻ ngay (iPhone chỉ cho chia sẻ ngay lúc bấm) */
+const hinhKey = () => { const b = $('.bill2') || $('.tt-sheet'); if (!b) return ''; const t = b.innerHTML; let h = 5381; for (let i = 0; i < t.length; i += 3) h = (h * 33 + t.charCodeAt(i)) | 0; return location.hash + '|' + leKey() + '|' + t.length + '|' + h; };
+let preH = null, preT = 0;
+function preHinh() { clearTimeout(preT); preT = setTimeout(async () => { const k = hinhKey(); if (!k || (preH && preH.key === k)) return; try { const cv = await billHinh(); const blob = await new Promise(r => cv.toBlob(r, 'image/png')); if (hinhKey() === k) preH = { key: k, blob }; } catch (e) {} }, 900); }
+async function guiNgay(name, title, done) { const P = preH && preH.key === hinhKey() ? preH : null; if (!P || !navigator.canShare) return false;
+  const f = new File([P.blob], name, { type: 'image/png' }); if (!navigator.canShare({ files: [f] })) return false;
+  try { await navigator.share({ files: [f], title }); if (done) done(); toast('✔ Đã gửi'); } catch (e) { if (e && e.name !== 'AbortError') return false; } return true; }
+window.guiBill = async (mid, why) => { const m = member(mid); if (!m) return;
+  if (why !== 'luu' && await guiNgay(`bill-${m.name.replace(/\s+/g, '-')}-${fdate(new Date()).replace(/\//g, '-')}.png`, 'Bill hụi', () => { window.__billMid = mid; window.__billWhy = why; ghiNhacBill(); })) return; toast('⏳ Đang tạo hình bill…');
   let cv; try { cv = await billHinh(); } catch (e) { return toast('⚠️ Không tạo được hình bill'); }
   const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const ten = `bill-${m.name.replace(/\s+/g, '-')}-${fdate(new Date()).replace(/\//g, '-')}.png`; const file = new File([blob], ten, { type: 'image/png' }); const url = URL.createObjectURL(blob);
   const g = billGroups(mid), cur = g.gs.find(x => x.key === billSel[mid]) || g.gs[0];
@@ -1846,10 +1853,10 @@ R._bill = (mid) => {
     <div class="b2-foot"><div class="b2-note">📌 Vui lòng chuyển đúng số tiền, nội dung: <b>${esc(m.name.toUpperCase())} + Kỳ + Tên dây</b><br>Cảm ơn bạn đã đồng hành cùng ${esc(S.owner.shop)} 💜${billTh()[10] ? `<div class="b2-chuc">${billTh()[8][0]} ${billTh()[10]} ${billTh()[8][1]}</div>` : ''}</div>
       <div class="b2-qr">${bank.qr ? qrHtml(bank, 130) : `<canvas class="qr" id="qrCv" width="120" height="120"></canvas>`}<div>Ngân hàng ${esc(bank.bank)}<br>${esc(bank.holder)}<br><b>${esc(bank.no)}</b></div></div></div>
   </div></div>
-  <div class="bottom-bar footer-actions"><button class="btn btn-pink" onclick="inBill()">🖨️ In / Lưu PDF</button><button class="btn btn-white" onclick="guiBill('${mid}')">🖼️ Lưu hình</button><button class="btn btn-white" onclick="guiBill('${mid}')">💬 Gửi qua Zalo</button></div>
+  <div class="bottom-bar footer-actions"><button class="btn btn-pink" onclick="inBill()">🖨️ In / Lưu PDF</button><button class="btn btn-white" onclick="guiBill('${mid}','luu')">🖼️ Lưu hình</button><button class="btn btn-white" onclick="guiBill('${mid}')">💬 Gửi qua Zalo</button></div>
   </div>`;
 };
-function fitBill() { const b = $('.bill2') || $('.tt-sheet'); if (!b) return; const f = b.parentElement; b.style.transform = 'none'; const sc = Math.min(1, f.clientWidth / Math.max(b.classList.contains('tt-sheet') ? 660 : 1000, b.scrollWidth)); b.style.transform = `scale(${sc})`; b.style.margin = sc < 1 ? '0' : '0 auto'; f.style.height = Math.ceil(b.offsetHeight * sc) + 'px'; }
+function fitBill() { const b = $('.bill2') || $('.tt-sheet'); if (!b) return; const f = b.parentElement; b.style.transform = 'none'; const sc = Math.min(1, f.clientWidth / Math.max(b.classList.contains('tt-sheet') ? 660 : 1000, b.scrollWidth)); b.style.transform = `scale(${sc})`; b.style.margin = sc < 1 ? '0' : '0 auto'; f.style.height = Math.ceil(b.offsetHeight * sc) + 'px'; preHinh(); }
 window.addEventListener('resize', fitBill);
 function drawFakeQR() { const cv = $('#qrCv'); if (!cv) return; const g = cv.getContext('2d'); const n = 25, s = cv.width / n; let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.width); g.fillStyle = '#222';
@@ -1956,7 +1963,7 @@ window.ttTin = id => { const d = day(id), G = ttGroups(d), done = doneKy(S, d);
   const val = () => $('textarea', mm).value;
   $('#tt_cp', mm).onclick = async () => { try { await navigator.clipboard.writeText(val()); toast('📋 Đã sao chép – dán vào Zalo'); } catch (e) { $('textarea', mm).select(); document.execCommand('copy'); toast('📋 Đã sao chép'); } };
   $('#tt_sh', mm).onclick = async () => { if (navigator.share) { try { await navigator.share({ text: val() }); } catch (e) {} } else $('#tt_cp', mm).onclick(); }; };
-window.guiSheet = async (title, fname) => { toast('⏳ Đang tạo hình…'); let cv; try { cv = await billHinh(); } catch (e) { return toast('⚠️ Không tạo được hình'); }
+window.guiSheet = async (title, fname) => { if (await guiNgay(fname + '.png', title)) return; toast('⏳ Đang tạo hình…'); let cv; try { cv = await billHinh(); } catch (e) { return toast('⚠️ Không tạo được hình'); }
   const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], fname + '.png', { type: 'image/png' }), url = URL.createObjectURL(blob);
   window.__billFile = file; window.__billUrl = url; window.__billWhy = 'tt'; window.__billMid = '';
   modal(`${cardH('📋', esc(title))}<img src="${url}" style="width:100%;border-radius:10px;border:1px solid #ddd"><div class="grid g2 mt"><button class="btn btn-pink" onclick="shareBill()">💬 Gửi Zalo</button><button class="btn btn-white" onclick="taiBill()">🖼️ Lưu hình</button></div><div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`); };
@@ -2150,7 +2157,7 @@ window.dongTruoc = (id, mid) => { // hụi viên đóng trước nhiều kỳ: c
     out.forEach(o => S.pays.push({ id: uid('p'), dayId: d.id, chanId: o.c.id, k: o.k, amount: o.a, method: 'tm', note: 'Đóng trước', t: now }));
     const tong = out.reduce((s2, o) => s2 + o.a, 0), ks = [...new Set(out.map(o => o.k))].sort((a, b) => a - b), m = member($('#dt_m', mm).value);
     log('Đóng trước', `${m.name} – ${d.ten} – kỳ ${kyRange(ks)} – ${money(tong)}`); save(); mm.remove(); render(); toast(`⏩ ${m.name} đã đóng trước kỳ ${kyRange(ks)} · ${money(tong)}`); }; };
-window.guiTT = async id => { const d = day(id); toast('⏳ Đang tạo hình…'); let cv; try { cv = await billHinh(); } catch (e) { return toast('⚠️ Không tạo được hình'); }
+window.guiTT = async id => { const d = day(id); if (await guiNgay(`thong-tin-day-${(d.ma || d.ten).replace(/\s+/g, '-')}.png`, 'Thông tin dây ' + d.ten)) return; toast('⏳ Đang tạo hình…'); let cv; try { cv = await billHinh(); } catch (e) { return toast('⚠️ Không tạo được hình'); }
   const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `thong-tin-day-${(d.ma || d.ten).replace(/\s+/g, '-')}.png`, { type: 'image/png' }), url = URL.createObjectURL(blob);
   window.__billFile = file; window.__billUrl = url; window.__billWhy = 'tt'; window.__billMid = '';
   modal(`${cardH('📋', 'Thông tin dây – ' + esc(d.ten))}<img src="${url}" style="width:100%;border-radius:10px;border:1px solid #ddd"><div class="grid g2 mt"><button class="btn btn-pink" onclick="shareBill()">💬 Gửi Zalo</button><button class="btn btn-white" onclick="taiBill()">🖼️ Lưu hình</button></div><div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`); };
