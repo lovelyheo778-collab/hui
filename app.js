@@ -307,7 +307,7 @@ function billData(mid) {
     const k = doneKy(S, d); const ky = kyOf(S, d.id, k);
     let quaHan = 0; if (coPhat(d)) r.chans.forEach(c => { for (let x = k + 1; x <= d.soKy && hanDong(d, x) <= new Date(); x++) quaHan += Math.max(0, dueOf(S, d, c, x) - paidOf(S, c.id, x)); }); // trừ phần đã đóng trước // kỳ đã quá giờ chốt nhưng chưa khui
     let dong = Math.max(0, r.debt + quaHan), hot = 0; const cg = ky && choGiao(d, k), bg = ky && (S.bills || []).find(b => b.dayId === d.id && b.k === k && !b.huy), daGiao = !!(bg && bg.xnGiao && r.chans.some(c => c.id === ky.chanId)); r.chans.forEach(c => { if (ky && ky.chanId === c.id && !cg && !daGiao) hot += receiveOf(S, d, k, c.id).net; }); // chủ hụi đã giao hụi → không còn nợ tiền hốt
-    const tham = d.loai === 'dau' && ky ? ky.tham : 0;
+    const tham = ky && d.loai !== 'hotky1' ? (ky.tham || thamMD(d, k) || 0) : 0; // thăm kỳ hiện tại – mọi loại dây (đấu, xếp kỳ, cố định…)
     const thamSong = tham * r.chans.filter(c => !wonKy(S, c)).length;
     let thao = (k >= 1 || hanDong(d, 1) <= new Date()) && !(kyOf(S, d.id, 2)) ? Math.min(dong, r.chans.filter(c => wonKy(S, c) !== 1).length * thaoK1(d, 1)) : 0;
     let tt = null; { const TTN = ['Đóng dứt (tất toán)', 'Tất toán dây'], ps = S.pays.filter(p => TTN.includes(p.note) && r.chans.some(c => c.id === p.chanId)), rut = r.chans.filter(c => c.pass && c.pass.rut);
