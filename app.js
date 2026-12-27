@@ -527,7 +527,7 @@ function chuaDong() { // hụi viên còn thiếu tiền các kỳ đã khui ho�
   return Object.values(by).filter(g => g.m).sort((a, b) => b.tien - a.tien);
 }
 const cdItem = g => { const ds = [...new Set(g.items.map(x => x.d.id))].map(id => day(id)); const cu = g.items.reduce((a, x) => x.han < a ? x.han : a, new Date());
-  return `<div class="nh-row"><div class="nh-t"><b>${esc(g.m.name)}</b> <b class="c-red">${money(g.tien)}</b><br><small>${g.items.length} kỳ · ${ds.map(d => tenDay(d)).join(', ')} · <span class="c-red">trễ ${treTxt(cu)}</span></small></div><button class="nh-b" onclick="closeModal();go('#/bill/${g.m.id}')">Bill</button><button class="nh-b pk" onclick="nhacDongHV('${g.m.id}')">💬 Gửi</button></div>`; };
+  return `<div class="nh-row">${ckNhac('dong', g.m.id)}<div class="nh-t" onclick="nhacTick('dong','${g.m.id}')"><b>${esc(g.m.name)}</b> <b class="c-red">${money(g.tien)}</b>${daGuiTag(g.m.id)}<br><small>${g.items.length} kỳ · ${ds.map(d => tenDay(d)).join(', ')} · <span class="c-red">trễ ${treTxt(cu)}</span></small></div><button class="nh-b" onclick="closeModal();go('#/bill/${g.m.id}')">Bill</button><button class="nh-b pk" onclick="nhacDongHV('${g.m.id}')">💬 Gửi</button></div>`; };
 window.nhacDay = id => { const d = day(id); if (!d) return; // nhắc đóng / nhắc nợ 1 dây = gửi hình bill cho từng hụi viên còn thiếu
   const ms = [...new Set(daysChans(S, id).map(c => c.memberId))].map(mid => ({ m: member(mid), r: memberInDay(S, d, mid) })).filter(x => x.m && x.r.debt > 0).sort((a, b) => b.r.debt - a.r.debt);
   modal(`${cardH('🔔', 'Nhắc đóng tiền – ' + esc(d.ten))}${ms.length ? `<div class="nh-note">${ms.length} hụi viên còn thiếu · tổng <b class="c-red">${money(ms.reduce((a, x) => a + x.r.debt, 0))}</b> · bấm 💬 Gửi bill để gửi hình bill qua Zalo</div>${ms.map(x => `<div class="pay-line"><span><b>${esc(x.m.name)}</b><br><small>${x.r.chans.length} chân · thiếu ${money(x.r.debt)}${x.m.phone ? ' · ' + esc(x.m.phone) : ''}</small></span><button class="btn btn-pink btn-sm" onclick="nhacDongHV('${x.m.id}')">💬 Gửi bill</button></div>`).join('')}` : '<div class="nh-note">✔ Tất cả hụi viên dây này đã đóng đủ</div>'}<button class="btn btn-white mt" style="width:100%" onclick="closeModal()">Đóng</button>`); };
@@ -645,15 +645,73 @@ window.shareBill = async () => { const f = window.__billFile;
   if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'Bill hụi' }); ghiNhacBill(); closeModal(); toast('✔ Đã gửi bill'); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   taiBill(); ghiNhacBill(); };
 const soNhac = () => nhacChot().length + chuaGiao().length + chuaDong().length;
-const pgItem = b => { const tt = pgTT(b), d = day(b.dayId); return `<div class="nh-row"><div class="nh-t">${d ? tenDay(d) : esc(b.ten)} <small>kỳ ${b.k}</small> · <b>${esc(b.hv)}</b> <b class="c-green">${money(b.giao)}</b><br><small>${b.so} · ${tt === 'da' ? `<span class="c-green">✔ Đã giao ${fdate(b.xnGiao)}</span>` : tt === 'cho' ? `⏳ Giao ngày ${fdate(pgNgayGiao(b))}` : `<span class="c-red">Chưa giao${pgNgayGiao(b) < d0(new Date()) ? ' · trễ ' + treTxt(pgNgayGiao(b)) : ''}</span>`}</small></div><button class="nh-b" onclick="closeModal();go('#/phieu/${b.id}')">Phiếu</button>${tt === 'chua' ? `<button class="nh-b pk" onclick="xnBill('${b.id}','xnGiao')">✔ Giao</button>` : ''}</div>`; };
+const pgItem = (b, ck) => { const tt = pgTT(b), d = day(b.dayId); return `<div class="nh-row">${ck ? ckNhac('giao', b.id) : ''}<div class="nh-t"${ck ? ` onclick="nhacTick('giao','${b.id}')"` : ''}>${d ? tenDay(d) : esc(b.ten)} <small>kỳ ${b.k}</small> · <b>${esc(b.hv)}</b> <b class="c-green">${money(b.giao)}</b>${ck ? daGuiTag(b.id) : ''}<br><small>${b.so} · ${tt === 'da' ? `<span class="c-green">✔ Đã giao ${fdate(b.xnGiao)}</span>` : tt === 'cho' ? `⏳ Giao ngày ${fdate(pgNgayGiao(b))}` : `<span class="c-red">Chưa giao${pgNgayGiao(b) < d0(new Date()) ? ' · trễ ' + treTxt(pgNgayGiao(b)) : ''}</span>`}</small></div><button class="nh-b" onclick="closeModal();go('#/phieu/${b.id}')">Phiếu</button>${tt === 'chua' ? `<button class="nh-b pk" onclick="xnBill('${b.id}','xnGiao')">✔ Giao</button>` : ''}</div>`; };
 let nhacTab = 'chot';
-window.xemNhac = tab => { if (tab) nhacTab = tab; const ds = nhacChot(), cg = chuaGiao(), cd = chuaDong();
+/* ---- Chọn nhiều trong "Việc cần làm": gửi bill / phiếu hàng loạt, ghi đã giao nhiều phiếu ---- */
+const nhacSel = { giao: new Set(), dong: new Set() };
+const guiHN = id => { const t = (S.daGui || {})[id]; return t && ymd(new Date(t)) === ymd(new Date()) ? t : ''; }; // đã gửi trong hôm nay
+const daGuiTag = id => guiHN(id) ? ` <span class="nh-dg">✔ đã gửi ${ftime(guiHN(id)).slice(0, 5)}</span>` : '';
+const ckNhac = (t, id) => `<input type="checkbox" class="nh-ck" data-id="${id}" ${nhacSel[t].has(id) ? 'checked' : ''} onclick="nhacTick('${t}','${id}',this.checked)">`;
+const nhacIds = t => t === 'giao' ? chuaGiao().map(b => b.id) : chuaDong().map(g => g.m.id);
+window.nhacTick = (t, id, on) => { const s = nhacSel[t]; (on === undefined ? !s.has(id) : on) ? s.add(id) : s.delete(id); nhacVe(t); };
+window.nhacHet = (t, k) => { nhacSel[t] = new Set(k ? nhacIds(t).filter(id => k !== 2 || !guiHN(id)) : []); nhacVe(t); };
+function nhacVe(t) { const s = nhacSel[t]; document.querySelectorAll('.nh-ck').forEach(c => { c.checked = s.has(c.dataset.id); }); const el = $('#nhAct'); if (el) el.innerHTML = nhacAct(t); }
+function nhacAct(t) { const s = nhacSel[t], n = s.size, dis = n ? '' : 'disabled';
+  const tong = t === 'giao' ? chuaGiao().filter(b => s.has(b.id)).reduce((a, b) => a + (b.giao || 0), 0) : chuaDong().filter(g => s.has(g.m.id)).reduce((a, g) => a + g.tien, 0);
+  return `<div class="nh-sum">Đã chọn <b>${n}</b> ${t === 'giao' ? 'phiếu' : 'người'}${n ? ` · <b class="${t === 'giao' ? 'c-green' : 'c-red'}">${money(tong)}</b>` : ''}</div>
+    <div class="nh-btns"><button class="btn btn-pink" ${dis} onclick="guiLoat('${t}')">💬 Gửi ${t === 'giao' ? 'phiếu' : 'bill'} (${n})</button>${t === 'giao' ? `<button class="btn btn-green" ${dis} onclick="giaoLoat()">✔ Đã giao (${n})</button>` : ''}</div>`; }
+window.giaoLoat = () => { const bs = chuaGiao().filter(b => nhacSel.giao.has(b.id)); if (!bs.length) return; // ghi đã giao nhiều phiếu 1 lần
+  askConfirm(`Chủ hụi xác nhận ĐÃ GIAO TIỀN ${bs.length} phiếu, tổng ${money(bs.reduce((a, b) => a + (b.giao || 0), 0))}? (${bs.map(b => `${b.hv} ${money(b.giao)}`).join(', ')})`, () => {
+    const t = new Date().toISOString(); bs.forEach(b => { b.xnGiao = t; log('Xác nhận giao hụi', `${b.ten} – ${b.so} – ${b.hv} – ${money(b.giao)}`); });
+    nhacSel.giao.clear(); save(); document.querySelectorAll('.modal-bg').forEach(x => x.remove()); render(); toast(`✔ Đã ghi giao ${bs.length} phiếu`); if (chuaGiao().length) xemNhac('giao'); }); };
+// Hình bill của 1 hụi viên, vẽ ngoài màn hình (không cần mở trang Hụi viên). Chia nhiều bill thì ra nhiều hình
+async function hinhBillHV(mid) { await loadH2C(); await tetReady(); const m = member(mid), old = billSel[mid], gs = billGroups(mid).gs, files = [], ten = m.name.replace(/\s+/g, '-'), ng = fdate(new Date()).replace(/\//g, '-');
+  const co = gs.some(g => g.phT || g.lines.some(l => l.dong > 0 || l.hot > 0));
+  for (let i = 0; i < gs.length; i++) { if (co && !gs[i].lines.some(l => l.dong > 0 || l.hot > 0) && !gs[i].phT) continue; // bill không có tiền thì bỏ
+    const box = document.createElement('div'); box.style.cssText = 'position:absolute;left:-20000px;top:0;width:1000px;max-width:none;padding:0;margin:0;pointer-events:none';
+    try { billSel[mid] = gs[i].key; const tam = document.createElement('div'); tam.innerHTML = R._bill(mid); const b = tam.querySelector('.bill2'); box.className = 'wrap'; box.innerHTML = '<div class="bill-fit" style="overflow:visible"></div>'; box.firstChild.appendChild(b); ($('#app') || document.body).appendChild(box); if (box.querySelector('#qrCv')) drawFakeQR();
+      const cv = leKhung(await html2canvas(b, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false }), { info: false });
+      files.push(new File([await new Promise(r => cv.toBlob(r, 'image/png'))], `bill-${ten}${gs.length > 1 ? '-' + (i + 1) : ''}-${ng}.png`, { type: 'image/png' }));
+    } finally { box.remove(); if (old === undefined) delete billSel[mid]; else billSel[mid] = old; } }
+  return files; }
+async function hinhPhieu(b) { await tetReady(); const cv = leKhung(await billCanvas(b), { info: false }); return [new File([await new Promise(r => cv.toBlob(r, 'image/png'))], `phieu-giao-hui-${b.so}.png`, { type: 'image/png' })]; }
+// Gửi lần lượt từng người: hình làm sẵn → bấm Gửi Zalo → chọn người → tự sang người kế
+window.guiLoat = t => { const chon = nhacSel[t], ds = (t === 'giao' ? chuaGiao().filter(b => chon.has(b.id)).map(b => ({ id: b.id, ten: b.hv, sub: `${b.ten} · kỳ ${b.k} · nhận`, tien: b.giao, mau: 'c-green', lam: () => hinhPhieu(b), nk: ['Gửi phiếu giao hụi', `${b.ten} – ${b.so} – ${b.hv}`] }))
+    : chuaDong().filter(g => chon.has(g.m.id)).map(g => { const net = billData(g.m.id).net; return { id: g.m.id, ten: g.m.name, sub: net >= 0 ? 'phải đóng' : 'chủ hụi trả', tien: Math.abs(net), mau: net >= 0 ? 'c-red' : 'c-green', lam: () => hinhBillHV(g.m.id), nk: ['Nhắc đóng hụi (gửi bill)', g.m.name] }; }));
+  if (!ds.length) return; let i = 0, da = 0, mm = null, urls = [];
+  const lam = x => x.h = x.h || x.lam().catch(e => { x.h = null; throw e; }); // làm 1 lần, dùng lại
+  const don = () => { urls.forEach(u => URL.revokeObjectURL(u)); urls = []; };
+  const dong = () => { don(); if (mm) mm.remove(); mm = null; document.querySelectorAll('.modal-bg').forEach(x => x.remove()); render(); xemNhac(t); };
+  const ghi = xs => { S.daGui = S.daGui || {}; const n = new Date().toISOString(); Object.keys(S.daGui).forEach(k => { if (!guiHN(k)) delete S.daGui[k]; }); xs.forEach(x => { S.daGui[x.id] = n; chon.delete(x.id); log(...x.nk); }); da += xs.length; save(); };
+  const chia = async (fs, title) => { // true = đã gửi / đã lưu, false = bấm hủy
+    if (navigator.canShare && navigator.canShare({ files: fs })) { try { await navigator.share({ files: fs, title }); return true; } catch (e) { if (e && e.name === 'AbortError') return false; } }
+    for (const f of fs) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); await new Promise(r => setTimeout(r, 250)); }
+    toast('🖼️ Đã lưu hình – mở Zalo, chọn hình để gửi'); return true; };
+  const ke = () => { i++; if (i < ds.length) return ve(); const n = da; dong(); toast(n ? `✔ Đã gửi ${n}/${ds.length} ${t === 'giao' ? 'phiếu' : 'người'}` : 'Chưa gửi ai'); };
+  const ve = async () => { don(); if (mm) mm.remove(); const x = ds[i];
+    mm = modal(`${cardH('💬', (t === 'giao' ? 'Gửi phiếu ' : 'Gửi bill ') + (i + 1) + '/' + ds.length)}<div class="gl-bar"><i style="width:${i / ds.length * 100}%"></i></div>
+      <div class="gl-ten"><b>${esc(x.ten)}</b><small>${esc(x.sub)} <b class="${x.mau}">${money(x.tien)}</b></small></div><div class="gl-hinh" id="glH"><div class="empty">⏳ Đang tạo hình…</div></div>
+      <button class="btn btn-pink gl-gui" id="glGui" disabled>💬 Gửi Zalo cho ${esc(x.ten)}</button>
+      <div class="nh-btns mt"><button class="btn btn-white" id="glBo">Bỏ qua ›</button><button class="btn btn-white" id="glX">Dừng</button></div>${ds.length > 1 && !i ? `<button class="btn btn-white mt" style="width:100%" id="glNhom">👥 Gửi hết ${ds.length} hình vào 1 nhóm</button>` : ''}`);
+    const m0 = mm; $('#glX', mm).onclick = dong; $('#glBo', mm).onclick = ke; const gn = $('#glNhom', mm); if (gn) gn.onclick = () => nhom(m0);
+    let fs; try { fs = await lam(x); } catch (e) { if (mm === m0) $('#glH', mm).innerHTML = '<div class="empty">⚠️ Không tạo được hình – bấm Bỏ qua hoặc thử lại sau</div>'; return; } if (mm !== m0) return;
+    urls = fs.map(f => URL.createObjectURL(f)); $('#glH', mm).innerHTML = urls.map(u => `<img src="${u}">`).join(''); const nut = $('#glGui', mm); nut.disabled = false;
+    nut.onclick = async () => { nut.disabled = true; if (await chia(fs, x.ten)) { ghi([x]); if (mm === m0) ke(); } else nut.disabled = false; };
+    if (ds[i + 1]) setTimeout(() => { if (mm === m0) lam(ds[i + 1]).catch(() => 0); }, 300); };
+  const nhom = async m0 => { const h = $('#glH', m0), g = $('#glNhom', m0), ok = $('#glGui', m0), fs = []; g.disabled = ok.disabled = true; ok.onclick = null;
+    try { for (let j = 0; j < ds.length; j++) { h.innerHTML = `<div class="empty">⏳ Đang tạo hình ${j + 1}/${ds.length}…</div>`; fs.push(...await lam(ds[j])); if (mm !== m0) return; } } catch (e) { h.innerHTML = '<div class="empty">⚠️ Không tạo được hình</div>'; return; }
+    h.innerHTML = `<div class="empty">✔ Đã tạo xong ${fs.length} hình</div>`; g.remove(); $('#glBo', m0).remove(); $('.gl-ten', m0).innerHTML = `<b>Gửi vào nhóm</b><small>${ds.length} ${t === 'giao' ? 'phiếu' : 'người'} – cả nhóm sẽ thấy các hình này</small>`; ok.disabled = false; ok.textContent = `👥 Gửi ${fs.length} hình vào nhóm Zalo`;
+    ok.onclick = async () => { ok.disabled = true; if (await chia(fs, 'Bill hụi')) { ghi(ds); const n = ds.length; dong(); toast(`✔ Đã gửi ${n} ${t === 'giao' ? 'phiếu' : 'bill'}`); } else ok.disabled = false; }; };
+  document.querySelectorAll('.modal-bg').forEach(x => x.remove()); ve(); };
+window.xemNhac = tab => { if (tab) nhacTab = tab; document.querySelectorAll('.nh-tabs').forEach(x => x.closest('.modal-bg').remove()); const ds = nhacChot(), cg = chuaGiao(), cd = chuaDong();
+  if (nhacTab !== 'chot') { const co = new Set(nhacTab === 'giao' ? cg.map(b => b.id) : cd.map(g => g.m.id)); nhacSel[nhacTab] = new Set([...nhacSel[nhacTab]].filter(id => co.has(id))); }
+  const coGui = nhacTab !== 'chot' && nhacIds(nhacTab).some(guiHN), nhacChon = `<div class="nh-all"><button class="nh-b" onclick="nhacHet('${nhacTab}',1)">☑ Chọn hết</button>${coGui ? `<button class="nh-b" onclick="nhacHet('${nhacTab}',2)">☑ Chọn người chưa gửi</button>` : ''}<button class="nh-b" onclick="nhacHet('${nhacTab}',0)">☐ Bỏ chọn</button></div>`;
   const tabs = [['chot', '⏰ Chưa chốt', ds.length], ['giao', '🧾 Chưa giao', cg.length], ['dong', '💸 Chưa đóng', cd.length]];
   const body = nhacTab === 'chot' ? (ds.length ? `<div class="nh-note">Qua giờ khui nhưng chưa chốt người hốt – bill hụi viên chưa tính kỳ này.</div>${ds.map(nhacItem).join('')}` : '<div class="nh-note">✔ Không có dây nào trễ chốt</div>')
-    : nhacTab === 'giao' ? (cg.length ? `<div class="nh-note">Tổng chưa giao <b class="c-red">${money(cg.reduce((a, b) => a + (b.giao || 0), 0))}</b></div>${cg.map(pgItem).join('')}` : '<div class="nh-note">✔ Đã giao hết</div>')
-    : (cd.length ? `<div class="nh-note">Tổng còn thiếu <b class="c-red">${money(cd.reduce((a, g) => a + g.tien, 0))}</b> · bấm 💬 Gửi để gửi hình bill qua Zalo</div>${cd.map(cdItem).join('')}` : '<div class="nh-note">✔ Tất cả đã đóng đủ</div>');
+    : nhacTab === 'giao' ? (cg.length ? `<div class="nh-note">Tổng chưa giao <b class="c-red">${money(cg.reduce((a, b) => a + (b.giao || 0), 0))}</b> · tích chọn rồi bấm nút bên dưới</div>${nhacChon}${cg.map(b => pgItem(b, 1)).join('')}` : '<div class="nh-note">✔ Đã giao hết</div>')
+    : (cd.length ? `<div class="nh-note">Tổng còn thiếu <b class="c-red">${money(cd.reduce((a, g) => a + g.tien, 0))}</b> · tích chọn rồi bấm <b>Gửi bill</b></div>${ds.length ? `<div class="nh-note c-red">⚠️ Còn ${ds.length} dây chưa chốt – chốt trước để bill tính đủ kỳ này</div>` : ''}${nhacChon}${cd.map(cdItem).join('')}` : '<div class="nh-note">✔ Tất cả đã đóng đủ</div>');
   modal(`${cardH('🔔', 'Nhắc việc')}<div class="nh-tabs">${tabs.map(([k, t, n]) => `<button class="${nhacTab === k ? 'on' : ''}" onclick="xemNhac('${k}')">${t}${n ? ` <i>${n}</i>` : ''}</button>`).join('')}</div>
-  <div class="nh-list">${body}</div>
+  <div class="nh-list">${body}</div>${(nhacTab === 'giao' && cg.length) || (nhacTab === 'dong' && cd.length) ? `<div id="nhAct">${nhacAct(nhacTab)}</div>` : ''}
   <div class="nh-foot"><button class="nh-b" onclick="closeModal();go('#/giaohui')">📋 Phiếu giao</button><button class="nh-b" onclick="nhacLich()">📅 Lịch nhắc</button><button class="nh-b" onclick="closeModal()">Đóng</button></div>`); };
 setInterval(() => { const b = document.getElementById('bellBadge'); if (!b || !window.S) return; const n = soNhac(); b.textContent = n; b.style.display = n ? '' : 'none'; }, 60000);
 let giaoTab = 'chua';
@@ -663,7 +721,7 @@ R.giaohui = () => { const all = (S.bills || []).filter(b => day(b.dayId)); const
   return `${header('App Chủ Hụi', '🧾 Phiếu Giao Hụi', 'Theo dõi phiếu nào đã giao, chưa giao')}<div class="wrap narrow"><div class="card">
     <div class="seg" style="display:flex;gap:6px;flex-wrap:wrap">${tabs.map(([k, t]) => `<button class="btn btn-sm ${giaoTab === k ? 'btn-pink' : 'btn-white'}" onclick="giaoTab='${k}';render()">${t} (${by(k).length})</button>`).join('')}</div>
     ${giaoTab === 'chua' && ds.length ? `<div class="f-note mt">Tổng chưa giao: <b class="c-red">${money(ds.reduce((a, b) => a + (b.giao || 0), 0))}</b> – ${ds.length} phiếu</div>` : ''}
-    <div class="mt">${ds.map(pgItem).join('') || '<div class="empty">Không có phiếu</div>'}</div></div></div>`; };
+    <div class="mt">${ds.map(b => pgItem(b)).join('') || '<div class="empty">Không có phiếu</div>'}</div></div></div>`; };
 // Lịch nhắc (.ics): thêm vào lịch điện thoại / máy tính – lịch tự báo cả khi không mở app
 window.nhacLich = () => { const now = new Date(), end = addDays(now, 31), ev = [], z = n => String(n).padStart(2, '0'), f = t => `${t.getFullYear()}${z(t.getMonth() + 1)}${z(t.getDate())}T${z(t.getHours())}${z(t.getMinutes())}00`;
   const add = (t, sum, desc, uid) => ev.push(['BEGIN:VEVENT', `UID:${uid}@hui-demo`, `DTSTAMP:${f(now)}`, `DTSTART:${f(t)}`, `DTEND:${f(new Date(+t + 15 * 60000))}`, `SUMMARY:${sum}`, `DESCRIPTION:${desc}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${sum}`, 'TRIGGER:-PT10M', 'END:VALARM', 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${sum}`, 'TRIGGER:PT30M', 'END:VALARM', 'END:VEVENT'].join('\r\n'));
@@ -1693,7 +1751,7 @@ window.doDoiHK1 = id => { const d = day(id); const cid = $('#nh_c').value, ly = 
   const oldC = S.chans.find(c => c.id === d.nguoiNhan), newC = S.chans.find(c => c.id === cid); d.nguoiNhan = cid; d.ngayGiao = new Date().toISOString();
   log('Đổi người nhận HK1', `${d.ten} – ${memberName(oldC)} nhường cho ${memberName(newC)} – lý do: ${ly || '—'}`); save(); closeModal(); toast('🔁 Đã đổi người nhận'); render(); };
 window.xnBill = (bid, f) => { const b = S.bills.find(x => x.id === bid); askConfirm(f === 'xnGiao' ? `Chủ hụi xác nhận đã giao ${money(b.giao)} cho ${b.hv}?` : `${b.hv} xác nhận đã nhận ${money(b.giao)}?`, () => {
-  b[f] = new Date().toISOString(); log(f === 'xnGiao' ? 'Xác nhận giao hụi' : 'Xác nhận nhận hụi', `${b.ten} – ${b.so} – ${b.hv} – ${money(b.giao)}`); save(); render(); toast('✔ Đã xác nhận – lưu lịch sử'); }); };
+  b[f] = new Date().toISOString(); log(f === 'xnGiao' ? 'Xác nhận giao hụi' : 'Xác nhận nhận hụi', `${b.ten} – ${b.so} – ${b.hv} – ${money(b.giao)}`); save(); render(); if ($('.nh-tabs')) xemNhac(); toast('✔ Đã xác nhận – lưu lịch sử'); }); };
 
 /* ---- Vòng quay ---- */
 let wheelState = {};
@@ -2757,7 +2815,7 @@ const HD_LOAI = [['dau', '01-cach-tao-hui-dau', 'Hụi đấu'], ['gop', '02-cac
 window.hdChon = (src, poster, ten, fn, el) => { const v = $('#hdV'); v.pause(); v.src = src; v.poster = poster; $('#hdT').textContent = ten; const a = $('#hdA'); a.href = src; a.download = fn;
   $$('.hd-ls button').forEach(b => b.classList.toggle('on', b === el)); v.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); v.play().catch(() => {}); };
 window.xemHD = app => { const key = app || (window.HV ? 'hv' : 'chu'), [src, poster, ten, fn] = HD_VIDEO[key];
-  const ls = key === 'chu' ? [[src, poster, ten, fn, '👑']].concat(HD_LOAI.map(([k, f, t]) => [`videos/${f}.mp4`, `videos/${f}.jpg`, 'Cách tạo ' + t, f + '.mp4', LOAI_INFO[k][0]]), [['videos/07-doi-ngan-hang.mp4', 'videos/07-doi-ngan-hang.jpg', 'Đổi ngân hàng nhận tiền', '07-doi-ngan-hang.mp4', '🏦'], ['videos/08-vong-quay-hui.mp4', 'videos/08-vong-quay-hui.jpg', 'Vòng quay hụi – cách dùng & giải thích', '08-vong-quay-hui.mp4', '🎡'], ['videos/09-gop-hot-giao-hui.mp4', 'videos/09-gop-hot-giao-hui.jpg', 'Góp & hốt – ai đóng, ai chưa đóng, giao hụi', '09-gop-hot-giao-hui.mp4', '🤝'], ['videos/10-hui-vien-dong-tien.mp4', 'videos/10-hui-vien-dong-tien.jpg', 'Hụi viên – xác nhận đóng tiền, giao / thu bù cho người hốt', '10-hui-vien-dong-tien.mp4', '👭'], ['videos/11-pass-sang-tat-toan.mp4', 'videos/11-pass-sang-tat-toan.jpg', 'Pass hụi, sang hụi cho hụi viên khác, tất toán hụi viên', '11-pass-sang-tat-toan.mp4', '⚖️'], ['videos/12-tien-dan.mp4', 'videos/12-tien-dan.jpg', 'Tiền dằn – dằn kỳ cuối / số tiền cho người hốt', '12-tien-dan.mp4', '🔒']]) : [];
+  const ls = key === 'chu' ? [[src, poster, ten, fn, '👑']].concat(HD_LOAI.map(([k, f, t]) => [`videos/${f}.mp4`, `videos/${f}.jpg`, 'Cách tạo ' + t, f + '.mp4', LOAI_INFO[k][0]]), [['videos/07-doi-ngan-hang.mp4', 'videos/07-doi-ngan-hang.jpg', 'Đổi ngân hàng nhận tiền', '07-doi-ngan-hang.mp4', '🏦'], ['videos/08-vong-quay-hui.mp4', 'videos/08-vong-quay-hui.jpg', 'Vòng quay hụi – cách dùng & giải thích', '08-vong-quay-hui.mp4', '🎡'], ['videos/09-gop-hot-giao-hui.mp4', 'videos/09-gop-hot-giao-hui.jpg', 'Góp & hốt – ai đóng, ai chưa đóng, giao hụi', '09-gop-hot-giao-hui.mp4', '🤝'], ['videos/10-hui-vien-dong-tien.mp4', 'videos/10-hui-vien-dong-tien.jpg', 'Hụi viên – xác nhận đóng tiền, giao / thu bù cho người hốt', '10-hui-vien-dong-tien.mp4', '👭'], ['videos/11-pass-sang-tat-toan.mp4', 'videos/11-pass-sang-tat-toan.jpg', 'Pass hụi, sang hụi cho hụi viên khác, tất toán hụi viên', '11-pass-sang-tat-toan.mp4', '⚖️'], ['videos/12-tien-dan.mp4', 'videos/12-tien-dan.jpg', 'Tiền dằn – dằn kỳ cuối / số tiền cho người hốt', '12-tien-dan.mp4', '🔒'], ['videos/13-gui-bill-nhanh.mp4', 'videos/13-gui-bill-nhanh.jpg', 'Chốt xong gửi bill nhanh – chọn hết / từng người, giao hụi', '13-gui-bill-nhanh.mp4', '💬']]) : [];
   modal(`${cardH('🎬', 'Video hướng dẫn')}<div id="hdT" style="font-weight:900;font-size:16px;margin:0 0 6px;text-align:center">${ten}</div>
     <video id="hdV" src="${src}" poster="${poster}" controls playsinline preload="metadata" style="width:100%;max-height:62vh;border-radius:14px;background:#000"></video>
     <a id="hdA" class="btn btn-pink" href="${src}" download="${fn}" style="display:block;text-align:center;margin-top:8px;text-decoration:none">⬇️ Tải video về điện thoại</a>
