@@ -788,3 +788,9 @@ body.al-tethong .hv-top .t3{display:none}body.al-tethong .hv-top{min-height:140p
 .tt-v2 .tt-sang .tt-top,.tt-v2 .tt-sang .tt-ngay,.tt-v2 .tt-sang .tt-foot,.tt-sang .tt-top,.tt-sang .tt-chu-y,.tt-sang .bb-ky,.tt-v2 .tt-sang .bb-ky i{color:#9e1030!important;text-shadow:0 1px 0 #fff!important}
 .tt-sang h2{color:#d81b3c!important;text-shadow:0 2px 0 #fff,0 3px 6px #d81b3c33!important}
 .tt-v2 .tt-box.tk-box3{grid-template-columns:1.3fr 1fr 1.1fr;background:#fff}
+/* VietQR lớn trên bill */
+.b2-qr.b2-vqr{gap:14px;padding:10px 14px;background:#fff}
+.b2-vqr-img{width:230px;height:230px;image-rendering:pixelated;border-radius:8px;flex:none}
+.b2-vqr-t{font-weight:900;color:#c2185b;font-size:14px;margin-bottom:4px}
+.b2-vqr-s{margin-top:6px;font-size:13px;line-height:1.4;border-top:1px dashed #ddd;padding-top:5px}
+.b2-qr.b2-vqr{position:relative;z-index:3}
