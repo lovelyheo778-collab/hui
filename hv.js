@@ -497,7 +497,7 @@ window.hvChuForm = uid => { const db = selfDB(), x = uid && db.list.find(y => 's
     <div class="field"><label>Tên chủ hụi *</label><input class="inp" id="chTen" value="${esc(o.name || '')}" placeholder="VD: Cô Ba"></div>
     <div class="field"><label>Tên tiệm hụi</label><input class="inp" id="chShop" value="${esc(x ? o.shop : '')}" placeholder="VD: Hụi Cô Ba"></div>
     <div class="field"><label>📞 SĐT chủ hụi</label><input class="inp" id="chPh" type="tel" value="${esc(o.phone || '')}" placeholder="để gọi / Zalo nhanh"></div>
-    <div class="grid g2"><div class="field"><label>Ngân hàng</label><input class="inp" id="chBank" value="${esc(b.bank || '')}" placeholder="VD: MB"></div><div class="field"><label>Số tài khoản</label><input class="inp" id="chNo" value="${esc(b.no || '')}"></div></div>
+    <div class="grid g2"><div class="field"><label>Ngân hàng</label>${bankInp('chBank', b.bank)}</div><div class="field"><label>Số tài khoản</label><input class="inp" id="chNo" value="${esc(b.no || '')}"></div></div>
     <div class="field"><label>Chủ tài khoản</label><input class="inp" id="chHold" value="${esc(b.holder || '')}"></div>
     <div class="bottom-bar">${x ? `<button class="btn btn-white" onclick="hvChuXoa('${uid}')">🗑 Xóa</button>` : ''}<button class="btn btn-white" onclick="closeModal()">Hủy</button><button class="btn btn-pink" id="chOk">✔ Lưu</button></div>`);
   $('#chOk', m).onclick = () => { const name = val('chTen'); if (!name) return toast('⚠️ Nhập tên chủ hụi');
