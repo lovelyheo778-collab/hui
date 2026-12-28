@@ -309,8 +309,9 @@ function billData(mid) {
     const r = memberInDay(S, d, mid); if (!r.chans.length) return;
     const k = doneKy(S, d); const ky = kyOf(S, d.id, k);
     let quaHan = 0; if (coPhat(d)) r.chans.forEach(c => { for (let x = k + 1; x <= d.soKy && hanDong(d, x) <= new Date(); x++) quaHan += Math.max(0, dueOf(S, d, c, x) - paidOf(S, c.id, x)); }); // trừ phần đã đóng trước // kỳ đã quá giờ chốt nhưng chưa khui
-    let dong = Math.max(0, r.debt + quaHan), hot = 0; const cg = ky && choGiao(d, k), bg = ky && (S.bills || []).find(b => b.dayId === d.id && b.k === k && !b.huy), daGiao = !!(bg && bg.xnGiao && r.chans.some(c => c.id === ky.chanId) && (ymd(kyDate(d, k)) < ymd(new Date()) || bg.truHot)); /* kỳ hốt hôm nay vẫn tính để trừ: được nhận = tiền hốt − tiền đóng */ r.chans.forEach(c => { if (ky && ky.chanId === c.id && !cg && !daGiao) hot += receiveOf(S, d, k, c.id).net; }); // chủ hụi đã giao hụi → không còn nợ tiền hốt
+    let dong = Math.max(0, r.debt + quaHan), hot = 0; const cg = ky && choGiao(d, k), bg = ky && (S.bills || []).find(b => b.dayId === d.id && b.k === k && !b.huy), daGiao = !!(bg && bg.xnGiao && r.chans.some(c => c.id === ky.chanId) && (ymd(kyDate(d, k)) < ymd(new Date()) || bg.truHot)); /* kỳ hốt hôm nay vẫn tính để trừ: được nhận = tiền hốt − tiền đóng */ r.chans.forEach(c => { if (ky && ky.chanId === c.id && !cg && !daGiao) hot += receiveOf(S, d, k, c.id).net; });
     const tLai = ky && ymd(kyDate(d, k)) > ymd(new Date()); if (tLai) hot = 0; // kỳ chốt trước cho ngày sau → chưa tới ngày, không tính
+    let hotK = 0; r.chans.forEach(c => { const w = wonKy(S, c); if (!w || w >= k || ymd(kyDate(d, w)) !== ymd(new Date()) || (d.loai === 'gop' && choGiao(d, w))) return; const b2 = (S.bills || []).find(b => b.dayId === d.id && b.k === w && !b.huy); if (b2 && b2.xnGiao && b2.truHot) return; hot += receiveOf(S, d, w, c.id).net; hotK = w; }); // đã chốt trước kỳ sau → kỳ hốt hôm nay vẫn hiện trên bill // chủ hụi đã giao hụi → không còn nợ tiền hốt
     const tham = ky && !tLai && d.loai !== 'hotky1' ? (ky.tham || thamMD(d, k) || 0) : 0; // thăm kỳ hiện tại – mọi loại dây (đấu, xếp kỳ, cố định…)
     const thamSong = tham * r.chans.filter(c => !wonKy(S, c)).length;
     let thao = (k >= 1 || hanDong(d, 1) <= new Date()) && !(kyOf(S, d.id, 2)) ? Math.min(dong, r.chans.filter(c => wonKy(S, c) !== 1).length * thaoK1(d, 1)) : 0;
@@ -319,7 +320,7 @@ function billData(mid) {
       const het = r.chans.every(c => c.pass || (d.trangThai === 'ketthuc' && ps.length) || (wonKy(S, c) && moc && (() => { let x = 0; for (let q = 1; q <= d.soKy; q++) if (ymd(kyDate(d, q)) > moc) x += dueOf(S, d, c, q) - paidOf(S, c.id, q); return x <= 0; })()));
       if (het && (ps.length || rut.length)) { const ts = ps.map(p => p.t).concat(rut.map(c => c.pass.t)).sort(); tt = ts[ts.length - 1]; thao = 0; } }
     let dtr = 0; if (!tt) { const pk = S.pays.filter(p => p.note === 'Đóng trước' && r.chans.some(c => c.id === p.chanId) && p.k > k).map(p => p.k); if (pk.length) dtr = Math.max(...pk); }
-    lines.push({ d, k, ky, r, dong, hot, tham, thamSong, cg, thao, tt, dtr, daGiao, bg });
+    lines.push({ d, k, ky, r, dong, hot, tham, thamSong, cg, thao, tt, dtr, daGiao, bg, hotK, hky: hotK ? kyOf(S, d.id, hotK) : null });
     tot.song += r.song; tot.chet += r.chet; tot.duong += r.duong; tot.am += r.am; tot.dong += dong; tot.hot += hot; tot.tham += thamSong; tot.chan += r.chans.length;
   });
   const phs = phatNo(mid), phT = phs.reduce((a, x) => a + x.tien, 0); tot.dong += phT;
@@ -1253,7 +1254,7 @@ window.thuHV = (mid) => { const m = member(mid); if (!m) return; const ds = thuH
   $('#thvOk', mm).onclick = () => { const pm = mm.querySelector('input[name=thvPm]:checked').value, t = new Date().toISOString(); let tong = 0, n = 0;
     const tru = hot && $('#thvTru', mm) && $('#thvTru', mm).checked;
     [...mm.querySelectorAll('.thv-ck')].filter(b => b.checked).forEach(b => { const x = ds[+b.dataset.i]; n++; x.ct.forEach(y => { S.pays.push({ id: uid('p'), dayId: x.l.d.id, chanId: y.c.id, k: y.k, amount: y.a, method: tru ? 'tm' : pm, note: tru ? 'Trừ vào tiền hốt' : 'Thu theo hụi viên', t }); tong += y.a; }); });
-    if (tru) billData(mid).lines.filter(l => l.hot > 0 && l.ky).forEach(l => { const bk = billKy(l.d, l.ky); bk.xnGiao = t; bk.truHot = 1; bk.truDong = tong; });
+    if (tru) billData(mid).lines.filter(l => l.hot > 0 && l.ky).forEach(l => { const bk = billKy(l.d, l.hky || l.ky); bk.xnGiao = t; bk.truHot = 1; bk.truDong = tong; });
     log('Thu tiền hụi viên', `${m.name} – ${n} dây – ${money(tong)}${tru ? ' – trừ vào tiền hốt ' + money(hot) : ''}`); save(); closeModal(); render(); toast(`✔ Đã ghi ${m.name} đóng ${n} dây · ${money(tong)}`); }; };
 // Đóng hết các dây hôm nay của 1 hụi viên (không hỏi chọn dây)
 function ghiDongHet(mid, pm = 'tm') { const ds = thuHVDs(mid), t = new Date().toISOString(); let tong = 0; ds.forEach(x => x.ct.forEach(y => { S.pays.push({ id: uid('p'), dayId: x.l.d.id, chanId: y.c.id, k: y.k, amount: y.a, method: pm, note: 'Thu theo hụi viên', t }); tong += y.a; })); return { n: ds.length, tong }; }
@@ -1278,7 +1279,7 @@ window.giaoHV = (mid) => { const m = member(mid), hs = billData(mid).lines.filte
   const hot = hs.reduce((a, l) => a + l.hot, 0), dg = ds.reduce((a, x) => a + x.tien, 0), nt = hot - dg; if (!hot) return thuHV(mid);
   askConfirm(nt >= 0 ? `Xác nhận ĐÃ GIAO ${money(nt)} cho ${m.name}? (Tiền hốt ${money(hot)} − tiền đóng ${money(dg)} của ${ds.length} dây hôm nay)` : `Xác nhận ĐÃ THU BÙ ${money(-nt)} của ${m.name}? (Tiền đóng ${money(dg)} của ${ds.length} dây − tiền hốt ${money(hot)})`, () => {
     const t = new Date().toISOString(); ds.forEach(x => x.ct.forEach(y => S.pays.push({ id: uid('p'), dayId: x.l.d.id, chanId: y.c.id, k: y.k, amount: y.a, method: 'tm', note: 'Trừ vào tiền hốt', t })));
-    hs.forEach(l => { const b = billKy(l.d, l.ky); b.xnGiao = t; b.truHot = 1; b.truDong = dg; });
+    hs.forEach(l => { const b = billKy(l.d, l.hky || l.ky); b.xnGiao = t; b.truHot = 1; b.truDong = dg; });
     log(nt >= 0 ? 'Giao hụi (trừ tiền đóng)' : 'Thu bù (trừ tiền hốt)', `${m.name} – hốt ${money(hot)} – đóng ${money(dg)} – ${nt >= 0 ? 'giao' : 'thu bù'} ${money(Math.abs(nt))}`); save(); render(); toast(nt >= 0 ? `✔ Đã giao ${money(nt)} cho ${m.name}` : `✔ Đã thu bù ${money(-nt)} của ${m.name}`); }); };
 window.partialPay = (id, k) => {
   const d = day(id);
@@ -2054,10 +2055,10 @@ R._bill = (mid) => {
   const sm = (v, c) => `<td class="${c || ''}">${v}</td>`;
   const row = (l, i) => { const hotNay = l.ky && l.r.chans.some(c => c.id === l.ky.chanId), xong = l.k >= l.d.soKy && !l.dong && !l.hot;
     return `<tr class="${l.tt ? 'tto' : l.dtr ? 'dtr' : xong ? 'xong' : ''}"><td>${i}</td><td class="l" style="border-left:5px solid ${mauDay(l.d)}">${tenDay(l.d)}<div class="sub" style="color:${mauDay(l.d)}">${esc(loaiName(l.d))}</div></td>
-      <td><b>${money(l.d.gop)}</b><div class="sub">(K1: ${fdate(l.d.batDau)})</div></td><td><b>${l.k}</b> / ${l.d.soKy}<div class="sub">(${l.r.chans.length}p)</div></td><td>${l.ky ? fdate(kyDate(l.d, l.k)) : '—'}</td>
+      <td><b>${money(l.d.gop)}</b><div class="sub">(K1: ${fdate(l.d.batDau)})</div></td><td><b>${l.hotK || l.k}</b> / ${l.d.soKy}<div class="sub">(${l.r.chans.length}p)</div></td><td>${l.ky ? fdate(kyDate(l.d, l.hotK || l.k)) : '—'}</td>
       <td>${l.tham && l.thamSong ? money(l.thamSong) + `<div class="sub c-blue">(${money(l.tham)})</div>` : ''}</td>${sm(l.r.chet || '', 'c-red')}${sm(l.r.song || '', 'c-green')}
       <td class="${l.r.chet && !l.r.song ? 'c-red' : 'c-green'} b">${l.dtr ? `${l.dong - l.thao > 0 ? `<b class="c-red">${money(l.dong - l.thao)}</b><br>` : ''}<small class="dtr-lb">Đã đóng trước<br>đến kỳ ${l.dtr} (${fdate(kyDate(l.d, l.dtr)).slice(0, 5)})</small>` : l.tt ? `${l.dong > 0 ? `<span class="tto-no">${money(l.dong)}</span><br>` : ''}<small class="tto-lb">Đã tất toán<br>(${fdate(l.tt).replace(/\/(\d\d)(\d\d)$/, '/$2')})</small>` : xong ? '<small>Đã mãn hụi</small>' : money(l.dong - l.thao)}</td><td class="c-green b">${l.hot ? money(l.hot) : l.cg && hotNay ? `<small>⏳ Giao ${fdate(ngayGiao(l.d, l.k))}</small>` : ''}</td>
-      ${laiTd(l)}<td class="note">${hotNay ? (l.daGiao ? `<b class="c-green">✔ Đã giao hụi ${fdate(l.bg.xnGiao).slice(0, 5)}</b>` : '<b class="c-red">👑 Hốt kỳ này</b>') : lanTxt(l)}</td></tr>${l.thao ? `<tr class="thao"><td></td><td class="l" style="border-left:5px solid ${mauDay(l.d)}">${tenDay(l.d)}</td><td colspan="6" class="note">🎁 Góp thảo kỳ 1 (${l.r.chans.filter(c => wonKy(S, c) !== 1).length} chân × ${money(thaoK1(l.d, 1))}${lanOf(l.d, 1) > 1 ? ` · ${money(Math.floor(thaoK1(l.d, 1) / lanOf(l.d, 1)))}/lần` : ''})</td><td class="c-red b">${money(l.thao)}</td><td></td><td></td><td></td><td class="note">Góp thảo${lanOf(l.d, 1) > 1 ? ` lần: ${lanOf(l.d, 1)}` : ''}</td></tr>` : ''}`; };
+      ${laiTd(l)}<td class="note">${l.hotK ? `<b class="c-red">👑 Hốt kỳ ${l.hotK} (hôm nay)</b>` : hotNay ? (l.daGiao ? `<b class="c-green">✔ Đã giao hụi ${fdate(l.bg.xnGiao).slice(0, 5)}</b>` : '<b class="c-red">👑 Hốt kỳ này</b>') : lanTxt(l)}</td></tr>${l.thao ? `<tr class="thao"><td></td><td class="l" style="border-left:5px solid ${mauDay(l.d)}">${tenDay(l.d)}</td><td colspan="6" class="note">🎁 Góp thảo kỳ 1 (${l.r.chans.filter(c => wonKy(S, c) !== 1).length} chân × ${money(thaoK1(l.d, 1))}${lanOf(l.d, 1) > 1 ? ` · ${money(Math.floor(thaoK1(l.d, 1) / lanOf(l.d, 1)))}/lần` : ''})</td><td class="c-red b">${money(l.thao)}</td><td></td><td></td><td></td><td class="note">Góp thảo${lanOf(l.d, 1) > 1 ? ` lần: ${lanOf(l.d, 1)}` : ''}</td></tr>` : ''}`; };
   const homNayB = ymd(new Date()), hien = l => l.dong > 0 || l.hot > 0 || l.tt || l.dtr || l.cg || (l.ky && ymd(kyDate(l.d, l.k)) === homNayB); // ẩn dây 0đ chưa tới ngày / đã giao hụi xong
   const vis = lines.filter(hien), an = lines.length - vis.length, thamV = vis.reduce((a, l) => a + (l.tham ? l.thamSong : 0), 0), thaoV = vis.reduce((a, l) => a + (l.thao || 0), 0);
   const hui = vis.filter(l => l.d.loai !== 'gop'), gop = vis.filter(l => l.d.loai === 'gop'); let n = 0;
