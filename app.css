@@ -810,3 +810,8 @@ body.al-tethong .hv-top .t3{display:none}body.al-tethong .hv-top{min-height:140p
 .pg-dong{font-size:12.5px;line-height:1.45;background:#fff6f9;border:1px dashed #f3b6cb;border-radius:10px;padding:6px 9px;margin:-2px 0 8px}
 .pg-dong{cursor:pointer}.pg-dong u{color:#c2185b;font-weight:700;white-space:nowrap}
 .pg-ngay{border:1px solid #f3d3df;border-radius:10px;margin-bottom:8px;overflow:hidden}.pg-nh{display:flex;justify-content:space-between;gap:6px;background:#fff0f5;padding:6px 9px;font-size:13.5px}.pg-nl{display:flex;justify-content:space-between;gap:6px;padding:4px 9px;font-size:13px;border-top:1px dashed #f6dbe5}
+/* chữ to hơn chút (khách chê nhỏ) */
+.nh-t{font-size:16.5px}.nh-t small{font-size:13.5px}
+table.b2{font-size:16px}.b2 th{font-size:14.5px}.b2 th,.b2 td{padding:5px 3px}.b2 .sub{font-size:12.5px}.b2 td.b{font-size:17px}.b2 td.note{font-size:13.5px}
+.b2-main tr.cong td{font-size:18px}.b2-sum td{font-size:18px}.b2-tk{font-size:15px}.b2-tk b{font-size:16px}.b2-shop{font-size:14.5px}.b2-shop b{font-size:17px}
+.b2-note{font-size:15.5px}.b2-qr{font-size:14.5px}
