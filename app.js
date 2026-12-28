@@ -320,6 +320,9 @@ function billData(mid) {
     const tham = dkK ? (thamMD(d, dkK) || dkT(dkK) || 0) : ky && !tLai && d.loai !== 'hotky1' ? (ky.tham || thamMD(d, k) || 0) : 0; // thăm kỳ hiện tại – mọi loại dây (đấu, xếp kỳ, cố định…)
     const thamSong = tham * r.chans.filter(c => !wonKy(S, c)).length;
     let thao = (k >= 1 || hanDong(d, 1) <= new Date()) && !(kyOf(S, d.id, 2)) ? Math.min(dong, r.chans.filter(c => wonKy(S, c) !== 1).length * thaoK1(d, 1)) : 0;
+    if (d.loai === 'gop' && k >= 1 && !dkK) { const L = lanOf(d, k); if (L > 1) { const nL = Math.max(0, Math.min(L, Math.floor((d0(new Date()) - d0(kyDate(d, k))) / 864e5) + 1)); // hụi góp chia nhiều lần: chỉ tính các lần đã tới ngày
+      if (nL < L) { let bot = 0; r.chans.forEach(c => { const due = dueOf(S, d, c, k), pd = paidOf(S, c.id, k); if (due <= 0) return; const tgt = Math.floor(due / L) * nL; bot += Math.max(0, due - pd) - Math.max(0, tgt - pd); });
+        dong = Math.max(0, dong - bot); if (thao) thao = Math.min(dong, Math.floor(thao / L) * nL); } } }
     let tt = null; { const TTN = ['Đóng dứt (tất toán)', 'Tất toán dây'], ps = S.pays.filter(p => TTN.includes(p.note) && r.chans.some(c => c.id === p.chanId)), rut = r.chans.filter(c => c.pass && c.pass.rut);
       const tts = (S.tatToan || []).filter(x => x.mid === mid && x.dayId === d.id && x.mode !== 'rut').map(x => x.t), mocT = ps.map(p => p.t).concat(tts).sort().pop(), moc = mocT ? ymd(new Date(mocT)) : '';
       const het = r.chans.every(c => c.pass || (d.trangThai === 'ketthuc' && ps.length) || (wonKy(S, c) && moc && (() => { let x = 0; for (let q = 1; q <= d.soKy; q++) if (ymd(kyDate(d, q)) > moc) x += dueOf(S, d, c, q) - paidOf(S, c.id, q); return x <= 0; })()));
