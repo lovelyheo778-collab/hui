@@ -4,6 +4,10 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const money = n => (n < 0 ? '-' : '') + String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ';
 const sMoney = n => (n > 0 ? '+' : '') + money(n);
+const IN_APP = /Zalo|FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\/|TikTok/i.test(navigator.userAgent);
+let knT = 0; function ketNoiLau() { if (knT) return; const t0 = Date.now(); knT = setInterval(() => { if (fbReady) { clearInterval(knT); return; } const el = $('#ketNoiLau'); if (!el || Date.now() - t0 < (IN_APP ? 3500 : 8000)) return;
+  el.innerHTML = `<div class="f-note" style="margin-top:12px;text-align:left;font-size:14.5px;line-height:1.5">${IN_APP ? '⚠️ Bạn đang mở link <b>trong Zalo / Messenger</b> – trình duyệt này hay bị kẹt.<br>👉 Bấm nút <b>•••</b> (hoặc ⋮) góc trên → chọn <b>Mở bằng trình duyệt</b> / <b>Mở trong Safari</b>.' : '⚠️ Kết nối lâu hơn bình thường. Kiểm tra mạng (Wi-Fi / 4G) rồi bấm Thử lại.'}</div>
+    <button class="btn btn-pink" style="width:100%;margin-top:10px" onclick="location.reload()">🔄 Thử lại</button><button class="btn btn-white" style="width:100%;margin-top:8px" onclick="navigator.clipboard&&navigator.clipboard.writeText(location.href.split('#')[0]).then(()=>toast('✔ Đã chép link – dán vào Safari / Chrome'))">📋 Chép link để mở bằng Safari / Chrome</button>`; clearInterval(knT); }, 500); }
 const parseMoney = s => parseInt(String(s).replace(/[^\d-]/g, '') || '0', 10);
 const pad = n => String(n).padStart(2, '0');
 const fdate = d => { d = new Date(d); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`; };
@@ -2418,7 +2422,7 @@ window.exportData = () => { const a = document.createElement('a'); a.href = URL.
 function render(keepFocus) {
   const h = location.hash.replace(/^#\/?/, '') || 'home';
   const [name, arg] = h.split('/'); if (S) applyAppTheme();
-  if (CLOUD && !fbReady) { $('#app').innerHTML = `<div class="wrap narrow"><div class="card" style="text-align:center;margin-top:80px"><div style="font-size:40px">☁️</div><b>Đang kết nối máy chủ…</b></div></div>`; return; }
+  if (CLOUD && !fbReady) { $('#app').innerHTML = `<div class="wrap narrow"><div class="card" style="text-align:center;margin-top:80px"><div style="font-size:40px">☁️</div><b>Đang kết nối máy chủ…</b><div id="ketNoiLau"></div></div></div>`; ketNoiLau(); return; }
   if (!(CLOUD ? fbUser : localStorage.getItem('hui_login')) && name !== 'login') { location.hash = '#/login'; return; }
   if (CLOUD && fbUser && name === 'login') { location.hash = '#/home'; return; }
   if (CLOUD && fbUser && licKhoa()) { $('#app').innerHTML = licLockHtml('chu'); return; }
