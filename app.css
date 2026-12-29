@@ -895,3 +895,10 @@ html[data-cochu=rlon] #app>*,html[data-cochu=rlon] .modal{zoom:1.25}
  .ia-pg{break-after:page;break-inside:avoid} .ia-pg:last-child{break-after:auto} .ia-pg>*{transform:none!important;margin:0 auto!important;zoom:.9} @page{size:A4;margin:8mm} }
 .b2-main tr.thao td.note{font-size:15.5px!important;font-weight:800;color:#8a4b00}.b2-main tr.thao td.c-red{font-size:17px}.b2-main td.note[colspan="13"]{font-size:14px!important}
 #netBar{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:9999;background:#fff3cd;color:#7a4a00;border:2px solid #f0c36d;border-radius:12px;padding:7px 10px;font-size:14px;font-weight:700;text-align:center;box-shadow:0 3px 10px #0002}
+.chot-r{display:flex;align-items:center;gap:8px;padding:9px 8px;border:1.5px solid #f3c4d4;border-radius:12px;margin:6px 0;background:#fff;cursor:pointer}
+.chot-r.ok{background:#f3fbf3;border-color:#bfe3c0}
+.chot-c{width:6px;align-self:stretch;border-radius:4px;flex:none}
+.chot-t{flex:1;font-size:14.5px;line-height:1.45}.chot-t small{color:#777;font-weight:600}
+.chot-btn{flex:none;background:linear-gradient(#ff8fb8,#e0457b);color:#fff;font-weight:900;border-radius:12px;padding:7px 11px;font-size:14px;box-shadow:0 2px 0 #b8325f}
+.chot-go{flex:none;color:#999;font-size:20px}
+.chot-n{display:inline-block;background:#e53935;color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:3px}

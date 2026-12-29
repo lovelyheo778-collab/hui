@@ -2356,7 +2356,7 @@ window.guiSheet = async (title, fname) => { if (await guiNgay(fname + '.png', ti
   window.__billFile = file; window.__billUrl = url; window.__billWhy = 'tt'; window.__billMid = '';
   modal(`${cardH('📋', esc(title))}<img src="${url}" style="width:100%;border-radius:10px;border:1px solid #ddd"><div class="grid g2 mt"><button class="btn btn-pink" onclick="shareBill()">💬 Gửi Zalo</button><button class="btn btn-white" onclick="taiBill()">🖼️ Lưu hình</button></div><div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`); };
 /* ---- Lịch khui hụi & Lịch đóng hụi (theo ngày, tất cả dây) ---- */
-let lichTab = 'khui';
+let lichTab = 'khui'; let lichTK = false;
 const ymd = t => `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
 const THU = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
 function lichKys(ds) { const out = [];
@@ -2463,18 +2463,28 @@ R.thongke = () => { const now = new Date(), hom = ymd(now), BLUE = '#257de0', OR
     ${box('🧵 Tiến độ dây đang chạy', tienDo.length ? dbNgang(tienDo, BLUE) : '<div class="nh-note">Chưa có dây đang chạy</div>')}
     <div class="nh-note mt">💡 Chạm vào cột / thanh để xem số chi tiết. Thu chi lấy từ <u onclick="go('#/soquy')">Sổ quỹ</u>.</div>
   </div>`; };
-R.lich = (arg) => { if (arg === 'dong') { lichTab = 'dong'; arg = ''; } const ds = /^\d{4}-\d\d-\d\d$/.test(arg || '') ? arg : ymd(new Date()), sh = n => { const t = new Date(ds + 'T00:00'); t.setDate(t.getDate() + n); return ymd(t); };
+R.lich = (arg) => { if (arg === 'dong') { lichTab = 'dong'; lichTK = true; arg = ''; } else if (!arg) lichTK = false; if (lichTK && lichTab === 'khui') lichTab = 'chot'; if (!lichTK && lichTab === 'chot') lichTab = 'khui'; const ds = /^\d{4}-\d\d-\d\d$/.test(arg || '') ? arg : ymd(new Date()), sh = n => { const t = new Date(ds + 'T00:00'); t.setDate(t.getDate() + n); return ymd(t); };
   const b = (t, f, on) => `<button class="${on ? 'on' : ''}" onclick="${f}">${t}</button>`;
-  return `${header('App Chủ Hụi', lichTab === 'khui' ? '📅 Lịch Khui Hụi' : '💰 Lịch Đóng Hụi', 'Tất cả dây hụi theo ngày')}
+  const nChua = lichKys(ds).filter(x => !x.xong).length;
+  return `${header('App Chủ Hụi', lichTK ? '📊 Tổng Kết Ngày' : lichTab === 'khui' ? '📅 Lịch Khui Hụi' : '💰 Lịch Đóng Hụi', lichTK ? 'Chốt hụi · thu tiền · tổng kết trong ngày' : 'Tất cả dây hụi theo ngày')}
   <div class="wrap"><div class="card" style="padding:10px 8px">
-    <div class="seg seg4" style="margin-bottom:8px">${b('📅 Lịch khui hụi', "lichTab='khui';render()", lichTab === 'khui')}${b('💰 Lịch đóng hụi', "lichTab='dong';render()", lichTab === 'dong')}</div>
+    <div class="seg seg4" style="margin-bottom:8px">${lichTK ? b(`👑 Chốt hụi${nChua ? ` <span class="chot-n">${nChua}</span>` : ''}`, "lichTab='chot';render()", lichTab === 'chot') : b('📅 Lịch khui hụi', "lichTab='khui';render()", lichTab === 'khui')}${b('💰 Lịch đóng hụi', "lichTab='dong';render()", lichTab === 'dong')}</div>
     <div class="row" style="gap:6px;justify-content:center;margin-bottom:8px"><div class="seg"><button onclick="go('#/lich/${sh(-1)}')">◀</button></div><input type="date" class="inp" style="max-width:170px" value="${ds}" onchange="this.value&&go('#/lich/'+this.value)"><div class="seg"><button onclick="go('#/lich/${sh(1)}')">▶</button></div><div class="seg"><button onclick="go('#/lich/${ymd(new Date())}')">Hôm nay</button></div></div>
+    ${lichTab === 'chot' ? chotNgayHtml(ds) : ''}
     ${lichTab === 'dong' ? tkNgayHtml(ds) + (lichDongData(ds).length ? `<button class="btn btn-pink mt" style="width:100%;margin-bottom:10px" onclick="inTatCa('${ds}')">🖨️ In tất cả bill trong ngày (${lichDongData(ds).length} người)</button>` : '') : ''}
-    <div class="bill-fit"><div class="tt-sheet tt-v2" id="billBox">${lichWrap(lichTab === 'khui' ? 'LỊCH KHUI HỤI' : 'LỊCH ĐÓNG HỤI', ds, lichTab === 'khui' ? lichKhuiSheet(ds) : lichDongSheet(ds))}</div></div>
+    ${lichTab === 'chot' ? '' : `<div class="bill-fit"><div class="tt-sheet tt-v2" id="billBox">${lichWrap(lichTab === 'khui' ? 'LỊCH KHUI HỤI' : 'LỊCH ĐÓNG HỤI', ds, lichTab === 'khui' ? lichKhuiSheet(ds) : lichDongSheet(ds))}</div></div>`}
     ${lichTab === 'dong' ? lichBillDs(ds) : ''}
-    <div class="seg seg4 mt">${b('📄 PDF / In', 'inBill()')}${b('💬 Zalo', `guiSheet('${lichTab === 'khui' ? 'Lịch khui hụi' : 'Lịch đóng hụi'} ${fdate(new Date(ds + 'T00:00'))}','lich-${lichTab}-${ds}')`)}${lichTab === 'dong' ? b('🔔 Nhắc đóng', `lichNhac('${ds}')`) : ''}${b('📗 Excel', `lichCSV('${ds}')`)}</div>
+    ${lichTab === 'chot' ? '' : `<div class="seg seg4 mt">${b('📄 PDF / In', 'inBill()')}${b('💬 Zalo', `guiSheet('${lichTab === 'khui' ? 'Lịch khui hụi' : 'Lịch đóng hụi'} ${fdate(new Date(ds + 'T00:00'))}','lich-${lichTab}-${ds}')`)}${lichTab === 'dong' ? b('🔔 Nhắc đóng', `lichNhac('${ds}')`) : ''}${b('📗 Excel', `lichCSV('${ds}')`)}</div>`}
   </div></div>`; };
 
+
+// 👑 Chốt hụi trong ngày: các dây khui ngày ds – bấm dây chưa chốt để chốt người hốt luôn
+const chotNgayHtml = ds => { const L = lichKys(ds); if (!L.length) return `<div class="tkn"><div class="tkn-h">👑 Chốt hụi ngày ${fdate(new Date(ds + 'T00:00'))}</div><div class="empty" style="padding:8px">Không có dây nào khui ngày này</div></div>`;
+  const chua = L.filter(x => !x.xong);
+  return `<div class="tkn"><div class="tkn-h">👑 Chốt hụi ngày ${fdate(new Date(ds + 'T00:00'))} · ${L.length} dây</div><div class="f-note" style="margin:0 0 6px">${chua.length ? `⏰ Còn <b class="c-red">${chua.length}</b> dây chưa chốt – bấm vào dây để chốt người hốt` : '✅ Đã chốt hết các dây hôm nay'}</div>
+    ${L.map(({ d, k, gio, xong }) => { const ky = kyOf(S, d.id, k), c = ky && S.chans.find(x => x.id === ky.chanId), rc = ky ? receiveOf(S, d, k, ky.chanId) : null, ma = esc(d.ma || d.ten);
+      return xong ? `<div class="chot-r ok" onclick="go('#/day/${d.id}')"><span class="chot-c" style="background:${mauDay(d)}"></span><span class="chot-t"><b style="color:${mauDay(d)}">${ma}</b> <small>kỳ ${k}/${d.soKy} · ${gio}</small><br>✅ <b>${esc(c ? memberName(c) : '?')}</b> hốt · nhận <b class="c-green">${money(rc.net)}</b></span><b class="chot-go">›</b></div>`
+        : `<div class="chot-r" onclick="go('#/hot/${d.id}')"><span class="chot-c" style="background:${mauDay(d)}"></span><span class="chot-t"><b style="color:${mauDay(d)}">${ma}</b> <small>kỳ ${doneKy(S, d) + 1}/${d.soKy} · ${gio}</small><br><span class="c-red">⏰ Chưa chốt người hốt${doneKy(S, d) + 1 < k ? ` <small>(còn ${k - doneKy(S, d) - 1} kỳ trước chưa chốt)</small>` : ''}</span></span><span class="chot-btn">👑 Chốt</span></div>`; }).join('')}</div>`; };
 // 📅 Tổng kết ngày: phải thu sống/chết, đã thu, còn thiếu, giao người hốt, thảo, dằn, còn lại
 function tkNgay(ds) { const T = { nd: 0, song: 0, chet: 0, paid: 0, giao: 0, thao: 0, dan: 0, chua: [], nThieu: 0 }, kys = lichKys(ds), thieuM = new Set();
   kys.forEach(({ d, k }) => { T.nd++; daysChans(S, d.id).forEach(c => { const due = dueOf(S, d, c, k); if (!due) return; const w = wonKy(S, c), pd = Math.min(due, paidOf(S, c.id, k)); if (w && w < k) T.chet += due; else T.song += due; T.paid += pd; if (pd < due) thieuM.add(c.memberId); });
@@ -2486,7 +2496,7 @@ const tkNgayHtml = ds => { const T = tkNgay(ds); if (!T.nd) return `<div class="
     ${r('💵', 'Phải thu hụi sống', money(T.song))}${r('💀', 'Phải thu hụi chết', money(T.chet))}${r('➜', '<b>Tổng phải thu</b>', money(T.phai), '', 'tkn-sum')}
     ${r('✅', 'Đã thu', money(T.paid), 'c-green')}<div class="tkn-r" ${T.thieu > 0 ? `style="cursor:pointer" onclick="lichNhac('${ds}')"` : ''}><span>⏳ Còn thiếu${T.nThieu ? ` <small>(${T.nThieu} người ›)</small>` : ''}</span><b class="${T.thieu > 0 ? 'c-red' : 'c-green'}">${T.thieu > 0 ? money(T.thieu) : '✔ Đủ'}</b></div>
     <div class="tkn-line"></div>${r('👑', 'Giao người hốt', money(T.giao), 'c-blue')}${r('🎁', 'Tiền thảo (chủ hụi)', money(T.thao), 'c-green')}${T.dan ? r('🔒', 'Tiền dằn giữ lại', money(T.dan)) : ''}
-    ${T.chua.length ? `<div class="tkn-note">⏰ Chưa chốt người hốt: <b>${esc(T.chua.join(', '))}</b> – chưa tính tiền giao</div>` : ''}
+    ${T.chua.length ? `<div class="tkn-note" style="cursor:pointer" onclick="lichTab='chot';render()">⏰ Chưa chốt người hốt: <b>${esc(T.chua.join(', '))}</b> – chưa tính tiền giao · <u>bấm để chốt ›</u></div>` : ''}
     <div class="tkn-line"></div><div class="tkn-r tkn-con"><span>💰 Còn lại <small>(đã thu − giao)</small></span><b class="${T.con < 0 ? 'c-red' : 'c-green'}">${T.con < 0 ? '−' + money(-T.con) : money(T.con)}</b></div>
     ${T.con < 0 ? '<div class="tkn-note">⚠️ Số âm: chủ hụi đang phải ứng tiền vì còn người chưa đóng</div>' : ''}</div>`; };
 // 🖨️ In tất cả bill hụi viên phải đóng ngày ds – mỗi người 1 trang
