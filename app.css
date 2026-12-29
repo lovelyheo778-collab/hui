@@ -893,3 +893,4 @@ html[data-cochu=rlon] #app>*,html[data-cochu=rlon] .modal{zoom:1.25}
  html:has(body.in-all),body.in-all{height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important}
  body.in-all::before,body.in-all::after,html:has(body.in-all)::before,html:has(body.in-all)::after{display:none!important;content:none!important}
  .ia-pg{break-after:page;break-inside:avoid} .ia-pg:last-child{break-after:auto} .ia-pg>*{transform:none!important;margin:0 auto!important;zoom:.9} @page{size:A4;margin:8mm} }
+.b2-main tr.thao td.note{font-size:15.5px!important;font-weight:800;color:#8a4b00}.b2-main tr.thao td.c-red{font-size:17px}.b2-main td.note[colspan="13"]{font-size:14px!important}
