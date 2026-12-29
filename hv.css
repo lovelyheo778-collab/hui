@@ -288,3 +288,6 @@ body.hvapp.al-tethong .hv-card { background: rgba(255,248,250,.93); box-shadow: 
 body.hvapp.al-tethong .hv-it, body.hvapp.al-tethong .hv-tabs button:not(.on) { background: linear-gradient(180deg,#fffafc,#ffe9ef); }
 body.hvapp.al-tethong .hv-top .t3 { background: #fff8fa; }
 .hv-bg td .c-green,.hv-bg td .c-red{font-weight:800}
+body.hvapp.al-tetdo { --h1: #ff4a4a; --h2: #d50000; --h3: #fff1e0; --hbg1: #fff4e6; --hbg2: #ffe2cf; --hbd: #ffc46b; --htx: #7a000c; background: radial-gradient(circle at 8% 10%,#ff8a80 0 90px,transparent 92px),radial-gradient(circle at 92% 22%,#ffd54f66 0 70px,transparent 72px),radial-gradient(circle,#ffe08266 0 3px,transparent 4px) 0 0/40px 40px,linear-gradient(170deg,#ff3b3b,#e10e1e 50%,#c40012) fixed !important; color: #3a0a0a; }
+body.hvapp.al-tetdo .hv-card { background: rgba(255,250,243,.96); box-shadow: 0 4px 14px rgba(120,0,10,.25); border-color:#ffd54f; }
+body.hvapp.al-tetdo .hv-it, body.hvapp.al-tetdo .hv-tabs button:not(.on) { background: linear-gradient(180deg,#fffaf3,#ffefdc); }

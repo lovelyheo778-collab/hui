@@ -907,3 +907,11 @@ html[data-cochu=rlon] #app>*,html[data-cochu=rlon] .modal{zoom:1.25}
 .lb-stt{flex:none;width:24px;text-align:center;font-weight:800;color:#999;font-size:13px}
 .nh-row.lb-dg{background:#f1faf1}
 .btn.lb-loat{color:#fff;background:linear-gradient(180deg,#ff5a5a,#d81b1b);box-shadow:0 4px 0 #9b0f0f,inset 0 2px 0 #ffffff80;border:3px solid #fff}
+/* 🧧 Tết đỏ – Phát Tài (đỏ tươi, vàng kim) */
+body.al-tetdo .le-bunting{background:linear-gradient(#c40012,#e10e1ecc);border-bottom:2px dashed #ffd54f}
+body.al-tetdo .pill-title{background:linear-gradient(180deg,#ff3d3d,#c40012)!important;box-shadow:0 4px 0 #7f000c,inset 0 2px 0 #ffffff70!important;border-color:#ffd54f!important;color:#fff8d6!important}
+body.al-tetdo .hdr::after,body.al-tetdo .hv-top::after{content:"Phát Tài\A Phát Lộc ♡";color:#ffe066;text-shadow:0 2px 0 #8e0010,0 0 6px #b0001a,0 0 2px #8e0010}
+body.al-tetdo .hdr .pill-note,body.al-tetdo .pill-note{background:#fff8e6;color:#b0001a}
+body.al-tetdo .btn-pink{background:linear-gradient(180deg,#ff4a4a,#d50000);box-shadow:0 4px 0 #8e0010,inset 0 2px 0 #ffffff80}
+body.al-tetdo .wrap>.card,body.al-tetdo .card{border-color:#ffd54f}
+body.al-tetdo .tet-den,body.al-tetdo .tet-goc{filter:drop-shadow(0 4px 6px #5a000a66)}
