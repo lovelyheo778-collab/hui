@@ -918,3 +918,5 @@ body.al-tetdo .tet-den,body.al-tetdo .tet-goc{filter:drop-shadow(0 4px 6px #5a00
 .dhv-tb td.sc{text-align:center;white-space:nowrap}
 .sc-b{display:inline-block;min-width:20px;padding:1px 5px;border-radius:6px;color:#fff;font-weight:900;font-size:12px;line-height:18px}
 .sc-b.s{background:#1fa34a}.sc-b.c{background:#f0841c}
+.sc-b{background:none!important;padding:0 2px;border-radius:0;font-size:13px;line-height:15px;border-bottom:2px solid currentColor}
+.sc-b.s{color:#1a9a3e}.sc-b.c{color:#d32f2f}
