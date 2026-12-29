@@ -812,7 +812,7 @@ R.home = () => {
   const thu = S.pays.reduce((a, p) => a + p.amount, 0);
   const chi = S.kys.reduce((a, k) => { const d = day(k.dayId); return d ? a + receiveOf(S, d, k.k, k.chanId).net : a; }, 0);
   const tiles = [['📝', 'Tạo dây hụi', '#/create'], ['📋', 'Danh sách<br>dây hụi', '#/days'], ['👭', 'Hụi viên', '#/members'], ['📒', 'Công nợ', '#/debt/' + S.days[0]?.id],
-    ['🎡', 'Vòng quay<br>Bốc thăm', '#/wheel/' + (S.days[1] || S.days[0])?.id], ['🧾', 'Phiếu<br>giao hụi', '#/giaohui'], ['⚖️', 'Tất toán<br>hụi viên', '#/tattoan/' + (S.chans[0]?.memberId || '')], ['🗓️', 'Lịch khui<br>& đóng hụi', '#/lich'], ['💰', 'Sổ quỹ<br>thu chi', '#/soquy'], ['🧑‍🤝‍🧑', 'Dây hụi<br>× Hụi viên', '#/dayhv']];
+    ['🎡', 'Vòng quay<br>Bốc thăm', '#/wheel/' + (S.days[1] || S.days[0])?.id], ['🧾', 'Phiếu<br>giao hụi', '#/giaohui'], ['⚖️', 'Tất toán<br>hụi viên', '#/tattoan/' + (S.chans[0]?.memberId || '')], ['🗓️', 'Lịch khui<br>& đóng hụi', '#/lich'], ['💰', 'Sổ quỹ<br>thu chi', '#/soquy'], ['📈', 'Thống kê<br>biểu đồ', '#/thongke']];
   return `
   <div class="hdr home-hdr" style="height:120px">
     <div class="hdr-right" style="left:14px;right:auto"><button class="circle-btn" onclick="moMenu()">☰</button></div>
@@ -2020,8 +2020,9 @@ R.debt = (id) => {
 };
 
 /* ---- Hụi viên (tổng hợp theo người) ---- */
+const hvSeg = dhv => `<div class="seg" style="display:flex;margin:0 0 10px"><button class="${dhv ? '' : 'on'}" style="flex:1" onclick="go('#/members')">👥 Danh sách hụi viên</button><button class="${dhv ? 'on' : ''}" style="flex:1" onclick="go('#/dayhv')">🧵 Dây hụi × Hụi viên</button></div>`;
 R.members = () => `${header('App Chủ Hụi', '👥 Quản Lý Hụi Viên', 'Hồ sơ hụi viên, theo dõi tất cả dây và công nợ')}
-  <div class="wrap"><div class="card tbl-wrap">${cardH('👥', `Danh sách hụi viên (${S.members.length})`)}
+  <div class="wrap">${hvSeg(false)}<div class="card tbl-wrap">${cardH('👥', `Danh sách hụi viên (${S.members.length})`)}
     <div style="position:absolute;right:14px;top:12px;display:flex;gap:6px"><button class="btn btn-white btn-sm" onclick="chonDong()">☑️ Chọn đóng</button><button class="btn btn-white btn-sm" onclick="dsDan()">🔒 Dằn</button><button class="btn btn-white btn-sm" onclick="gopHV()">🔗 Gộp trùng</button><button class="btn btn-green btn-sm" onclick="newMember()">＋ Thêm hụi viên</button></div>
     ${nutCG([['🧾','ib-b','Xem bill'],['✏️','ib-p','Sửa'],['🗑️','ib-p','Xóa']])}
     <table class="t"><tr><th>STT</th><th>Tên</th><th>SĐT</th><th>Số dây</th><th>Số chân</th><th>Sống</th><th>Chết</th><th>Công nợ</th></tr>
@@ -3103,7 +3104,7 @@ R.dayhv = (mid) => { const mo = n => n ? n.toLocaleString('en-US') : '0', sg = n
   if (!m) { const rows = mems.map((x, i) => { const R0 = dhvRows(x.id), T = dhvSum(R0), nd = new Set(R0.map(r => r.d.id)).size;
       return `<tr class="dhv-r" data-q="${esc((x.name + ' ' + (x.phone || '')).toLowerCase())}" style="cursor:pointer" onclick="go('#/dayhv/${x.id}')"><td>${i + 1}</td><td class="l"><b>${esc(x.name)}</b><br><small>${esc(x.phone || '')}</small></td><td>${nd}</td><td>${R0.length}</td><td class="c-green"><b>${T.s}</b></td><td style="color:#8e2fd0"><b>${T.c}</b></td><td class="${T.cb < 0 ? 'c-red' : 'c-green'}">${sg(T.cb)}</td><td class="${T.nay < 0 ? 'c-red' : 'c-green'}">${sg(T.nay)}</td><td>›</td></tr>`; }).join('');
     return `${header('App Chủ Hụi', '🧑‍🤝‍🧑 Dây Hụi × Hụi Viên', 'Bấm vào hụi viên để xem từng dây: kỳ, sống/chết, tiền hốt, lời/lỗ')}
-    <div class="wrap"><div class="card tbl-wrap">${cardH('👥', `Danh sách hụi viên (${mems.length})`)}
+    <div class="wrap">${hvSeg(true)}<div class="card tbl-wrap">${cardH('👥', `Danh sách hụi viên (${mems.length})`)}
       <input class="inp" placeholder="🔍 Tìm tên / SĐT hụi viên" style="margin:6px 0 8px" oninput="const q=this.value.toLowerCase();document.querySelectorAll('.dhv-r').forEach(r=>r.style.display=r.dataset.q.includes(q)?'':'none')">
       <table class="t"><tr><th>STT</th><th>Hụi viên</th><th>Số dây</th><th>Chân</th><th>Sống</th><th>Chết</th><th>Âm/Dương</th><th>Lời đến nay</th><th></th></tr>${rows || '<tr><td colspan="9" class="empty">Chưa có hụi viên</td></tr>'}</table></div></div>`; }
   const all = dhvRows(mid), R0 = all.filter(r => dhvLoc === 'song' ? !r.chet && !r.pass : dhvLoc === 'chet' ? r.chet : true), T = dhvSum(R0), nd = ymd(new Date());
