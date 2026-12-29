@@ -323,7 +323,8 @@ function billData(mid) {
     let hotK = 0; r.chans.forEach(c => { const w = wonKy(S, c); if (!w || w >= k || ymd(d.loai === 'gop' ? ngayGiao(d, w) : kyDate(d, w)) !== ymd(new Date())) return; const b2 = (S.bills || []).find(b => b.dayId === d.id && b.k === w && !b.huy); if (b2 && b2.xnGiao) return; hot += receiveOf(S, d, w, c.id).net; hotK = w; }); // đã chốt trước kỳ sau → kỳ hốt hôm nay vẫn hiện trên bill // chủ hụi đã giao hụi → không còn nợ tiền hốt
     const tham = dkK ? (thamMD(d, dkK) || dkT(dkK) || 0) : ky && !tLai && d.loai !== 'hotky1' ? (ky.tham || thamMD(d, k) || 0) : 0; // thăm kỳ hiện tại – mọi loại dây (đấu, xếp kỳ, cố định…)
     const thamSong = tham * r.chans.filter(c => !wonKy(S, c)).length;
-    let thao = (k >= 1 || hanDong(d, 1) <= new Date()) && !(kyOf(S, d.id, 2)) ? Math.min(dong, r.chans.filter(c => wonKy(S, c) !== 1).length * thaoK1(d, 1)) : 0;
+    const no1 = thaoK1(d, 1) ? r.chans.filter(c => wonKy(S, c) !== 1).reduce((a2, c) => a2 + Math.max(0, dueOf(S, d, c, 1) - paidOf(S, c.id, 1)), 0) : 0; // thảo kỳ 1 chỉ hiện khi kỳ 1 còn nợ – đã đóng đủ kỳ 1 (gồm thảo) thì không tách dòng thảo nữa
+    let thao = (k >= 1 || hanDong(d, 1) <= new Date()) && !(kyOf(S, d.id, 2)) ? Math.min(dong, no1, r.chans.filter(c => wonKy(S, c) !== 1).length * thaoK1(d, 1)) : 0;
     if (d.loai === 'gop' && k >= 1 && !dkK) { const L = lanOf(d, k); if (L > 1) { const nL = Math.max(0, Math.min(L, Math.floor((d0(new Date()) - d0(kyDate(d, k))) / 864e5) + 1)); // hụi góp chia nhiều lần: chỉ tính các lần đã tới ngày
       if (nL < L) { let bot = 0; r.chans.forEach(c => { const due = dueOf(S, d, c, k), pd = paidOf(S, c.id, k); if (due <= 0) return; const tgt = Math.floor(due / L) * nL; bot += Math.max(0, due - pd) - Math.max(0, tgt - pd); });
         dong = Math.max(0, dong - bot); if (thao) thao = Math.min(dong, Math.floor(thao / L) * nL); } } }
