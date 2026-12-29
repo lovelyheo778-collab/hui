@@ -815,3 +815,14 @@ body.al-tethong .hv-top .t3{display:none}body.al-tethong .hv-top{min-height:140p
 table.b2{font-size:16px}.b2 th{font-size:14.5px}.b2 th,.b2 td{padding:5px 3px}.b2 .sub{font-size:12.5px}.b2 td.b{font-size:17px}.b2 td.note{font-size:13.5px}
 .b2-main tr.cong td{font-size:18px}.b2-sum td{font-size:18px}.b2-tk{font-size:15px}.b2-tk b{font-size:16px}.b2-shop{font-size:14.5px}.b2-shop b{font-size:17px}
 .b2-note{font-size:15.5px}.b2-qr{font-size:14.5px}
+/* bảng dây hụi gọn */
+.bg-w{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.bg{border-collapse:collapse;font-family:Nunito,system-ui,sans-serif;font-size:13.5px;white-space:nowrap;min-width:100%}
+table.bg th{background:var(--pink2,#c2185b);color:#fff;font-weight:800;padding:7px 7px;font-size:12.5px;text-align:right}
+table.bg td{padding:6px 7px;border-bottom:1px solid #f3d6e1;text-align:right;font-weight:600;color:#333;background:#fff}
+table.bg td.l,table.bg th.l{text-align:left}
+table.bg tr:nth-child(even) td{background:#fff6f9}table.bg tr.hl td{background:#fff3c4}
+table.bg td:first-child,table.bg th:first-child{position:sticky;left:0;z-index:1}table.bg td:first-child{box-shadow:1px 0 0 #f3d6e1}
+table.bg .n{font-weight:800;font-size:14px;cursor:pointer}table.bg .s{display:block;font-size:11.5px;color:#888;font-weight:600}
+table.bg td.nay{color:#c2185b;font-weight:800}table.bg tr.tong td{background:#fde7ef;font-weight:800}
+table.bg .icon-btn{width:30px;height:30px;font-size:15px;margin:0 1px}table.bg .tag{font-size:11px;padding:1px 7px}
