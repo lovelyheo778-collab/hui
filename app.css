@@ -857,3 +857,23 @@ table.bg .icon-btn{width:30px;height:30px;font-size:15px;margin:0 1px}table.bg .
 .hs-act{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.hs-act .nh-b{flex:1;text-align:center;text-decoration:none;min-width:70px}
 .hs-info>div{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px solid #f6e3ea;font-size:14.5px}.hs-info>div:last-child{border:0}
 .hs-info span{color:#666;font-weight:700;flex:none}.hs-info b{text-align:right;font-weight:800;word-break:break-word}.hs-info b.trong{color:#bbb;font-weight:600;font-style:italic}
+#a4Box{display:none}
+@media print{ @page{size:A4;margin:14mm 16mm}
+ body.in-a4>*:not(#a4Box){display:none!important} body.in-a4{background:#fff!important}
+ body.in-a4 #a4Box{display:block!important}}
+body.in-a4-xem>*:not(#a4Box){display:none!important} body.in-a4-xem #a4Box{display:block;width:178mm;margin:0 auto;padding:10mm;background:#fff}
+#a4Box{font-family:'Times New Roman',Times,serif;color:#000;font-size:13.5pt;line-height:1.45}
+#a4Box h1{text-align:center;font-size:22pt;margin:14px 0 2px;letter-spacing:1px}.a4-ng{text-align:center;font-style:italic;margin-bottom:12px}
+.a4-hd{display:flex;justify-content:space-between;border-bottom:1.5px solid #000;padding-bottom:6px;font-size:12pt}.a4-hd b{font-size:13pt}
+.a4-tt{width:100%;border-collapse:collapse;margin:6px 0}.a4-tt td{padding:2px 4px;vertical-align:top}.a4-tt td:first-child{width:38%}
+.a4-calc{width:100%;border-collapse:collapse;margin:10px 0}.a4-calc th,.a4-calc td{border:1px solid #000;padding:5px 8px}.a4-calc th{background:#eee}.a4-calc td:last-child{text-align:right;white-space:nowrap}
+.a4-tong td{font-weight:bold;font-size:15pt}.a4-chu{margin:6px 0}.a4-cam{margin:8px 0 14px}
+.a4-ky{display:flex;justify-content:space-around;text-align:center;margin-top:10px}.a4-ky>div{display:flex;flex-direction:column;width:45%}.a4-ky span{height:90px;font-size:10pt;color:#444;padding-top:30px}
+.a4-ft{margin-top:24px;font-size:9pt;color:#555;text-align:center;border-top:1px dashed #999;padding-top:4px}
+@media print{ html:has(body.in-a4),body.in-a4{height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important} body.in-a4 #a4Box{break-inside:avoid;font-size:12.5pt} body.in-a4::before,body.in-a4::after,html:has(body.in-a4)::before,html:has(body.in-a4)::after{display:none!important;content:none!important} }
+.cochu{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.cochu button{border:2px solid #f3d6e1;background:#fff;border-radius:14px;padding:8px 2px;font:800 13px Nunito,sans-serif;color:#555;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.cochu button span{font-family:'Baloo 2',Nunito,sans-serif;line-height:1.1;color:#333}.cochu button.on{border-color:var(--pink2,#c2185b);background:#fde7ef;color:var(--pink2,#c2185b)}
+html[data-cochu=nho] #app>*,html[data-cochu=nho] .modal{zoom:.9}
+html[data-cochu=lon] #app>*,html[data-cochu=lon] .modal{zoom:1.12}
+html[data-cochu=rlon] #app>*,html[data-cochu=rlon] .modal{zoom:1.25}
+@media print{html[data-cochu] #app>*,html[data-cochu] .modal{zoom:1!important}}

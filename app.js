@@ -2,6 +2,10 @@
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+// 🔠 cỡ chữ (lưu riêng từng máy)
+const CO_CHU = [['nho', 'Nhỏ', 14], ['vua', 'Vừa', 17], ['lon', 'Lớn', 20], ['rlon', 'Rất lớn', 23]];
+const apCoChu = () => { document.documentElement.dataset.cochu = localStorage.getItem('hui_cochu') || 'vua'; }; apCoChu();
+window.datCoChu = k => { localStorage.setItem('hui_cochu', k); apCoChu(); render(); toast('🔠 Cỡ chữ: ' + CO_CHU.find(x => x[0] === k)[1]); };
 const money = n => (n < 0 ? '-' : '') + String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ';
 const sMoney = n => (n > 0 ? '+' : '') + money(n);
 const IN_APP = /Zalo|FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\/|TikTok/i.test(navigator.userAgent);
@@ -1646,6 +1650,34 @@ async function billCanvas(b) {
   };
   const h = draw(); const out = document.createElement('canvas'); out.width = W; out.height = h; out.getContext('2d').drawImage(cv, 0, 0); return out;
 }
+// 🖨️ PHIẾU GIAO HỤI A4 (in trắng đen, có chữ ký)
+function docSo(n) { n = Math.round(Math.abs(n)); if (!n) return 'Không đồng'; const cs = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'], dv = ['', ' nghìn', ' triệu', ' tỷ'];
+  const ba = (x, full) => { const t = Math.floor(x / 100), c = Math.floor(x % 100 / 10), d = x % 10; let r = [];
+    if (full || t) r.push(cs[t] + ' trăm'); if (c > 1) r.push(cs[c] + ' mươi'); else if (c === 1) r.push('mười'); else if (d && (full || t)) r.push('lẻ');
+    if (d) r.push(d === 1 && c > 1 ? 'mốt' : d === 5 && c ? 'lăm' : d === 4 && c > 1 ? 'tư' : cs[d]); return r.join(' '); };
+  const g = []; let x = n; while (x > 0) { g.push(x % 1000); x = Math.floor(x / 1000); } let out = [];
+  for (let i = g.length - 1; i >= 0; i--) { if (!g[i]) continue; const unit = i >= 3 ? dv[i % 3 || 3] + (i >= 3 && i % 3 ? ' tỷ' : '') : dv[i]; out.push(ba(g[i], i < g.length - 1) + unit); }
+  const r = out.join(' ').replace(/\s+/g, ' ').trim(); return r[0].toUpperCase() + r.slice(1) + ' đồng'; }
+window.inA4 = bid => { const b = (S.bills || []).find(x => x.id === bid); if (!b) return; const P = pgData(b), ky = kyOf(S, b.dayId, b.k), c = ky && S.chans.find(x => x.id === ky.chanId), m = (c && member(c.memberId)) || {}, nk = P.nk;
+  if (P.cho) return toast('⏳ Chưa tới ngày giao – chưa in được số tiền');
+  const L = (a, v) => `<tr><td>${a}</td><td><b>${v}</b></td></tr>`, sh = S.owner || {};
+  const html = `<div class="a4-hd"><div><b>${esc(b.shop || sh.shop || '')}</b>${sh.address ? `<div>Đ/c: ${esc(sh.address)}</div>` : ''}${b.chuPhone || sh.phone ? `<div>ĐT: ${esc(b.chuPhone || sh.phone)}</div>` : ''}</div><div style="text-align:right">Số: <b>${b.so}</b><div>Dây: <b>${esc(b.ma || '')} ${esc(b.ten)}</b></div></div></div>
+    <h1>PHIẾU GIAO HỤI</h1><div class="a4-ng">Ngày ${nk.getDate()} tháng ${nk.getMonth() + 1} năm ${nk.getFullYear()}</div>
+    <table class="a4-tt">${L('Họ tên người nhận:', esc(b.hv).toUpperCase() + (b.chan ? ` &nbsp;(chân ${b.chan})` : ''))}${L('Mã số:', esc(m.id ? maHV(m) : ''))}${L('Số điện thoại:', esc(b.hvPhone || m.phone || ''))}${L('CCCD:', esc(m.cccd || '……………………………'))}${L('Địa chỉ:', esc(m.diaChi || '……………………………………………………………'))}${m.nganHang ? L('Ngân hàng nhận:', esc(m.nganHang)) : ''}</table>
+    <table class="a4-tt">${L('Dây hụi:', `${esc(b.ten)} – ${esc(b.loai || '')}`)}${L('Số tiền 1 kỳ:', money(P.gop))}${L('Hốt kỳ số:', `${b.k} / ${P.soKy}`)}${L('Ngày hốt:', fdate(P.ngayKhui))}${L('Thăm:', money(P.tham))}${P.ngG ? L('Ngày giao tiền:', fdate(P.ngG)) : ''}</table>
+    <table class="a4-calc"><tr><th>Nội dung</th><th>Số lượng</th><th>Thành tiền</th></tr>
+      <tr><td>Chân chết (đóng đủ)</td><td>${P.chet} × ${money(P.gop)}</td><td>${money(P.tienChet)}</td></tr>
+      <tr><td>Chân sống (trừ thăm)</td><td>${P.songKhac} × ${money(P.gop - P.tham)}</td><td>${money(P.tienSong)}</td></tr>
+      <tr><td colspan="2"><b>Tổng tiền hụi</b></td><td><b>${money(P.tong)}</b></td></tr>
+      <tr><td colspan="2">Trừ tiền thảo</td><td>- ${money(P.thao)}</td></tr>${P.dan ? `<tr><td colspan="2">Trừ tiền dằn</td><td>- ${money(P.dan)}</td></tr>` : ''}${b.truDong ? `<tr><td colspan="2">Trừ tiền đóng hụi các dây</td><td>- ${money(b.truDong)}</td></tr>` : ''}
+      <tr class="a4-tong"><td colspan="2">SỐ TIỀN GIAO</td><td>${money(b.giao - (b.truDong || 0))}</td></tr></table>
+    <div class="a4-chu">Bằng chữ: <i>${docSo(b.giao - (b.truDong || 0))}${b.giao - (b.truDong || 0) < 0 ? ' (người nhận phải nộp thêm)' : ''}</i></div>
+    <div class="a4-cam">Người nhận đã nhận đủ số tiền trên và cam kết tiếp tục đóng hụi đầy đủ ${P.soKy - b.k > 0 ? `${P.soKy - b.k} kỳ còn lại` : ''} đến khi mãn hụi.</div>
+    <div class="a4-ky"><div><b>NGƯỜI NHẬN TIỀN</b><i>(Ký, ghi rõ họ tên)</i><span>${b.xnNhan ? `Đã xác nhận trên app ${fdate(b.xnNhan)}` : ''}</span><b>${esc(b.hv)}</b></div><div><b>NGƯỜI GIAO TIỀN</b><i>(Ký, ghi rõ họ tên)</i><span>${b.xnGiao ? `Đã xác nhận trên app ${fdate(b.xnGiao)}` : ''}</span><b>${esc(b.chu || sh.name || '')}</b></div></div>
+    <div class="a4-ft">In từ App Chủ Hụi · ${fdate(new Date())} ${new Date().toTimeString().slice(0, 5)}</div>`;
+  let box = document.getElementById('a4Box'); if (!box) { box = document.createElement('div'); box.id = 'a4Box'; document.body.appendChild(box); } box.innerHTML = html;
+  document.body.classList.add('in-a4'); const xong = () => { document.body.classList.remove('in-a4'); window.removeEventListener('afterprint', xong); }; window.addEventListener('afterprint', xong);
+  setTimeout(() => { window.print(); setTimeout(xong, 1500); }, 150); toast('🖨️ Chọn máy in, hoặc "Lưu dưới dạng PDF"'); };
 R.phieu = (bid) => {
   const b = (S.bills || []).find(x => x.id === bid); if (!b) return R.home();
   const { d, ngG, cho, songKhac, chet, gop, tham, tienChet, tienSong, tong, thao, dan, ngayKhui, moHui, gioMo, soKy, khui, nk } = pgData(b);
@@ -1689,7 +1721,7 @@ R.phieu = (bid) => {
     </div>
   </div>
   ${coTheNhuong(b) ? `<button class="btn btn-white mt" style="width:100%" onclick="nhuongHot('${b.id}')">🔁 Sửa người hốt (người trúng nhường)</button>` : ''}
-  <div class="row mt" style="gap:8px;justify-content:center"><button class="btn btn-white btn-sm" onclick="soon('Gửi tin nhắn')">✉️ Tin nhắn</button><button class="btn btn-blue btn-sm" style="background:#0068ff;color:#fff" onclick="guiZalo('${b.id}')">💬 Gửi Zalo</button></div>
+  <div class="row mt" style="gap:8px;justify-content:center"><button class="btn btn-white btn-sm" onclick="inA4('${b.id}')">🖨️ In A4</button><button class="btn btn-white btn-sm" onclick="soon('Gửi tin nhắn')">✉️ Tin nhắn</button><button class="btn btn-blue btn-sm" style="background:#0068ff;color:#fff" onclick="guiZalo('${b.id}')">💬 Gửi Zalo</button></div>
   <div class="bottom-bar footer-actions"><button class="btn btn-white" onclick="go('#/day/${b.dayId}')">↩ Về dây</button><button class="btn btn-white" onclick="guiZalo('${b.id}',1)">🖼️ Lưu hình</button></div></div>`;
 };
 // Gửi phiếu qua Zalo: mở bảng chia sẻ của điện thoại (chọn Zalo); máy không hỗ trợ thì chép nội dung để dán vào Zalo
@@ -2201,7 +2233,9 @@ R.license = () => `${header('Bản quyền ứng dụng', '', 'Một số điệ
   </div>
   <div class="card mt"><b>ℹ️ Lưu ý:</b> 1 số điện thoại dùng cả 2 app • Bản quyền 2 app riêng biệt • Mua PRO app nào chỉ mở khóa app đó. Đăng ký mới được dùng thử miễn phí ${TRIAL_DAYS} ngày. Hết hạn liên hệ quản lý để mua PRO hoặc xin thêm ngày dùng thử.</div></div>`;
 R.settings = () => `${header('App Chủ Hụi', '⚙️ Cài Đặt Ứng Dụng')}
-  <div class="wrap"><div class="card mt" style="background:#fff6f6;border-color:#f5b5b5"><span><b>🗑 Dữ liệu</b><br><small>${S.days.length} dây · ${S.members.length} hụi viên – xóa để bắt đầu từ đầu, hoặc tải dữ liệu mẫu để thử</small></span><span class="dl-btns"><button class="btn btn-white btn-sm" onclick="nhapDuLieu()">📥 Nhập dữ liệu</button><button class="btn btn-white btn-sm" onclick="duLieuMau()">📦 Dữ liệu mẫu</button><button class="btn btn-white btn-sm" onclick="xoaDayHet()">🗑 Xóa dây (giữ HV)</button><button class="btn btn-white btn-sm" onclick="xoaHet()">🗑 Xóa hết</button></span></div><div class="card mt row between" style="gap:8px"><b>🎨 Giao diện: ${esc((billTh() || [])[0] || '')} · ${esc(BILL_DC[billDc()][1])}</b><button class="btn btn-pink btn-sm" onclick="doiNenBill()">Đổi màu & trang trí</button></div><div class="card mt">${cardH('🏠', 'Thông tin chủ hụi (hiện trên bill)')}
+  <div class="wrap"><div class="card mt"><b style="font-size:17px">🔠 Cỡ chữ</b> <small style="color:#777">(chỉ áp dụng trên máy này)</small>
+    <div class="cochu">${CO_CHU.map(([k, t, px]) => `<button class="${(localStorage.getItem('hui_cochu') || 'vua') === k ? 'on' : ''}" onclick="datCoChu('${k}')"><span style="font-size:${px}px">Aa</span>${t}</button>`).join('')}</div>
+    <div class="f-note" style="margin:6px 0 0">Mắt kém chọn <b>Lớn</b> hoặc <b>Rất lớn</b>. Chữ, nút và bảng trong app phóng to theo.</div></div><div class="card mt" style="background:#fff6f6;border-color:#f5b5b5"><span><b>🗑 Dữ liệu</b><br><small>${S.days.length} dây · ${S.members.length} hụi viên – xóa để bắt đầu từ đầu, hoặc tải dữ liệu mẫu để thử</small></span><span class="dl-btns"><button class="btn btn-white btn-sm" onclick="nhapDuLieu()">📥 Nhập dữ liệu</button><button class="btn btn-white btn-sm" onclick="duLieuMau()">📦 Dữ liệu mẫu</button><button class="btn btn-white btn-sm" onclick="xoaDayHet()">🗑 Xóa dây (giữ HV)</button><button class="btn btn-white btn-sm" onclick="xoaHet()">🗑 Xóa hết</button></span></div><div class="card mt row between" style="gap:8px"><b>🎨 Giao diện: ${esc((billTh() || [])[0] || '')} · ${esc(BILL_DC[billDc()][1])}</b><button class="btn btn-pink btn-sm" onclick="doiNenBill()">Đổi màu & trang trí</button></div><div class="card mt">${cardH('🏠', 'Thông tin chủ hụi (hiện trên bill)')}
     <div class="field"><label>Tên tiệm hụi</label><input class="inp" id="s_shop" value="${esc(S.owner.shop)}"></div>
     <div class="field"><label>Điện thoại</label><input class="inp" id="s_phone" value="${esc(S.owner.phone)}"></div>
     <div class="field"><label>Địa chỉ</label><input class="inp" id="s_addr" value="${esc(S.owner.address)}"></div>
