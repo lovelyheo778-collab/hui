@@ -287,3 +287,4 @@ body.hvapp.al-tethong { --h1: #ff5a7a; --h2: #d81b3c; --h3: #ffe3ea; --hbg1: #ff
 body.hvapp.al-tethong .hv-card { background: rgba(255,248,250,.93); box-shadow: 0 4px 14px rgba(216,27,60,.12); }
 body.hvapp.al-tethong .hv-it, body.hvapp.al-tethong .hv-tabs button:not(.on) { background: linear-gradient(180deg,#fffafc,#ffe9ef); }
 body.hvapp.al-tethong .hv-top .t3 { background: #fff8fa; }
+.hv-bg td .c-green,.hv-bg td .c-red{font-weight:800}
