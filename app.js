@@ -2069,10 +2069,10 @@ window.huyTT = id => { const x = (S.tatToan || []).find(y => y.id === id); if (!
   if (!doi.length) { delete x._do; return toast('⚠️ Không tìm thấy dữ liệu để hoàn tác (có thể đã sửa tay)'); }
   askConfirm(`Hoàn tác ${x.mode === 'rut' ? 'rút hụi sống' : x.mode === 'sang' ? 'sang hụi' : 'tất toán hụi chết'} của ${x.ten} – ${x.dayTen} (${fdate(x.t)})? Sẽ: ${doi.join(', ')}.`, () => { x._do(); S.tatToan = S.tatToan.filter(y => y.id !== id); log('Hoàn tác tất toán', `${x.ten} – ${x.dayTen} – ${doi.join(', ')}`); save(); render(); toast('↩️ Đã hoàn tác'); }); };
 // 🔗 gộp hụi viên trùng: chuyển hết chân / lịch sử của B sang A rồi xóa B
-const hvKey = m => (m.phone || '').replace(/\D/g, '').replace(/^84/, '0');
-const boDau = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
+const gopKey = m => (m.phone || '').replace(/\D/g, '').replace(/^84/, '0');
+const gopBoDau = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
 window.gopHV = (aId, bId) => { const ms = S.members.filter(m => !m.trong && m.id !== 'x'); const nhom = []; const seen = new Set();
-  ms.forEach(a => { if (seen.has(a.id)) return; const g = ms.filter(b => b.id !== a.id && !seen.has(b.id) && ((hvKey(a).length >= 9 && hvKey(a) === hvKey(b)) || boDau(a.name) === boDau(b.name))); if (g.length) { g.unshift(a); g.forEach(x => seen.add(x.id)); nhom.push(g); } });
+  ms.forEach(a => { if (seen.has(a.id)) return; const g = ms.filter(b => b.id !== a.id && !seen.has(b.id) && ((gopKey(a).length >= 9 && gopKey(a) === gopKey(b)) || gopBoDau(a.name) === gopBoDau(b.name))); if (g.length) { g.unshift(a); g.forEach(x => seen.add(x.id)); nhom.push(g); } });
   const opt = sel => ms.map(m => `<option value="${m.id}"${m.id === sel ? ' selected' : ''}>${esc(m.name)}${m.phone ? ' · ' + esc(m.phone) : ''} (${S.chans.filter(c => c.memberId === m.id).length} chân)</option>`).join('');
   const mm = modal(`${cardH('🔗', 'Gộp hụi viên bị trùng')}
     ${nhom.length ? `<div class="nh-note">⚠️ Nghi trùng (cùng tên hoặc cùng SĐT):</div>${nhom.map(g => `<div class="pay-line" style="cursor:pointer" onclick="closeModal();gopHV('${g[0].id}','${g[1].id}')"><span>${g.map(m => `<b>${esc(m.name)}</b> <small>${esc(m.phone || '')}</small>`).join(' ↔ ')}</span><b class="c-blue">Chọn ›</b></div>`).join('')}` : '<div class="nh-note">✔ Không thấy hụi viên nào trùng tên / SĐT. Có thể chọn tay bên dưới.</div>'}
