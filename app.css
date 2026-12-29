@@ -915,3 +915,6 @@ body.al-tetdo .hdr .pill-note,body.al-tetdo .pill-note{background:#fff8e6;color:
 body.al-tetdo .btn-pink{background:linear-gradient(180deg,#ff4a4a,#d50000);box-shadow:0 4px 0 #8e0010,inset 0 2px 0 #ffffff80}
 body.al-tetdo .wrap>.card,body.al-tetdo .card{border-color:#ffd54f}
 body.al-tetdo .tet-den,body.al-tetdo .tet-goc{filter:drop-shadow(0 4px 6px #5a000a66)}
+.dhv-tb td.sc{text-align:center;white-space:nowrap}
+.sc-b{display:inline-block;min-width:20px;padding:1px 5px;border-radius:6px;color:#fff;font-weight:900;font-size:12px;line-height:18px}
+.sc-b.s{background:#1fa34a}.sc-b.c{background:#f0841c}
