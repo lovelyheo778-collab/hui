@@ -50,7 +50,7 @@ const BUOI = { sang: '☀️ Sáng', chieu: '🌤️ Chiều' };
 let S;
 let HOTRO = null; // quản lý đang vào sửa dữ liệu của 1 chủ hụi: { uid, ten, unsub }
 const ownUid = () => HOTRO ? HOTRO.uid : fbUser.uid;
-function save() { if (!HOTRO) { localStorage.setItem('hui_demo_v1', JSON.stringify(S)); localStorage.setItem('hui_dirty', String(Date.now())); } cloudPush(); } // hui_dirty: còn thay đổi chưa lên máy chủ → không để bản cũ trên máy chủ ghi đè
+function save() { if (!HOTRO) { localStorage.setItem('hui_demo_v1', JSON.stringify(S)); localStorage.setItem('hui_dirty', String(Date.now())); if (!navigator.onLine && CLOUD) localStorage.setItem('hui_off_n', String((+localStorage.getItem('hui_off_n') || 0) + 1)); } cloudPush(); netBar(); } // hui_dirty: còn thay đổi chưa lên máy chủ → không để bản cũ trên máy chủ ghi đè
 function load() {
   try { S = JSON.parse(localStorage.getItem('hui_demo_v1')); } catch (e) { S = null; }
   if (!S || !S.v) { S = seed(); localStorage.setItem('hui_demo_v1', JSON.stringify(S)); }
@@ -2749,6 +2749,13 @@ window.addEventListener('hashchange', () => { $$('.modal-bg').forEach(m => m.rem
 var CLOUD = !!(window.FB && window.FB_CONFIG);
 var fbAuth, fbDb, fbUser = null, fbReady = !CLOUD, fbUnsub = null, fbTimer = null, fbState = '', fbLastT = 0, fbDefer = false;
 const DEV_ID = localStorage.getItem('hui_dev') || (() => { const x = Math.random().toString(36).slice(2); localStorage.setItem('hui_dev', x); return x; })();
+// 📴 dòng báo mất mạng / còn thay đổi chưa lưu lên mạng
+function netBar() { let el = document.getElementById('netBar'); const off = !navigator.onLine, n = +localStorage.getItem('hui_off_n') || 0, hv = !!window.HV;
+  const t = off ? (hv ? `📴 Không có mạng – số liệu cập nhật lúc ${window.hvCacheT ? new Date(hvCacheT).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '…'}` : `📴 Không có mạng – vẫn nhập bình thường${n ? `, đã lưu trong máy <b>${n}</b> thay đổi` : ''}, có mạng sẽ tự lưu lên`) : (!hv && n ? `⏳ Đang lưu lên mạng ${n} thay đổi…` : '');
+  if (!t) { if (el) el.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'netBar'; document.body.appendChild(el); } el.innerHTML = t; }
+window.addEventListener('online', () => { netBar(); if (!window.HV && localStorage.getItem('hui_dirty')) cloudPush(); if (window.HV) toast('📶 Có mạng lại'); });
+window.addEventListener('offline', () => { netBar(); toast('📴 Mất mạng – app vẫn dùng được'); });
+setTimeout(netBar, 500);
 function fbSet(x) { fbState = x; const el = $('#fbState'); if (el) el.textContent = x; }
 // nén dữ liệu (gzip) để không vượt giới hạn 1MB của máy chủ – dữ liệu lớn trước đây không lưu lên được → tải lại app bị mất dây mới nhập
 async function zipStr(str) { if (!window.CompressionStream) return ''; try { const buf = new Uint8Array(await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); let b = ''; for (let i = 0; i < buf.length; i += 0x8000) b += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000)); return btoa(b); } catch (e) { return ''; } }
@@ -2760,7 +2767,7 @@ function cloudPush() {
   fbTimer = setTimeout(async () => { const raw = JSON.stringify(S), t = Date.now(), z = await zipStr(raw);
     const doc = { data: raw.length <= 600000 || !z ? raw : '', z, t, dev: DEV_ID };
     if (doc.data.length + z.length > 1000000) return fbSet('⚠️ Dữ liệu quá lớn (ảnh QR / hình nền) – chưa đồng bộ được, hãy dùng hình nhỏ hơn');
-    try { await FB.setDoc(FB.doc(fbDb, 'owners', ownUid()), doc); if (HOTRO) HOTRO.t = t; else { fbLastT = t; if (JSON.stringify(S) === raw) localStorage.removeItem('hui_dirty'); } fbSet('☁️ Đã đồng bộ'); hvPublish(); } catch (e) { console.warn('push', e); fbSet('⚠️ Chưa lưu lên máy chủ – kiểm tra mạng'); } }, 600);
+    try { await FB.setDoc(FB.doc(fbDb, 'owners', ownUid()), doc); if (HOTRO) HOTRO.t = t; else { fbLastT = t; if (JSON.stringify(S) === raw) { localStorage.removeItem('hui_dirty'); if (localStorage.getItem('hui_off_n')) { localStorage.removeItem('hui_off_n'); toast('☁️ Đã lưu lên mạng các thay đổi lúc mất mạng'); } } netBar(); } fbSet('☁️ Đã đồng bộ'); hvPublish(); } catch (e) { console.warn('push', e); fbSet('⚠️ Chưa lưu lên máy chủ – kiểm tra mạng'); } }, 600);
 }
 /* ---- APP HỤI VIÊN: gửi dữ liệu của từng hụi viên (theo SĐT) + nhận xác nhận / báo chuyển khoản ---- */
 function normPhone(p) { let d = String(p || '').replace(/[^\dx+]/gi, ''); if (/x/i.test(d)) return ''; d = d.replace(/^\+/, ''); if (/^84\d{9}$/.test(d)) return '+' + d; if (/^0\d{9}$/.test(d)) return '+84' + d.slice(1); return ''; }
@@ -2804,11 +2811,13 @@ if (CLOUD && !window.HV) {
   if (FB_CONFIG.emulator) { FB.connectAuthEmulator(fbAuth, 'http://127.0.0.1:9099', { disableWarnings: true }); FB.connectFirestoreEmulator(fbDb, '127.0.0.1', 8080); }
   FB.onAuthStateChanged(fbAuth, async u => {
     if (fbUnsub) { fbUnsub(); fbUnsub = null; } fbUser = u;
-    if (u) { fbSet('⏳ Đang tải dữ liệu…'); await resetNhan(fbDb, u, 'chu'); const ref = FB.doc(fbDb, 'owners', u.uid);
+    if (u) { const ref = FB.doc(fbDb, 'owners', u.uid); if (!navigator.onLine && S.uid === u.uid) fbSet('📴 Không có mạng – đang dùng dữ liệu trong máy'); else { fbSet('⏳ Đang tải dữ liệu…'); await resetNhan(fbDb, u, 'chu');
       try { const sn = await FB.getDoc(ref), x = sn.exists() ? sn.data() : null, dirty = +localStorage.getItem('hui_dirty') || 0;
         if (coData(x) && dirty > (x.t || 0) && S.uid === u.uid && (S.days || []).length) { fbLastT = x.t || 0; cloudPush(); fbSet('⏳ Đang lưu thay đổi chưa đồng bộ…'); } // máy này có thay đổi mới hơn máy chủ (chưa lưu lên được) → giữ, đẩy lên
-        else if (coData(x)) { fbApply(x, await docData(x)); S.uid = u.uid; fbSet('☁️ Đã đồng bộ'); } else { if (S.uid !== u.uid) { S = emptyS(); S.uid = u.uid; } if ((u.email || '').endsWith(CHU_MAIL) && !S.owner.phone) S.owner.phone = u.email.replace(CHU_MAIL, ''); localStorage.setItem('hui_demo_v1', JSON.stringify(S)); cloudPush(); } } catch (e) { fbSet('⚠️ Không tải được dữ liệu – kiểm tra mạng'); }
-      fbUnsub = FB.onSnapshot(ref, async sn => { const x = sn.data(); if (HOTRO || !coData(x) || x.dev === DEV_ID || (x.t || 0) <= fbLastT) return; const dt = await docData(x); if ((x.t || 0) <= fbLastT) return; fbApply(x, dt); fbSet('☁️ Đã đồng bộ');
+        else if (coData(x)) { fbApply(x, await docData(x)); S.uid = u.uid; fbSet('☁️ Đã đồng bộ'); } else { if (S.uid !== u.uid) { S = emptyS(); S.uid = u.uid; } if ((u.email || '').endsWith(CHU_MAIL) && !S.owner.phone) S.owner.phone = u.email.replace(CHU_MAIL, ''); localStorage.setItem('hui_demo_v1', JSON.stringify(S)); cloudPush(); } } catch (e) { fbSet('⚠️ Không tải được dữ liệu – kiểm tra mạng'); } }
+      fbUnsub = FB.onSnapshot(ref, async sn => { const x = sn.data(); if (HOTRO || !coData(x) || x.dev === DEV_ID) return;
+        const dirty = +localStorage.getItem('hui_dirty') || 0; if (dirty > (x.t || 0) && S.uid === u.uid && (S.days || []).length) { if ((x.t || 0) > fbLastT) { fbLastT = x.t || 0; cloudPush(); } return; } // máy này còn thay đổi (lúc mất mạng) mới hơn → giữ, đẩy lên
+        if ((x.t || 0) <= fbLastT) return; const dt = await docData(x); if ((x.t || 0) <= fbLastT) return; fbApply(x, dt); fbSet('☁️ Đã đồng bộ');
         if (fbBusy()) { fbDefer = true; toast('🔄 Có dữ liệu mới từ máy khác – sẽ hiện khi bạn xong thao tác'); } else { render(); toast('🔄 Đã cập nhật dữ liệu từ máy khác'); } });
     }
     if (u) hvActsListen(u.uid);
@@ -2822,7 +2831,7 @@ if (CLOUD && !window.HV) {
 function pwEyes(root) { (root || document).querySelectorAll('input[type=password]:not([data-eye])').forEach(i => { i.dataset.eye = 1; const w = document.createElement('span'); w.className = 'pw-wrap'; i.parentNode.insertBefore(w, i); w.appendChild(i);
   const b = document.createElement('button'); b.type = 'button'; b.className = 'pw-eye'; b.title = 'Hiện mật khẩu'; b.textContent = '👁'; b.onclick = e => { e.preventDefault(); const an = i.type === 'password'; i.type = an ? 'text' : 'password'; b.textContent = an ? '🙈' : '👁'; b.title = an ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'; i.focus(); }; w.appendChild(b); }); }
 new MutationObserver(() => pwEyes()).observe(document.documentElement, { childList: true, subtree: true });
-if (!window.HV) { load(); render(); }
+if (!window.HV) { load(); setTimeout(render); }
 
 window.lgKieu = () => { const i = document.getElementById('lgEmail'), b = document.getElementById('lgMailBtn'), lb = i.closest('.field').querySelector('label'), mail = i.inputMode !== 'email';
   i.inputMode = mail ? 'email' : 'tel'; i.type = mail ? 'email' : 'text'; i.placeholder = mail ? 'VD: ten@gmail.com' : 'VD: 0912 345 678'; i.value = ''; lb.textContent = mail ? '📧 Email' : '📞 Số điện thoại'; b.textContent = mail ? '📞 Quay lại nhập số điện thoại' : '📧 Bấm đây để nhập email'; i.blur(); setTimeout(() => i.focus(), 50); };
@@ -2840,7 +2849,7 @@ const licAdmin = () => !!(typeof fbUser !== 'undefined' && fbUser && fbUser.emai
 function licStart(db, u, app) { if (licUnsub) { licUnsub(); licUnsub = null; } LIC = null; licDb = db; if (!u || !CLOUD) return;
   const ref = FB.doc(db, 'lic', u.uid);
   licUnsub = FB.onSnapshot(ref, async sn => {
-    if (!sn.exists()) { try { await FB.setDoc(ref, { app, acc: licAcc(u), email: u.email || '', name: '', start: new Date(), extraDays: 0, pro: false, proUntil: null }); } catch (e) { console.warn('lic', e); LIC = { err: 1 }; } return; }
+    if (!sn.exists()) { if (sn.metadata && sn.metadata.fromCache) return; try { await FB.setDoc(ref, { app, acc: licAcc(u), email: u.email || '', name: '', start: new Date(), extraDays: 0, pro: false, proUntil: null }); } catch (e) { console.warn('lic', e); LIC = { err: 1 }; } return; }
     const k0 = licKhoa(); LIC = sn.data(); if (typeof render === 'function' && (!document.querySelector('.modal-bg') || k0 !== licKhoa())) { if (k0 !== licKhoa()) document.querySelectorAll('.modal-bg').forEach(e => e.remove()); render(); } },
   e => { console.warn('lic', e); LIC = { err: 1 }; }); }
 function licTinh(x) { if (!x || x.err) return null; const st = tsD(x.start) || new Date(), now = new Date(), trialEnd = new Date(+st + (TRIAL_DAYS + (x.extraDays || 0)) * 864e5);

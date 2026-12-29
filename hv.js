@@ -417,9 +417,11 @@ if (CLOUD) {
   const app = FB.initializeApp(FB_CONFIG, 'hv'); hvAuth = FB.getAuth(app); hvDb = FB.initializeFirestore(app, {}); hvAuth.languageCode = 'vi';
   if (FB_CONFIG.emulator) { FB.connectAuthEmulator(hvAuth, 'http://127.0.0.1:9099', { disableWarnings: true }); hvAuth.settings.appVerificationDisabledForTesting = true; FB.connectFirestoreEmulator(hvDb, '127.0.0.1', 8080); }
   FB.onAuthStateChanged(hvAuth, async u => { if (hvUnsub) { hvUnsub(); hvUnsub = null; } hvUser = u; HVL = []; if (u && (u.email || '').endsWith(HV_MAIL)) await resetNhan(hvDb, u, 'hv'); licStart(hvDb, u, 'hv');
-    if (u && u.phoneNumber) { hvReady = false;
-      hvUnsub = FB.onSnapshot(FB.collection(hvDb, 'hv', u.phoneNumber, 'chu'), qs => { HVL = []; qs.forEach(sn => { const x = sn.data(); if (x && x.data) HVL.push({ uid: sn.id, shop: x.shop, mid: x.mid, data: x.data, t: x.t }); });
-        const first = !hvReady; hvReady = true; if (first || !$('.modal-bg')) render(); if (!first) toast('🔄 Chủ hụi vừa cập nhật'); }, e => { console.warn(e); hvReady = true; render(); toast('⚠️ Không tải được dữ liệu'); });
+    if (u && u.phoneNumber) { hvReady = false; const CK = 'hv_cache_' + u.phoneNumber; let snap1 = true;
+      try { const c = JSON.parse(localStorage.getItem(CK) || 'null'); if (c && c.L && c.L.length) { HVL = c.L; window.hvCacheT = c.t; hvReady = true; render(); netBar(); } } catch (e) {} // 📴 số liệu lần cuối – mở được khi mất mạng
+      hvUnsub = FB.onSnapshot(FB.collection(hvDb, 'hv', u.phoneNumber, 'chu'), qs => { if (qs.metadata && qs.metadata.fromCache && !qs.size) return; HVL = []; qs.forEach(sn => { const x = sn.data(); if (x && x.data) HVL.push({ uid: sn.id, shop: x.shop, mid: x.mid, data: x.data, t: x.t }); });
+        window.hvCacheT = Date.now(); try { localStorage.setItem(CK, JSON.stringify({ t: hvCacheT, L: HVL })); } catch (e) {} netBar();
+        const first = !hvReady || snap1; snap1 = false; hvReady = true; if (first || !$('.modal-bg')) render(); if (!first) toast('🔄 Chủ hụi vừa cập nhật'); }, e => { console.warn(e); hvReady = true; render(); toast('⚠️ Không tải được dữ liệu'); });
     } else if (hvSelfUser()) { hvReady = false; selfListen(u); } else { hvReady = true; render(); } });
 }
 

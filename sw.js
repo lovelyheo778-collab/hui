@@ -1,4 +1,12 @@
-// Không lưu bộ nhớ đệm: luôn lấy bản mới nhất từ mạng (chỉ để điện thoại cho phép cài app ra màn hình)
+// Có mạng: luôn lấy bản mới nhất từ mạng (và cất 1 bản vào máy).
+// Mất mạng: mở bản đã cất trong máy → app vẫn chạy, số liệu lưu trên máy, có mạng lại tự đồng bộ.
+const C = 'hui-offline-v1';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch', () => {});
+self.addEventListener('fetch', e => {
+  const r = e.request, u = new URL(r.url);
+  if (r.method !== 'GET' || u.origin !== location.origin || r.headers.has('range') || /\.(mp4|mov|webm)$/i.test(u.pathname)) return;
+  e.respondWith(fetch(r).then(res => { if (res.ok && res.type === 'basic') { const cp = res.clone(); caches.open(C).then(c => c.put(r, cp)); } return res; })
+    .catch(() => caches.open(C).then(c => c.match(r, { ignoreSearch: true }).then(x => x || (r.mode === 'navigate' ? c.match(u.pathname.endsWith('hv.html') ? 'hv.html' : 'app.html', { ignoreSearch: true }) : undefined)))
+    .then(x => x || new Response('', { status: 504 }))));
+});
