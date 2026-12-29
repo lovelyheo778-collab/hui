@@ -946,3 +946,9 @@ body.al-tetxuan .hdr::before,body.al-tetxuan .hv-top::before{background:url(img/
 body.al-tetxuan .hdr::after,body.al-tetxuan .hv-top::after{content:"Xuân Sang\A An Khang ♡";color:#d81b60;text-shadow:0 2px 0 #fff,0 0 6px #fff}
 body.al-tetxuan .le-bunting{background:linear-gradient(#ffffffd9,#ffe1ecaa);border-bottom:2px dashed #f48fb1}
 body.al-tetxuan .pill-title{background:linear-gradient(180deg,#f06292,#d81b60)!important;box-shadow:0 4px 0 #8e0f3e,inset 0 2px 0 #ffffff70!important}
+/* 🐐 Tết Dê Vàng 2027 – nền đen pháo hoa, bảng hiệu 2 chú dê + 2027 */
+body.al-tetde .hdr::before,body.al-tetde .hv-top::before{left:0;right:0;width:auto;max-width:none;background:url(img/tet/de2027.webp) center top/contain no-repeat}
+body.al-tetde .hdr::after,body.al-tetde .hv-top::after{content:none}
+body.al-tetde .le-bunting{background:linear-gradient(#0b0507e6,#1c0a0ccc);border-bottom:2px solid #ffc928}
+body.al-tetde .home-hdr .pill-note,body.al-tetde .pill-note{background:#fff8e6;color:#b0001a}
+body.al-tetde .hv-top{min-height:200px!important}body.al-tetde .hv-top::before{top:auto!important;bottom:0;height:120px;background-position:center bottom}
