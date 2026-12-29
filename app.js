@@ -657,7 +657,7 @@ window.guiBill = async (mid, why) => { const m = member(mid); if (!m) return;
     <img src="${url}" style="width:100%;border-radius:10px;border:1px solid #ddd">
     <div class="grid g2 mt"><button class="btn btn-pink" onclick="shareBill()">💬 Gửi Zalo</button><button class="btn btn-white" onclick="taiBill()">🖼️ Lưu hình</button></div>
     <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`); };
-const ghiNhacBill = () => { const m = member(window.__billMid); if (m) { log(window.__billWhy === 'nhac' ? 'Nhắc đóng hụi (gửi bill)' : 'Gửi bill hụi viên', m.name); save(); } };
+const ghiNhacBill = () => { const m = member(window.__billMid); if (m) { S.daGui = S.daGui || {}; S.daGui[m.id] = new Date().toISOString(); log(window.__billWhy === 'nhac' ? 'Nhắc đóng hụi (gửi bill)' : 'Gửi bill hụi viên', m.name); save(); } };
 window.taiBill = () => { const a = document.createElement('a'); a.href = window.__billUrl; a.download = window.__billFile.name; document.body.appendChild(a); a.click(); a.remove(); toast('🖼️ Đã lưu hình – mở Zalo, chọn hình để gửi'); };
 window.shareBill = async () => { const f = window.__billFile;
   if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'Bill hụi' }); ghiNhacBill(); closeModal(); toast('✔ Đã gửi bill'); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
@@ -726,12 +726,12 @@ async function hinhBillHV(mid) { await loadH2C(); await tetReady(); const m = me
   return files; }
 async function hinhPhieu(b) { await tetReady(); const cv = leKhung(await billCanvas(b), { info: false }); return [new File([await new Promise(r => cv.toBlob(r, 'image/png'))], `phieu-giao-hui-${b.so}.png`, { type: 'image/png' })]; }
 // Gửi lần lượt từng người: hình làm sẵn → bấm Gửi Zalo → chọn người → tự sang người kế
-window.guiLoat = t => { const chon = nhacSel[t], ds = (t === 'giao' ? chuaGiao().filter(b => chon.has(b.id)).map(b => ({ id: b.id, ten: b.hv, sub: `${b.ten} · kỳ ${b.k} · nhận`, tien: b.giao, mau: 'c-green', lam: () => hinhPhieu(b), nk: ['Gửi phiếu giao hụi', `${b.ten} – ${b.so} – ${b.hv}`] }))
+window.guiLoat = (t, custom) => { const chon = custom ? new Set() : nhacSel[t], ds = custom ? custom : (t === 'giao' ? chuaGiao().filter(b => chon.has(b.id)).map(b => ({ id: b.id, ten: b.hv, sub: `${b.ten} · kỳ ${b.k} · nhận`, tien: b.giao, mau: 'c-green', lam: () => hinhPhieu(b), nk: ['Gửi phiếu giao hụi', `${b.ten} – ${b.so} – ${b.hv}`] }))
     : chuaDong().filter(g => chon.has(g.m.id)).map(g => { const net = billData(g.m.id).net; return { id: g.m.id, ten: g.m.name, sub: net >= 0 ? 'phải đóng' : 'chủ hụi trả', tien: Math.abs(net), mau: net >= 0 ? 'c-red' : 'c-green', lam: () => hinhBillHV(g.m.id), nk: ['Nhắc đóng hụi (gửi bill)', g.m.name] }; }));
   if (!ds.length) return; let i = 0, da = 0, mm = null, urls = [];
   const lam = x => x.h = x.h || x.lam().catch(e => { x.h = null; throw e; }); // làm 1 lần, dùng lại
   const don = () => { urls.forEach(u => URL.revokeObjectURL(u)); urls = []; };
-  const dong = () => { don(); if (mm) mm.remove(); mm = null; document.querySelectorAll('.modal-bg').forEach(x => x.remove()); render(); xemNhac(t); };
+  const dong = () => { don(); if (mm) mm.remove(); mm = null; document.querySelectorAll('.modal-bg').forEach(x => x.remove()); render(); if (!custom) xemNhac(t); };
   const ghi = xs => { S.daGui = S.daGui || {}; const n = new Date().toISOString(); Object.keys(S.daGui).forEach(k => { if (!guiHN(k)) delete S.daGui[k]; }); xs.forEach(x => { S.daGui[x.id] = n; chon.delete(x.id); log(...x.nk); }); da += xs.length; save(); };
   const chia = async (fs, title) => { // true = đã gửi / đã lưu, false = bấm hủy
     if (navigator.canShare && navigator.canShare({ files: fs })) { try { await navigator.share({ files: fs, title }); return true; } catch (e) { if (e && e.name === 'AbortError') return false; } }
@@ -2507,10 +2507,21 @@ window.inTatCa = ds => { const G = lichDongData(ds); if (!G.length) return toast
   document.body.classList.add('in-all'); const xong = () => { document.body.classList.remove('in-all'); box.innerHTML = ''; window.removeEventListener('afterprint', xong); };
   window.addEventListener('afterprint', xong); setTimeout(() => { window.print(); setTimeout(xong, 1500); }, 300); toast(`🖨️ In ${G.length} bill – chọn máy in hoặc "Lưu PDF"`); };
 // danh sách bill từng hụi viên phải đóng ngày ds (gồm tất cả các dây)
-const lichBillDs = (ds, kh) => { const G = kh && kh !== 'ngay' ? dongKhoang(ds, kh) : lichDongData(ds); if (!G.length) return '';
-  const nd = fdate(new Date(ds + 'T00:00')), thieu = G.reduce((a, x) => a + Math.max(0, x.due - x.paid), 0);
-  return `<div class="nh-note mt" style="font-weight:800">🧾 ${kh === 'truoc' ? `Nợ chưa đóng TRƯỚC ngày ${nd}` : kh === 'sau' ? `Phải đóng 7 ngày SAU ${nd}` : `Bill hụi viên ngày ${nd}`} (${G.length} người – tất cả các dây) · còn <span class="c-red">${money(thieu)}</span></div><div class="lb-list">${G.map(x => { const mid = x.c.memberId, du = x.paid >= x.due;
-    return `<div class="nh-row"><div class="nh-t" onclick="moBillNgay('${mid}','${ds}')"><b>${esc(memberName(x.c))}</b> <b class="${du ? 'c-green' : 'c-red'}">${du ? '✔ ' + money(x.due) : money(x.due - x.paid)}</b></div><button class="nh-b" onclick="moBillNgay('${mid}','${ds}')">Bill</button><button class="nh-b pk" onclick="nhacDongHV('${mid}')">💬 Gửi</button></div>`; }).join('')}</div>`; };
+let lbSort = 'tien';
+const lichBillDs = (ds, kh) => { let G = kh && kh !== 'ngay' ? dongKhoang(ds, kh) : lichDongData(ds); if (!G.length) return '';
+  const nd = fdate(new Date(ds + 'T00:00')), thieu = G.reduce((a, x) => a + Math.max(0, x.due - x.paid), 0), hom = ds === ymd(new Date());
+  if (lbSort === 'ten') G = G.slice().sort((a, b) => memberName(a.c).localeCompare(memberName(b.c), 'vi'));
+  const chuaGui = G.filter(x => !(hom && guiHN(x.c.memberId)));
+  const b = (t, v) => `<button class="${lbSort === v ? 'on' : ''}" onclick="lbSort='${v}';render()">${t}</button>`;
+  return `<div class="nh-note mt" style="font-weight:800">🧾 ${kh === 'truoc' ? `Nợ chưa đóng TRƯỚC ngày ${nd}` : kh === 'sau' ? `Phải đóng 7 ngày SAU ${nd}` : `Bill hụi viên ngày ${nd}`} (${G.length} người – tất cả các dây) · còn <span class="c-red">${money(thieu)}</span></div>
+    <div class="lb-tool"><span>Xếp:</span><div class="seg">${b('💰 Số tiền', 'tien')}${b('🔤 Tên A→Z', 'ten')}</div></div>
+    ${hom ? `<button class="btn btn-pink lb-loat" ${chuaGui.length ? '' : 'disabled'} onclick="guiLoatNgay('${ds}')">📤 Gửi hàng loạt qua Zalo – lần lượt từng người (${chuaGui.length}${chuaGui.length < G.length ? ` / ${G.length} · ✅ đã gửi ${G.length - chuaGui.length}` : ''})</button>` : `<div class="f-note">📤 Gửi hàng loạt dùng cho bill <b>hôm nay</b> – bấm "Hôm nay" ở trên.</div>`}
+    <div class="lb-list">${G.map((x, i) => { const mid = x.c.memberId, du = x.paid >= x.due, dg = hom && guiHN(mid);
+    return `<div class="nh-row${dg ? ' lb-dg' : ''}"><span class="lb-stt">${i + 1}</span><div class="nh-t" onclick="moBillNgay('${mid}','${ds}')"><b>${esc(memberName(x.c))}</b> <b class="${du ? 'c-green' : 'c-red'}">${du ? '✔ ' + money(x.due) : money(x.due - x.paid)}</b>${dg ? `<br><span class="nh-dg">✅ đã gửi ${ftime(dg).slice(0, 5)}</span>` : ''}</div><button class="nh-b" onclick="moBillNgay('${mid}','${ds}')">Bill</button><button class="nh-b pk" onclick="nhacDongHV('${mid}')">${dg ? '✅ Gửi lại' : '💬 Gửi'}</button></div>`; }).join('')}</div>`; };
+// 📤 gửi lần lượt bill hôm nay theo đúng thứ tự đang xếp, bỏ qua người đã gửi
+window.guiLoatNgay = ds => { let G = lichDongData(ds); if (lbSort === 'ten') G = G.slice().sort((a, b) => memberName(a.c).localeCompare(memberName(b.c), 'vi'));
+  const L = G.filter(x => !guiHN(x.c.memberId)).map(x => { const m = member(x.c.memberId), net = billData(m.id).net; return { id: m.id, ten: m.name, sub: net >= 0 ? 'phải đóng' : 'chủ hụi trả', tien: Math.abs(net), mau: net >= 0 ? 'c-red' : 'c-green', lam: () => hinhBillHV(m.id), nk: ['Gửi bill hụi viên (hàng loạt)', m.name] }; });
+  if (!L.length) return toast('✅ Đã gửi bill cho tất cả'); guiLoat('dong', L); };
 window.moBillNgay = (mid, ds) => { billNgayM = mid; billNgay = ds === ymd(new Date()) ? '' : ds; location.hash = '#/bill/' + mid; };
 window.lichNhac = ds => { const G = lichDongData(ds).filter(x => x.paid < x.due); if (!G.length) return toast('✅ Mọi người đã đóng đủ');
   modal(`${cardH('🔔', 'Nhắc đóng hụi ' + fdate(new Date(ds + 'T00:00')))}<div style="max-height:55vh;overflow:auto">${G.map(x => `<div class="pay-line"><span><b>${esc(memberName(x.c))}</b><br><small>${esc(x.it.map(y => y.t).join(', '))} · còn ${money(x.due - x.paid)}</small></span><button class="btn btn-pink btn-sm" onclick="closeModal();nhacDongHV('${x.c.memberId}')">💬 Gửi bill</button></div>`).join('')}</div><div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button></div>`); };
