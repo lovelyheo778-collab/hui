@@ -811,8 +811,8 @@ R.home = () => {
   const mems = new Set(S.chans.map(c => c.memberId)).size;
   const thu = S.pays.reduce((a, p) => a + p.amount, 0);
   const chi = S.kys.reduce((a, k) => { const d = day(k.dayId); return d ? a + receiveOf(S, d, k.k, k.chanId).net : a; }, 0);
-  const tiles = [['📝', 'Tạo dây hụi', '#/create'], ['📋', 'Danh sách<br>dây hụi', '#/days'], ['👭', 'Hụi viên', '#/members'], ['📒', 'Công nợ', '#/debt/' + S.days[0]?.id],
-    ['🎡', 'Vòng quay<br>Bốc thăm', '#/wheel/' + (S.days[1] || S.days[0])?.id], ['🧾', 'Phiếu<br>giao hụi', '#/giaohui'], ['⚖️', 'Tất toán<br>hụi viên', '#/tattoan/' + (S.chans[0]?.memberId || '')], ['🗓️', 'Lịch khui<br>& đóng hụi', '#/lich'], ['💰', 'Sổ quỹ<br>thu chi', '#/soquy'], ['📈', 'Thống kê<br>biểu đồ', '#/thongke']];
+  const tiles = [['📝', 'Tạo dây hụi', '#/create'], ['📋', 'Danh sách<br>dây hụi', '#/days'], ['📊', 'Tổng kết<br>ngày', '#/lich/dong'], ['📒', 'Công nợ', '#/debt/' + S.days[0]?.id],
+    ['🎡', 'Vòng quay<br>Bốc thăm', '#/wheel/' + (S.days[1] || S.days[0])?.id], ['🧾', 'Phiếu<br>giao hụi', '#/giaohui'], ['⚖️', 'Tất toán<br>hụi viên', '#/tattoan/' + (S.chans[0]?.memberId || '')], ['🗓️', 'Lịch khui<br>& đóng hụi', '#/lich'], ['💰', 'Sổ quỹ<br>thu chi', '#/soquy'], ['👭', 'Hụi viên<br>× Dây hụi', '#/members']];
   return `
   <div class="hdr home-hdr" style="height:120px">
     <div class="hdr-right" style="left:14px;right:auto"><button class="circle-btn" onclick="moMenu()">☰</button></div>
@@ -2463,7 +2463,7 @@ R.thongke = () => { const now = new Date(), hom = ymd(now), BLUE = '#257de0', OR
     ${box('🧵 Tiến độ dây đang chạy', tienDo.length ? dbNgang(tienDo, BLUE) : '<div class="nh-note">Chưa có dây đang chạy</div>')}
     <div class="nh-note mt">💡 Chạm vào cột / thanh để xem số chi tiết. Thu chi lấy từ <u onclick="go('#/soquy')">Sổ quỹ</u>.</div>
   </div>`; };
-R.lich = (arg) => { const ds = /^\d{4}-\d\d-\d\d$/.test(arg || '') ? arg : ymd(new Date()), sh = n => { const t = new Date(ds + 'T00:00'); t.setDate(t.getDate() + n); return ymd(t); };
+R.lich = (arg) => { if (arg === 'dong') { lichTab = 'dong'; arg = ''; } const ds = /^\d{4}-\d\d-\d\d$/.test(arg || '') ? arg : ymd(new Date()), sh = n => { const t = new Date(ds + 'T00:00'); t.setDate(t.getDate() + n); return ymd(t); };
   const b = (t, f, on) => `<button class="${on ? 'on' : ''}" onclick="${f}">${t}</button>`;
   return `${header('App Chủ Hụi', lichTab === 'khui' ? '📅 Lịch Khui Hụi' : '💰 Lịch Đóng Hụi', 'Tất cả dây hụi theo ngày')}
   <div class="wrap"><div class="card" style="padding:10px 8px">
