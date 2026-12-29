@@ -922,9 +922,6 @@ body.al-tetdo .tet-den,body.al-tetdo .tet-goc{filter:drop-shadow(0 4px 6px #5a00
 .sc-b.s{color:#1a9a3e}.sc-b.c{color:#d32f2f}
 .sc-b{font-size:10.5px;line-height:12px;border-bottom-width:1.5px;padding:0 1px}
 /* 🐐 Tết Dê Vàng 2027 */
-body.al-tetde .hdr::before,body.al-tetde .hv-top::before{background:url(img/tet/de.webp) 30% 8%/52% auto no-repeat,url(img/tet/tuitien.webp) left bottom/contain no-repeat}
-body.al-tetde .hdr::after,body.al-tetde .hv-top::after{content:"Phát Tài\A 2027 ♡";color:#ffe066;text-shadow:0 2px 0 #8e0010,0 0 6px #b0001a}
-body.al-tetde .le-bunting{background:linear-gradient(#b5000f,#c8101ccc);border-bottom:2px solid #ffc928}
 body.al-tetde .pill-title,body.al-tetdem .pill-title{background:linear-gradient(180deg,#ff3d3d,#c40012)!important;box-shadow:0 4px 0 #7f000c,inset 0 2px 0 #ffffff70!important;border-color:#ffd54f!important;color:#fff8d6!important}
 body.al-tetde .btn-pink,body.al-tetdem .btn-pink{background:linear-gradient(180deg,#ff4a4a,#d50000);box-shadow:0 4px 0 #8e0010,inset 0 2px 0 #ffffff80}
 body.al-tetde .card,body.al-tetdem .card{border-color:#ffc928}
@@ -947,8 +944,11 @@ body.al-tetxuan .hdr::after,body.al-tetxuan .hv-top::after{content:"Xuân Sang\A
 body.al-tetxuan .le-bunting{background:linear-gradient(#ffffffd9,#ffe1ecaa);border-bottom:2px dashed #f48fb1}
 body.al-tetxuan .pill-title{background:linear-gradient(180deg,#f06292,#d81b60)!important;box-shadow:0 4px 0 #8e0f3e,inset 0 2px 0 #ffffff70!important}
 /* 🐐 Tết Dê Vàng 2027 – nền đen pháo hoa, bảng hiệu 2 chú dê + 2027 */
-body.al-tetde .hdr::before,body.al-tetde .hv-top::before{left:0;right:0;width:auto;max-width:none;background:url(img/tet/de2027.webp) center top/contain no-repeat}
-body.al-tetde .hdr::after,body.al-tetde .hv-top::after{content:none}
-body.al-tetde .le-bunting{background:linear-gradient(#0b0507e6,#1c0a0ccc);border-bottom:2px solid #ffc928}
-body.al-tetde .home-hdr .pill-note,body.al-tetde .pill-note{background:#fff8e6;color:#b0001a}
-body.al-tetde .hv-top{min-height:200px!important}body.al-tetde .hv-top::before{top:auto!important;bottom:0;height:120px;background-position:center bottom}
+
+/* 🐐 Tết Dê Vàng – dê con Thần Tài trong túi Phát Tài, nền đỏ */
+body.al-tetde .hdr::before,body.al-tetde .hv-top::before{background:url(img/tet/de-phattai.webp) left top/contain no-repeat}
+body.al-tetde .hdr::after,body.al-tetde .hv-top::after{content:"Phát Tài\A 2027 ♡";color:#ffe066;text-shadow:0 2px 0 #8e0010,0 0 6px #b0001a}
+body.al-tetde .le-bunting{background:linear-gradient(#a8000c,#c30e15cc);border-bottom:2px solid #ffc928}
+body.al-tetde .pill-title{background:linear-gradient(180deg,#ff3d3d,#c40012)!important;box-shadow:0 4px 0 #7f000c,inset 0 2px 0 #ffffff70!important;border-color:#ffd54f!important;color:#fff8d6!important}
+body.al-tetde .btn-pink{background:linear-gradient(180deg,#ff4a4a,#d50000);box-shadow:0 4px 0 #8e0010,inset 0 2px 0 #ffffff80}
+body.al-tetde .card{border-color:#ffc928}body.al-tetde .home-hdr .pill-note,body.al-tetde .pill-note{background:#fff8e6;color:#b0001a}
