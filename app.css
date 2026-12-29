@@ -906,3 +906,4 @@ html[data-cochu=rlon] #app>*,html[data-cochu=rlon] .modal{zoom:1.25}
 .lb-loat{width:100%;margin:4px 0 8px;font-size:15px;white-space:normal;line-height:1.3}
 .lb-stt{flex:none;width:24px;text-align:center;font-weight:800;color:#999;font-size:13px}
 .nh-row.lb-dg{background:#f1faf1}
+.btn.lb-loat{color:#fff;background:linear-gradient(180deg,#ff5a5a,#d81b1b);box-shadow:0 4px 0 #9b0f0f,inset 0 2px 0 #ffffff80;border:3px solid #fff}
