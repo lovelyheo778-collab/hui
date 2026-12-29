@@ -951,4 +951,6 @@ body.al-tetde .hdr::after,body.al-tetde .hv-top::after{content:"Phát Tài\A 202
 body.al-tetde .le-bunting{background:linear-gradient(#a8000c,#c30e15cc);border-bottom:2px solid #ffc928}
 body.al-tetde .pill-title{background:linear-gradient(180deg,#ff3d3d,#c40012)!important;box-shadow:0 4px 0 #7f000c,inset 0 2px 0 #ffffff70!important;border-color:#ffd54f!important;color:#fff8d6!important}
 body.al-tetde .btn-pink{background:linear-gradient(180deg,#ff4a4a,#d50000);box-shadow:0 4px 0 #8e0010,inset 0 2px 0 #ffffff80}
-body.al-tetde .card{border-color:#ffc928}body.al-tetde .home-hdr .pill-note,body.al-tetde .pill-note{background:#fff8e6;color:#b0001a}
+body.al-tetde .card{border-color:#ffc928}body.al-tetde .home-hdr .pill-note,body.al-tetde .pill-note{background:#fff8e6;color:#b0001a}body.al-tetde .hdr,body.al-tetde .hv-top{background:url(img/tet/canh-mai2.webp) right -6px top 34px/30% auto no-repeat,url(img/tet/denlong2.webp) 46% 40px/11% auto no-repeat,url(img/tet/phao2.webp) 40% bottom/10% auto no-repeat}
+body.al-tetde .hdr::after{top:118px!important}
+body.al-tetde img.tk,body.al-tetde #leDeco span img{filter:drop-shadow(0 3px 4px #5a000a66)}
