@@ -1,7 +1,8 @@
 // Có mạng: luôn lấy bản mới nhất từ mạng (và cất 1 bản vào máy).
 // Mất mạng: mở bản đã cất trong máy → app vẫn chạy, số liệu lưu trên máy, có mạng lại tự đồng bộ.
 const C = 'hui-offline-v1';
-self.addEventListener('install', () => self.skipWaiting());
+const CORE = ['app.html', 'hv.html', 'index.html', 'app.js', 'hv.js', 'app.css', 'hv.css', 'fb.js', 'firebase-config.js', 'install.js', 'version.txt', 'manifest-chu.json', 'manifest-hv.json'];
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => Promise.all(CORE.map(f => c.add(new Request(f, { cache: 'reload' })).catch(() => {}))))); }); // cất sẵn ngay lần đầu mở app
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
