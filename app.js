@@ -1613,7 +1613,7 @@ function makeBill(d, kr, extra, noGo) {
     laiSong: Array.from({ length: kr.k - 1 }, (_, j) => (kyOf(S, d.id, j + 1) || {}).tham || 0).reduce((a, x) => a + x, 0), xnGiao: null, xnNhan: null, guiApp: new Date().toISOString() };
   if (extra) Object.assign(b, extra);
   S.bills.push(b); log('Tạo phiếu giao hụi', `${d.ten} – ${b.so} – kỳ ${kr.k} – ${m.name} – giao ${money(b.giao)} – đã gửi App Hụi Viên`);
-  if (!noGo) setTimeout(() => go('#/phieu/' + b.id), 900);
+  if (!noGo) setTimeout(() => chotLT && chotLT.id === d.id ? chotTiep() : go('#/phieu/' + b.id), 900); // chốt liên tục (Tổng kết ngày): chốt xong tự qua dây tiếp, phiếu vẫn lưu
   return b;
 }
 // Số liệu phiếu giao hụi (dùng chung cho trang phiếu và hình gửi Zalo)
@@ -2511,7 +2511,7 @@ let chotLT = null; // 👑 chốt liên tục trong Tổng kết ngày: chốt x
 const chotSau = () => chotLT ? lichKys(chotLT.ds).filter(x => !x.xong) : [];
 window.chotMo = (ds, id) => { chotLT = { ds, id, n: S.kys.length }; go('#/hot/' + id); };
 window.chotTiep = () => { if (!chotLT) return; const L = chotSau(), ds = chotLT.ds; closeModal && document.querySelectorAll('.modal-bg').forEach(x => x.remove());
-  if (L.length) { chotLT.n = S.kys.length; chotLT.id = L[0].d.id; location.replace('#/hot/' + L[0].d.id); toast(`👑 Chốt tiếp: ${L[0].d.ma || L[0].d.ten} · còn ${L.length} dây`); }
+  if (L.length) { chotLT.n = S.kys.length; chotLT.id = L[0].d.id; location.replace('#/hot/' + L[0].d.id); toast(`✅ Đã chốt · 👑 Chốt tiếp: ${L[0].d.ma || L[0].d.ten} (còn ${L.length} dây)`); }
   else { chotLT = null; lichTab = 'chot'; lichTK = true; location.replace('#/lich/' + ds); toast('✅ Đã chốt hết các dây trong ngày'); } };
 const chotBanner = b => { if (!chotLT || b.dayId !== chotLT.id || S.kys.length <= chotLT.n) return ''; const L = chotSau();
   return `<div class="chot-lt">${L.length ? `<button class="btn btn-pink" onclick="chotTiep()">👑 Chốt dây tiếp: <b>${esc(L[0].d.ma || L[0].d.ten)}</b> <small>(còn ${L.length})</small> ›</button>` : `<button class="btn btn-green" onclick="chotTiep()">✅ Đã chốt hết – về Tổng kết ngày</button>`}<button class="btn btn-white" onclick="chotLT=null;lichTab='chot';lichTK=true;go('#/lich/${chotLT.ds}')">📋 Danh sách</button></div>`; };
