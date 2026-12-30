@@ -1579,10 +1579,11 @@ window.giaoHuiDay = (did) => { const d = day(did); document.querySelectorAll('.m
   const con = ks.filter(kr => { const b = (S.bills || []).find(x => x.dayId === did && x.k === kr.k && !x.huy); return !(b && b.xnGiao); }).length;
   modal(`<div style="font-weight:800;font-size:18px">🤝 Giao hụi · ${tenDay(d)}</div><div class="f-note" style="margin:4px 0 8px">Bấm <b>✔ Giao</b> cho các kỳ đã giao tiền cho người hốt (dây nhập từ app cũ). Bấm ↩ để bỏ.</div><div style="max-height:60vh;overflow:auto">${rows}</div>
     <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button>${con ? `<button class="btn btn-green" onclick="giaoKy('${did}',0,1)">✔ Đã giao tất cả (${con})</button>` : ''}</div>`); };
-window.giaoKy = (did, k, on) => { const d = day(did), ks = S.kys.filter(x => x.dayId === did && (!k || x.k === k));
+window.boGiaoBill = bid => { const b = S.bills.find(x => x.id === bid); if (b) giaoKy(b.dayId, b.k, 0, 1); };
+window.giaoKy = (did, k, on, tuPhieu) => { const d = day(did), ks = S.kys.filter(x => x.dayId === did && (!k || x.k === k));
   let nTru = 0; const go2 = () => { ks.forEach(kr => { const b = billKy(d, kr); if (on && !b.xnGiao) b.xnGiao = kr.date || new Date().toISOString();
-      if (!on && b.xnGiao) { const t0 = b.xnGiao; if (b.truHot) { const xs = S.pays.filter(p => p.note === 'Trừ vào tiền hốt' && p.t === t0); nTru += xs.length; S.pays = S.pays.filter(p => !xs.includes(p)); (S.bills || []).forEach(x => { if (x.xnGiao === t0 && x.truHot) { x.xnGiao = null; delete x.truHot; delete x.truDong; } }); } b.xnGiao = null; delete b.truHot; delete b.truDong; } });
-    log(on ? 'Xác nhận giao hụi' : 'Bỏ xác nhận giao hụi', `${d.ten} – ${k ? 'kỳ ' + k : 'tất cả kỳ đã hốt'}`); save(); render(); giaoHuiDay(did); toast(on ? '✔ Đã ghi đã giao' : nTru ? `↩ Đã bỏ giao – hoàn ${nTru} lần đóng đã trừ vào tiền hốt` : '↩ Đã bỏ'); };
+      if (!on && b.xnGiao) { const t0 = b.xnGiao; if (b.truHot) { const xs = S.pays.filter(p => p.note === 'Trừ vào tiền hốt' && p.t === t0); nTru += xs.length; S.pays = S.pays.filter(p => !xs.includes(p)); (S.bills || []).forEach(x => { if (x.xnGiao === t0 && x.truHot) { x.xnGiao = null; delete x.truHot; delete x.truDong; } }); } b.xnGiao = null; b.xnNhan = null; delete b.truHot; delete b.truDong; } });
+    log(on ? 'Xác nhận giao hụi' : 'Bỏ xác nhận giao hụi', `${d.ten} – ${k ? 'kỳ ' + k : 'tất cả kỳ đã hốt'}`); save(); render(); if (!tuPhieu) giaoHuiDay(did); toast(on ? '✔ Đã ghi đã giao' : nTru ? `↩ Đã bỏ giao – hoàn ${nTru} lần đóng đã trừ vào tiền hốt` : '↩ Đã bỏ'); };
   if (!k) return askConfirm(`Ghi ĐÃ GIAO cho tất cả kỳ đã hốt của dây ${d.ten}?`, go2);
   if (!on) { const b = billKy(d, ks[0]); if (b && b.truHot) return askConfirm(`Bỏ xác nhận đã giao kỳ ${k}?\nCác dây khác của người hốt đã ghi "trừ vào tiền hốt" lúc giao sẽ trở lại CHƯA ĐÓNG, bill hiện lại tiền giao.`, go2); } go2(); };
 /* ---- Phiếu giao hụi (tự tạo khi chốt người hốt, lưu cố định – sửa dây không làm đổi bill cũ) ---- */
@@ -1718,13 +1719,13 @@ R.phieu = (bid) => {
       <div class="pg-note">(${soKy - b.k > 0 ? `Cần đóng thêm ${soKy - b.k} kỳ là Mãn hụi.` : 'Kỳ cuối – Mãn hụi.'})</div>
     </div>
     <div class="pg-box pg-txt${xong ? '' : ' pg-wait'}">
-      ${b.huy ? '<b>Phiếu đã hủy.</b>' : xong ? '<b>Đã giao đủ hụi.</b><br>Người nhận hụi đã nhận đủ tiền và có trách nhiệm đóng hụi đến mãn.' : cho ? `<b>⏳ Chờ giao tiền – ngày ${fdate(ngG)}.</b><br>Hụi viên còn lại đang góp kỳ ${b.k}. Tới ngày giao mới hiện số tiền và xác nhận giao / nhận.` : '<b>Chưa giao hụi.</b><br>Chủ hụi bấm "Xác nhận giao", hụi viên bấm "Xác nhận nhận" khi đã nhận đủ tiền.'}
+      ${b.huy ? '<b>Phiếu đã hủy.</b>' : xong ? '<b>Đã giao đủ hụi.</b><br>Người nhận hụi đã nhận đủ tiền và có trách nhiệm đóng hụi đến mãn.' : cho ? `<b>⏳ Chờ giao tiền – ngày ${fdate(ngG)}.</b><br>Hụi viên còn lại đang góp kỳ ${b.k}. Tới ngày giao mới hiện số tiền và xác nhận giao / nhận.` : b.xnGiao ? '<b>Chủ hụi đã giao – chờ hụi viên bấm "Xác nhận nhận".</b><br>Bấm nhầm "Xác nhận giao" thì bấm ↩ Bỏ đã giao.' : '<b>Chưa giao hụi.</b><br>Chủ hụi bấm "Xác nhận giao", hụi viên bấm "Xác nhận nhận" khi đã nhận đủ tiền.'}
       <br>Xác nhận đã nhận tiền trên nhóm hụi và zalo xem như thay chữ ký.
     </div>
     <div class="pg-date">Ngày ${nk.getDate()} tháng ${nk.getMonth() + 1} năm ${nk.getFullYear()}</div>
     <div class="pg-sign">
       <div><b>Người nhận tiền</b><small>(ký, họ tên)</small>${b.xnNhan ? `<span class="pg-ok">✅ Đã nhận<br><small>${fdate(b.xnNhan)} ${ftime(b.xnNhan).slice(0, 5)}</small></span>` : b.huy || cho ? '<span class="pg-sp"></span>' : `<button class="btn btn-green btn-sm" onclick="xnBill('${b.id}','xnNhan')">✍️ Xác nhận nhận</button>`}<div class="pg-name">${esc(b.hv).toUpperCase()}</div></div>
-      <div><b>Người giao tiền</b><small>(ký, họ tên)</small>${b.xnGiao ? `<span class="pg-ok">✅ Đã giao<br><small>${fdate(b.xnGiao)} ${ftime(b.xnGiao).slice(0, 5)}</small></span>` : b.huy || cho ? '<span class="pg-sp"></span>' : `<button class="btn btn-pink btn-sm" onclick="xnBill('${b.id}','xnGiao')">✍️ Xác nhận giao</button>`}<div class="pg-name">${esc(b.shop).toUpperCase()}</div></div>
+      <div><b>Người giao tiền</b><small>(ký, họ tên)</small>${b.xnGiao ? `<span class="pg-ok">✅ Đã giao<br><small>${fdate(b.xnGiao)} ${ftime(b.xnGiao).slice(0, 5)}</small></span>${window.HV ? '' : `<button class="btn btn-white btn-sm pg-bo" onclick="boGiaoBill('${b.id}')">↩ Bỏ đã giao</button>`}` : b.huy || cho ? '<span class="pg-sp"></span>' : `<button class="btn btn-pink btn-sm" onclick="xnBill('${b.id}','xnGiao')">✍️ Xác nhận giao</button>`}<div class="pg-name">${esc(b.shop).toUpperCase()}</div></div>
     </div>
     <div id="pgMore">
       ${b.quyDinh ? `<div class="pg-box"><b>📜 Nội quy dây hụi</b>${esc(b.quyDinh).split('\n').map(l => `<div style="font-size:13px;font-weight:600">• ${l}</div>`).join('')}</div>` : ''}
