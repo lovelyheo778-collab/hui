@@ -58,6 +58,8 @@ function load() {
 }
 function fixS() {
   if (!window.HV && S.owner && !S.owner.tet27) { S.owner.billTheme = 'tethong'; S.owner.tet27 = 1; } // 🧧 mặc định Tết hồng cho mọi tài khoản (1 lần – sau đó tự đổi được)
+  if (!window.HV && S.pays && S.bills) { const ok = new Set(S.bills.filter(b => !b.huy && b.xnGiao).map(b => b.xnGiao)), mo = S.pays.filter(p => p.note === 'Trừ vào tiền hốt' && !ok.has(p.t)); // sửa lỗi cũ: phiếu giao đã hủy (xóa kỳ) nhưng tiền đóng "trừ vào tiền hốt" còn treo → hoàn lại
+    if (mo.length) { S.pays = S.pays.filter(p => !mo.includes(p)); S.logs = S.logs || []; S.logs.unshift({ t: Date.now(), who: 'Hệ thống', action: 'Hoàn tiền trừ vào tiền hốt', detail: `${mo.length} lần đóng thuộc phiếu giao đã hủy – ${mo.reduce((a, p) => a + p.amount, 0).toLocaleString('vi-VN')}đ trở về chưa đóng` }); } }
   S.days.forEach(d => { d.buoi = [...new Set((d.buoi || []).map(b => b === 'toi' ? 'chieu' : b))]; if (!d.buoi.length) d.buoi = ['sang']; if (d.loai === 'hotky1') d.thucNhan = hk1Tong(d) - hk1Thao(d) - (d.tienDan || 0); }); // chỉ còn buổi sáng / chiều
 }
 function log(action, detail) { S.logs.unshift({ t: Date.now(), who: S.owner.name, action, detail }); }
@@ -1849,9 +1851,11 @@ window.guiZalo = async (bid, chiLuu) => {
 window.xoaKy = (dayId, k) => { const d = day(dayId), done = d ? doneKy(S, d) : 0; if (!d || !kyOf(S, dayId, k)) return toast('⚠️ Kỳ này chưa khui');
   const ks = S.kys.filter(x => x.dayId === dayId && x.k >= k).sort((a, b) => a.k - b.k), bs = (S.bills || []).filter(x => x.dayId === dayId && x.k >= k && !x.huy), daG = bs.filter(x => x.xnGiao);
   const ai = ks.map(x => `kỳ ${x.k}: ${memberName(S.chans.find(c => c.id === x.chanId)) || '?'}`).join(', ');
-  askConfirm(`${ks.length > 1 ? `Kỳ ${k} không phải kỳ mới nhất – sẽ xóa luôn các kỳ sau, tức xóa kỳ ${k} đến kỳ ${done}` : `Xóa kỳ ${k}`} của dây ${d.ten} (${ai})? Các kỳ này trở về chưa khui${bs.length ? `, ${bs.length} phiếu giao hụi bị hủy` + (daG.length ? ` (${daG.length} phiếu ĐÃ GIAO – nhớ thu lại tiền nếu cần)` : '') : ''}. Tiền hụi viên đã đóng vẫn giữ nguyên.`, () => {
+  askConfirm(`${ks.length > 1 ? `Kỳ ${k} không phải kỳ mới nhất – sẽ xóa luôn các kỳ sau, tức xóa kỳ ${k} đến kỳ ${done}` : `Xóa kỳ ${k}`} của dây ${d.ten} (${ai})? Các kỳ này trở về chưa khui${bs.length ? `, ${bs.length} phiếu giao hụi bị hủy` + (daG.length ? ` (${daG.length} phiếu ĐÃ GIAO – nhớ thu lại tiền nếu cần)` : '') : ''}. Tiền hụi viên đã đóng vẫn giữ nguyên${daG.some(x => x.truHot) ? ' (riêng phần đã trừ vào tiền hốt sẽ được hoàn lại – các dây đó trở về chưa đóng)' : ''}.`, () => {
     S.kys = S.kys.filter(x => !ks.includes(x)); const t = new Date().toISOString(); bs.forEach(b => b.huy = t);
-    log('Xóa kỳ', `${d.ten} – ${ai}`); save(); render(); toast(`🗑️ Đã xóa ${ks.length > 1 ? `kỳ ${k}–${done}` : 'kỳ ' + k} – dây ${d.ten}`); }); };
+    const tT = new Set(bs.filter(b => b.truHot && b.xnGiao).map(b => b.xnGiao)), nT = S.pays.filter(p => p.note === 'Trừ vào tiền hốt' && tT.has(p.t)).length; // giao có trừ tiền đóng → hoàn lại các lần đóng đã trừ
+    if (nT) { S.pays = S.pays.filter(p => !(p.note === 'Trừ vào tiền hốt' && tT.has(p.t))); (S.bills || []).forEach(x => { if (!x.huy && x.truHot && tT.has(x.xnGiao)) { x.xnGiao = null; x.xnNhan = null; delete x.truHot; delete x.truDong; } }); }
+    log('Xóa kỳ', `${d.ten} – ${ai}${nT ? ` – hoàn ${nT} lần đóng đã trừ vào tiền hốt` : ''}`); save(); render(); toast(`🗑️ Đã xóa ${ks.length > 1 ? `kỳ ${k}–${done}` : 'kỳ ' + k} – dây ${d.ten}`); }); };
 const billOfKy = (dayId, k) => (S.bills || []).find(x => x.dayId === dayId && x.k === k && !x.huy);
 function coTheSua(dayId, k) { const d = day(dayId); if (!d || !k || k !== doneKy(S, d)) return false; const b = billOfKy(dayId, k); return !b || (!b.xnGiao && !b.xnNhan); }
 function coTheNhuong(b) { return coTheSua(b.dayId, b.k); }
