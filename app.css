@@ -957,3 +957,12 @@ body.al-tetde img.tk,body.al-tetde #leDeco span img{filter:drop-shadow(0 3px 4px
 .pg-bo{display:block;margin:6px auto 0;font-size:13px;padding:4px 10px}
 .b2-dn{white-space:nowrap}
 .chot-lt{display:flex;gap:6px;margin:0 0 8px}.chot-lt .btn{flex:1;font-size:15px;padding:10px 8px}.chot-lt .btn-white{flex:0 0 auto}
+
+/* 🐐 Dê Tết Đinh Mùi (sticker dê của chủ app) – nền kem, chữ đỏ đô */
+body.al-tetdv .hdr::before,body.al-tetdv .hv-top::before{background:url(img/tet/de-lixi.webp) 4% bottom/auto 92% no-repeat,url(img/tet/canh-dao2.webp) 72% 0/48% auto no-repeat}
+body.al-tetdv .hdr::after,body.al-tetdv .hv-top::after{content:"Xuân\A Đinh Mùi ♡";color:#8e1020;text-shadow:0 2px 0 #fff,0 0 6px #fff}
+body.al-tetdv .le-bunting{background:linear-gradient(#fffaf0e6,#ffe3eacc);border-bottom:2px dashed #e53935}
+body.al-tetdv .pill-title{background:linear-gradient(180deg,#ef5350,#b71c1c)!important;box-shadow:0 4px 0 #6d0a14,inset 0 2px 0 #ffffff70!important}
+body.al-tetdv .btn-pink{background:linear-gradient(180deg,#ef5350,#c62828);box-shadow:0 4px 0 #7f1010,inset 0 2px 0 #ffffff80}
+body.al-tetdv .card{border-color:#f3cfa8}
+body.al-tetdv img.tk,body.al-tetdv .tet-goc,body.al-tetdv #leDeco span img{filter:drop-shadow(0 3px 4px #8e102033)}
