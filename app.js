@@ -1580,9 +1580,11 @@ window.giaoHuiDay = (did) => { const d = day(did); document.querySelectorAll('.m
   modal(`<div style="font-weight:800;font-size:18px">🤝 Giao hụi · ${tenDay(d)}</div><div class="f-note" style="margin:4px 0 8px">Bấm <b>✔ Giao</b> cho các kỳ đã giao tiền cho người hốt (dây nhập từ app cũ). Bấm ↩ để bỏ.</div><div style="max-height:60vh;overflow:auto">${rows}</div>
     <div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Đóng</button>${con ? `<button class="btn btn-green" onclick="giaoKy('${did}',0,1)">✔ Đã giao tất cả (${con})</button>` : ''}</div>`); };
 window.giaoKy = (did, k, on) => { const d = day(did), ks = S.kys.filter(x => x.dayId === did && (!k || x.k === k));
-  const go2 = () => { ks.forEach(kr => { const b = billKy(d, kr); if (on && !b.xnGiao) b.xnGiao = kr.date || new Date().toISOString(); if (!on) b.xnGiao = null; });
-    log(on ? 'Xác nhận giao hụi' : 'Bỏ xác nhận giao hụi', `${d.ten} – ${k ? 'kỳ ' + k : 'tất cả kỳ đã hốt'}`); save(); render(); giaoHuiDay(did); toast(on ? '✔ Đã ghi đã giao' : '↩ Đã bỏ'); };
-  if (!k) return askConfirm(`Ghi ĐÃ GIAO cho tất cả kỳ đã hốt của dây ${d.ten}?`, go2); go2(); };
+  let nTru = 0; const go2 = () => { ks.forEach(kr => { const b = billKy(d, kr); if (on && !b.xnGiao) b.xnGiao = kr.date || new Date().toISOString();
+      if (!on && b.xnGiao) { const t0 = b.xnGiao; if (b.truHot) { const xs = S.pays.filter(p => p.note === 'Trừ vào tiền hốt' && p.t === t0); nTru += xs.length; S.pays = S.pays.filter(p => !xs.includes(p)); (S.bills || []).forEach(x => { if (x.xnGiao === t0 && x.truHot) { x.xnGiao = null; delete x.truHot; delete x.truDong; } }); } b.xnGiao = null; delete b.truHot; delete b.truDong; } });
+    log(on ? 'Xác nhận giao hụi' : 'Bỏ xác nhận giao hụi', `${d.ten} – ${k ? 'kỳ ' + k : 'tất cả kỳ đã hốt'}`); save(); render(); giaoHuiDay(did); toast(on ? '✔ Đã ghi đã giao' : nTru ? `↩ Đã bỏ giao – hoàn ${nTru} lần đóng đã trừ vào tiền hốt` : '↩ Đã bỏ'); };
+  if (!k) return askConfirm(`Ghi ĐÃ GIAO cho tất cả kỳ đã hốt của dây ${d.ten}?`, go2);
+  if (!on) { const b = billKy(d, ks[0]); if (b && b.truHot) return askConfirm(`Bỏ xác nhận đã giao kỳ ${k}?\nCác dây khác của người hốt đã ghi "trừ vào tiền hốt" lúc giao sẽ trở lại CHƯA ĐÓNG, bill hiện lại tiền giao.`, go2); } go2(); };
 /* ---- Phiếu giao hụi (tự tạo khi chốt người hốt, lưu cố định – sửa dây không làm đổi bill cũ) ---- */
 function makeBill(d, kr, extra, noGo) {
   S.bills = S.bills || [];
