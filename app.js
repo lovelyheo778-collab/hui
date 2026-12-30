@@ -529,7 +529,7 @@ function nhacChot() { // dây đã qua giờ khui mà chủ hụi chưa chốt n
   return out.sort((a, b) => a.t - b.t);
 }
 const treTxt = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 60 ? `${m} phút` : m < 1440 ? `${Math.floor(m / 60)} giờ` : `${Math.floor(m / 1440)} ngày`; };
-const nhacItem = x => `<div class="nh-row"><div class="nh-t">${tenDay(x.d)} <small>${x.hk1 ? 'HK1 chưa giao' : `kỳ ${x.k}/${x.d.soKy} · ${x.t.toTimeString().slice(0, 5)} ${fdate(x.t).slice(0, 5)}`}</small><small class="c-red"> · trễ ${treTxt(x.t)}</small></div><button class="nh-b pk" onclick="closeModal();go('#/hot/${x.d.id}')">${x.hk1 ? 'Giao' : 'Chốt'}</button></div>`;
+const nhacItem = x => `<div class="nh-row"><div class="nh-t">${tenDay(x.d)} <small>${x.hk1 ? 'HK1 chưa giao' : `kỳ ${x.k}/${x.d.soKy} · ${x.t.toTimeString().slice(0, 5)} ${fdate(x.t).slice(0, 5)}`}</small><small class="c-red"> · trễ ${treTxt(x.t)}</small></div><button class="nh-b pk" onclick="closeModal();${x.hk1 ? `go('#/hot/${x.d.id}')` : `chotMo('nhac','${x.d.id}')`}">${x.hk1 ? 'Giao' : 'Chốt'}</button></div>`;
 // Phiếu giao hụi: trạng thái đã giao / chưa giao / chờ tới ngày giao
 const pgTT = b => { if (b.huy) return 'huy'; if (b.xnGiao) return 'da'; const d = day(b.dayId), ng = d && d.loai === 'gop' ? ngayGiao(d, b.k) : b.ngayGiao; return ng && d0(new Date()) < d0(ng) ? 'cho' : 'chua'; };
 const pgNgayGiao = b => { const d = day(b.dayId); return d && d.loai === 'gop' ? ngayGiao(d, b.k) : b.ngayGiao ? new Date(b.ngayGiao) : new Date(b.t); };
@@ -2508,13 +2508,13 @@ R.lich = (arg) => { if (arg === 'dong') { lichTab = 'dong'; lichTK = true; arg =
 
 // 👑 Chốt hụi trong ngày: các dây khui ngày ds – bấm dây chưa chốt để chốt người hốt luôn
 let chotLT = null; // 👑 chốt liên tục trong Tổng kết ngày: chốt xong dây này → quay về tự mở dây tiếp theo chưa chốt
-const chotSau = () => chotLT ? lichKys(chotLT.ds).filter(x => !x.xong) : [];
+const chotSau = () => !chotLT ? [] : chotLT.ds === 'nhac' ? nhacChot().filter(x => !x.hk1) : lichKys(chotLT.ds).filter(x => !x.xong); // nguồn: Tổng kết ngày (ngày ds) hoặc Việc cần làm (nhac)
 window.chotMo = (ds, id) => { chotLT = { ds, id, n: S.kys.length }; go('#/hot/' + id); };
 window.chotTiep = () => { if (!chotLT) return; const L = chotSau(), ds = chotLT.ds; closeModal && document.querySelectorAll('.modal-bg').forEach(x => x.remove());
   if (L.length) { chotLT.n = S.kys.length; chotLT.id = L[0].d.id; location.replace('#/hot/' + L[0].d.id); toast(`✅ Đã chốt · 👑 Chốt tiếp: ${L[0].d.ma || L[0].d.ten} (còn ${L.length} dây)`); }
-  else { chotLT = null; lichTab = 'chot'; lichTK = true; location.replace('#/lich/' + ds); toast('✅ Đã chốt hết các dây trong ngày'); } };
+  else { chotLT = null; if (ds === 'nhac') { location.replace('#/home'); setTimeout(() => { nhacTab = 'chot'; xemNhac(); }, 300); toast('✅ Đã chốt hết các dây trễ chốt'); return; } lichTab = 'chot'; lichTK = true; location.replace('#/lich/' + ds); toast('✅ Đã chốt hết các dây trong ngày'); } };
 const chotBanner = b => { if (!chotLT || b.dayId !== chotLT.id || S.kys.length <= chotLT.n) return ''; const L = chotSau();
-  return `<div class="chot-lt">${L.length ? `<button class="btn btn-pink" onclick="chotTiep()">👑 Chốt dây tiếp: <b>${esc(L[0].d.ma || L[0].d.ten)}</b> <small>(còn ${L.length})</small> ›</button>` : `<button class="btn btn-green" onclick="chotTiep()">✅ Đã chốt hết – về Tổng kết ngày</button>`}<button class="btn btn-white" onclick="chotLT=null;lichTab='chot';lichTK=true;go('#/lich/${chotLT.ds}')">📋 Danh sách</button></div>`; };
+  return `<div class="chot-lt">${L.length ? `<button class="btn btn-pink" onclick="chotTiep()">👑 Chốt dây tiếp: <b>${esc(L[0].d.ma || L[0].d.ten)}</b> <small>(còn ${L.length})</small> ›</button>` : `<button class="btn btn-green" onclick="chotTiep()">✅ Đã chốt hết – về Tổng kết ngày</button>`}<button class="btn btn-white" onclick="${chotLT.ds === 'nhac' ? `chotLT=null;go('#/home');setTimeout(()=>{nhacTab='chot';xemNhac()},300)` : `chotLT=null;lichTab='chot';lichTK=true;go('#/lich/${chotLT.ds}')`}">📋 Danh sách</button></div>`; };
 const chotNgayHtml = ds => { const L = lichKys(ds); if (!L.length) return `<div class="tkn"><div class="tkn-h">👑 Chốt hụi ngày ${fdate(new Date(ds + 'T00:00'))}</div><div class="empty" style="padding:8px">Không có dây nào khui ngày này</div></div>`;
   const chua = L.filter(x => !x.xong);
   return `<div class="tkn"><div class="tkn-h">👑 Chốt hụi ngày ${fdate(new Date(ds + 'T00:00'))} · ${L.length} dây</div><div class="f-note" style="margin:0 0 6px">${chua.length ? `⏰ Còn <b class="c-red">${chua.length}</b> dây chưa chốt – bấm vào dây để chốt người hốt` : '✅ Đã chốt hết các dây hôm nay'}</div>
