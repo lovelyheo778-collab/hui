@@ -1390,7 +1390,7 @@ window.showPayHistory = (id) => { const ps = S.pays.filter(p => p.dayId === id).
 
 /* ---- Hốt hụi ---- */
 let hotState = {};
-R.hot = (id) => {
+R.hot = (id) => { if (chotLT && chotLT.id === id && S.kys.length > chotLT.n) { setTimeout(chotTiep, 0); return ''; } // vừa chốt xong (bấm quay về từ phiếu) → mở dây tiếp theo
   const d = day(id); const done = doneKy(S, d); const k = done + 1; const chans = daysChans(S, id);
   if (!hotState[id]) hotState[id] = { mode: hotMode(d), chanId: '', tham: 0 };
   const hs = hotState[id];
@@ -1708,7 +1708,7 @@ R.phieu = (bid) => {
   const R2 = (a, v, c = '') => `<div class="pg-r ${c}"><span>${a}</span><b>${v}</b></div>`;
   const xong = b.xnGiao && b.xnNhan;
   return `${header('App Chủ Hụi', '🧾 Phiếu Giao Hụi', esc(b.ten) + ' · kỳ ' + b.k)}
-  <div class="wrap narrow"><div class="pg" id="billBox">
+  <div class="wrap narrow">${chotBanner(b)}<div class="pg" id="billBox">
     <div class="pg-title">PHIẾU GIAO HỤI</div>
     <div class="pg-day">${esc(b.ten).toUpperCase()}</div>
     <div class="pg-so">Số ${b.so} · ${esc(b.shop)}</div>
@@ -2507,12 +2507,20 @@ R.lich = (arg) => { if (arg === 'dong') { lichTab = 'dong'; lichTK = true; arg =
 
 
 // 👑 Chốt hụi trong ngày: các dây khui ngày ds – bấm dây chưa chốt để chốt người hốt luôn
+let chotLT = null; // 👑 chốt liên tục trong Tổng kết ngày: chốt xong dây này → quay về tự mở dây tiếp theo chưa chốt
+const chotSau = () => chotLT ? lichKys(chotLT.ds).filter(x => !x.xong) : [];
+window.chotMo = (ds, id) => { chotLT = { ds, id, n: S.kys.length }; go('#/hot/' + id); };
+window.chotTiep = () => { if (!chotLT) return; const L = chotSau(), ds = chotLT.ds; closeModal && document.querySelectorAll('.modal-bg').forEach(x => x.remove());
+  if (L.length) { chotLT.n = S.kys.length; chotLT.id = L[0].d.id; location.replace('#/hot/' + L[0].d.id); toast(`👑 Chốt tiếp: ${L[0].d.ma || L[0].d.ten} · còn ${L.length} dây`); }
+  else { chotLT = null; lichTab = 'chot'; lichTK = true; location.replace('#/lich/' + ds); toast('✅ Đã chốt hết các dây trong ngày'); } };
+const chotBanner = b => { if (!chotLT || b.dayId !== chotLT.id || S.kys.length <= chotLT.n) return ''; const L = chotSau();
+  return `<div class="chot-lt">${L.length ? `<button class="btn btn-pink" onclick="chotTiep()">👑 Chốt dây tiếp: <b>${esc(L[0].d.ma || L[0].d.ten)}</b> <small>(còn ${L.length})</small> ›</button>` : `<button class="btn btn-green" onclick="chotTiep()">✅ Đã chốt hết – về Tổng kết ngày</button>`}<button class="btn btn-white" onclick="chotLT=null;lichTab='chot';lichTK=true;go('#/lich/${chotLT.ds}')">📋 Danh sách</button></div>`; };
 const chotNgayHtml = ds => { const L = lichKys(ds); if (!L.length) return `<div class="tkn"><div class="tkn-h">👑 Chốt hụi ngày ${fdate(new Date(ds + 'T00:00'))}</div><div class="empty" style="padding:8px">Không có dây nào khui ngày này</div></div>`;
   const chua = L.filter(x => !x.xong);
   return `<div class="tkn"><div class="tkn-h">👑 Chốt hụi ngày ${fdate(new Date(ds + 'T00:00'))} · ${L.length} dây</div><div class="f-note" style="margin:0 0 6px">${chua.length ? `⏰ Còn <b class="c-red">${chua.length}</b> dây chưa chốt – bấm vào dây để chốt người hốt` : '✅ Đã chốt hết các dây hôm nay'}</div>
     ${L.map(({ d, k, gio, xong }) => { const ky = kyOf(S, d.id, k), c = ky && S.chans.find(x => x.id === ky.chanId), rc = ky ? receiveOf(S, d, k, ky.chanId) : null, ma = esc(d.ma || d.ten);
       return xong ? `<div class="chot-r ok" onclick="go('#/day/${d.id}')"><span class="chot-c" style="background:${mauDay(d)}"></span><span class="chot-t"><b style="color:${mauDay(d)}">${ma}</b> <small>kỳ ${k}/${d.soKy} · ${gio}</small><br>✅ <b>${esc(c ? memberName(c) : '?')}</b> hốt · nhận <b class="c-green">${money(rc.net)}</b></span><b class="chot-go">›</b></div>`
-        : `<div class="chot-r" onclick="go('#/hot/${d.id}')"><span class="chot-c" style="background:${mauDay(d)}"></span><span class="chot-t"><b style="color:${mauDay(d)}">${ma}</b> <small>kỳ ${doneKy(S, d) + 1}/${d.soKy} · ${gio}</small><br><span class="c-red">⏰ Chưa chốt người hốt${doneKy(S, d) + 1 < k ? ` <small>(còn ${k - doneKy(S, d) - 1} kỳ trước chưa chốt)</small>` : ''}</span></span><span class="chot-btn">👑 Chốt</span></div>`; }).join('')}</div>`; };
+        : `<div class="chot-r" onclick="chotMo('${ds}','${d.id}')"><span class="chot-c" style="background:${mauDay(d)}"></span><span class="chot-t"><b style="color:${mauDay(d)}">${ma}</b> <small>kỳ ${doneKy(S, d) + 1}/${d.soKy} · ${gio}</small><br><span class="c-red">⏰ Chưa chốt người hốt${doneKy(S, d) + 1 < k ? ` <small>(còn ${k - doneKy(S, d) - 1} kỳ trước chưa chốt)</small>` : ''}</span></span><span class="chot-btn">👑 Chốt</span></div>`; }).join('')}</div>`; };
 // 📅 Tổng kết ngày: phải thu sống/chết, đã thu, còn thiếu, giao người hốt, thảo, dằn, còn lại
 function tkNgay(ds) { const T = { nd: 0, song: 0, chet: 0, paid: 0, giao: 0, thao: 0, dan: 0, chua: [], nThieu: 0 }, kys = lichKys(ds), thieuM = new Set();
   kys.forEach(({ d, k }) => { T.nd++; daysChans(S, d.id).forEach(c => { const due = dueOf(S, d, c, k); if (!due) return; const w = wonKy(S, c), pd = Math.min(due, paidOf(S, c.id, k)); if (w && w < k) T.chet += due; else T.song += due; T.paid += pd; if (pd < due) thieuM.add(c.memberId); });

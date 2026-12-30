@@ -956,3 +956,4 @@ body.al-tetde .hdr::after{top:118px!important}
 body.al-tetde img.tk,body.al-tetde #leDeco span img{filter:drop-shadow(0 3px 4px #5a000a66)}
 .pg-bo{display:block;margin:6px auto 0;font-size:13px;padding:4px 10px}
 .b2-dn{white-space:nowrap}
+.chot-lt{display:flex;gap:6px;margin:0 0 8px}.chot-lt .btn{flex:1;font-size:15px;padding:10px 8px}.chot-lt .btn-white{flex:0 0 auto}
