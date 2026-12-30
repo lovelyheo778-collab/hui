@@ -604,6 +604,7 @@ const TET_IMG = {}; const tokImg = t => { if (!t || t[0] !== '@') return null; l
 const tokH = t => t && t[0] === '@' ? `<img class="tk" src="img/tet/${t.slice(1)}.webp" alt="">` : (t || ''), tokS = s => String(s || '').split(' ').map(tokH).join(' ');
 const FONT_BILL = ["700 40px 'Dancing Script'", "500 16px 'Nunito'", "600 16px 'Nunito'", "700 16px 'Nunito'", "800 16px 'Nunito'", "700 20px 'Baloo 2'", "800 20px 'Baloo 2'"], FONT_MAU = 'Ngày tháng năm Đóng hụi ĐẮT Ở Ư ạ ố 0123456789đ'; // chờ đủ font (cả bộ chữ tiếng Việt) rồi mới chụp bill – iPhone mạng chậm chụp lúc font chưa tải → chữ thưa, bảng bị giãn
 const fontReady = () => !document.fonts || !document.fonts.load ? Promise.resolve() : Promise.race([Promise.all(FONT_BILL.map(f => document.fonts.load(f, FONT_MAU).catch(() => 0))).then(() => document.fonts.ready), new Promise(ok => setTimeout(ok, 6000))]);
+const chuChuan = dc => { dc.documentElement.dataset.cochu = 'vua'; }; // hình bill luôn chụp ở cỡ chữ Vừa – cỡ Lớn (zoom) làm bill giãn, chữ thưa
 const tetReady = () => Promise.all([fontReady()].concat(Object.values(TET_IMG)).map(im => !im || !im.src || im.complete ? 0 : new Promise(ok => { im.onload = im.onerror = ok; setTimeout(ok, 3000); })));
 function tokVe(g, t, x, y, z, mid) { const toks = String(t).split(' '); if (toks.length > 1 && toks.some(k => k[0] === '@')) { const gap = z * 1.5, x0 = x - (toks.length - 1) * gap / 2; toks.forEach((k, i) => tokVe(g, k, x0 + i * gap, y, z, mid)); return true; }
   const im = tokImg(t); if (!im) return false; if (im.complete && im.naturalWidth) { const h = z * 1.12, w = h * im.naturalWidth / im.naturalHeight, cy = mid ? y : y - z * 0.36; g.drawImage(im, x - w / 2, cy - h / 2, w, h); } return true; }
@@ -650,7 +651,7 @@ function leKhung(cv, o = {}) { const key = leKey(), le = BILL_LE[key]; if (!le |
   tx(info ? (le[10] || le[0]) : window.HV ? 'App Hụi Viên' : (S.owner.shop || ''), W / 2, fy + FH * 0.62, `800 ${36 * s}px ${FB}`, 'center', W * 0.66);
   return out; }
 async function billHinh() { await loadH2C(); await tetReady(); const b = $('.bill2') || $('.tt-sheet'); if (!b) throw new Error('nobill'); b.setAttribute('data-h2c', '1');
-  return leKhung(await html2canvas(b, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, onclone: dc => { const c = dc.querySelector('[data-h2c]'); if (c) { c.style.transform = 'none'; c.parentElement.style.height = 'auto'; c.parentElement.style.overflow = 'visible'; } } }), { info: false }); }
+  return leKhung(await html2canvas(b, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, onclone: dc => { chuChuan(dc); const c = dc.querySelector('[data-h2c]'); if (c) { c.style.transform = 'none'; c.parentElement.style.height = 'auto'; c.parentElement.style.overflow = 'visible'; } } }), { info: false }); }
 /* Làm sẵn hình khi mở phiếu → bấm "Gửi Zalo" mở khung chia sẻ ngay (iPhone chỉ cho chia sẻ ngay lúc bấm) */
 const hinhKey = () => { const b = $('.bill2') || $('.tt-sheet'); if (!b) return ''; const t = b.innerHTML; let h = 5381; for (let i = 0; i < t.length; i += 3) h = (h * 33 + t.charCodeAt(i)) | 0; return location.hash + '|' + leKey() + '|' + t.length + '|' + h; };
 let preH = null, preT = 0;
@@ -731,7 +732,7 @@ async function hinhBillHV(mid) { await loadH2C(); await tetReady(); const m = me
   for (let i = 0; i < gs.length; i++) { if (co && !gs[i].lines.some(l => l.dong > 0 || l.hot > 0) && !gs[i].phT) continue; // bill không có tiền thì bỏ
     const box = document.createElement('div'); box.style.cssText = 'position:absolute;left:-20000px;top:0;width:1000px;max-width:none;padding:0;margin:0;pointer-events:none';
     try { billSel[mid] = gs[i].key; const tam = document.createElement('div'); tam.innerHTML = R._bill(mid); const b = tam.querySelector('.bill2'); box.className = 'wrap'; box.innerHTML = '<div class="bill-fit" style="overflow:visible"></div>'; box.firstChild.appendChild(b); ($('#app') || document.body).appendChild(box); if (box.querySelector('#qrCv')) drawFakeQR();
-      const cv = leKhung(await html2canvas(b, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false }), { info: false });
+      const cv = leKhung(await html2canvas(b, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, onclone: chuChuan }), { info: false });
       files.push(new File([await new Promise(r => cv.toBlob(r, 'image/png'))], `bill-${ten}${gs.length > 1 ? '-' + (i + 1) : ''}-${ng}.png`, { type: 'image/png' }));
     } finally { box.remove(); if (old === undefined) delete billSel[mid]; else billSel[mid] = old; } }
   return files; }
