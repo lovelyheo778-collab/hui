@@ -2354,7 +2354,7 @@ function ttGonSheet(d, id) { const G = ttGroups(d), rows = ttRows(d), t = new Da
   const ttc = c => { if (!ttTT || seen.has(c.memberId)) return ttTT ? '<td></td><td></td>' : ''; seen.add(c.memberId); const x = G.find(g => g.c.memberId === c.memberId); return `<td class="gr">${m(x.paid)}</td><td class="rd">${m(Math.max(0, x.due - x.paid))}</td>`; };
   const tot = rows.reduce((a, r) => (a.tham += r.tham || 0, a.dong += r.dong || 0, a.hot += r.hot || 0, a), { tham: 0, dong: 0, hot: 0 }), no = G.reduce((a, x) => a + Math.max(0, x.due - x.paid), 0);
   const bay = le ? (LE_BAY[key] || le[8].join(' ')).split(' ') : [];
-  return `<div class="tt-in${le ? ' tt-le' : ''}${isTetK(key) ? ' tt-sang' : ''}" style="--ta:${th[1]};--tb:${th[2]};--tl:${th[3]};--tbg:${th[4]};--ts:${th[5]};--tn:${th[6]};${le ? `background:${le[7]}` : ''}">
+  return `<div class="tt-in${le ? ' tt-le' : ''}${isTetK(key) && !['tetdo', 'tetde', 'tetdem'].includes(key) ? ' tt-sang' : ''}" style="--ta:${th[1]};--tb:${th[2]};--tl:${th[3]};--tbg:${th[4]};--ts:${th[5]};--tn:${th[6]};${le ? `background:${le[7]}` : ''}">
     ${le ? `<div class="tt-st">${[[96, 4], [4, 96], [96, 96], [50, 96]].map(([x, y], i) => `<span style="left:${x}%;top:${y}%">${tokH(bay[i % bay.length])}</span>`).join('')}</div>` : ''}
     <div class="tt-top"><div class="tt-shop"><b>${esc(S.owner.shop || '')}</b>${S.owner.address ? `<div>Địa chỉ: ${esc(S.owner.address)}</div>` : ''}<div>Điện thoại: ${esc(S.owner.phone || '')}</div></div>
       <div class="tt-ttl"><h2>THÔNG TIN DÂY HỤI</h2><div class="tt-dn">${esc(d.ma ? d.ma + ' - ' + d.ten : d.ten)}</div><div class="tt-ngay"><i>Ngày in: ${fdate(t)} - ${t.getHours()} giờ ${t.getMinutes()} phút</i></div></div>
@@ -2393,7 +2393,7 @@ function lichKys(ds) { const out = [];
     const g = d.gioKhui && d.gioKhui.length ? d.gioKhui : ['08:00']; out.push({ d, k, gio: g[perLan(d.chuKy) > 1 ? (k - 1) % perLan(d.chuKy) % g.length : 0] || g[0], xong: !!kyOf(S, d.id, k) }); } } });
   return out.sort((a, b) => a.gio.localeCompare(b.gio) || a.d.gop - b.d.gop || (a.d.ma || a.d.ten).localeCompare(b.d.ma || b.d.ten)); }
 function lichWrap(title, ds, inner) { const key = ttThKey(), th = BILL_TH[key] || BILL_LE[key], le = BILL_LE[key], t = new Date(ds + 'T00:00'), bay = le ? (LE_BAY[key] || le[8].join(' ')).split(' ') : [];
-  return `<div class="tt-in${le ? ' tt-le' : ''}${isTetK(key) ? ' tt-sang' : ''}" style="--ta:${th[1]};--tb:${th[2]};--tl:${th[3]};--tbg:${th[4]};--ts:${th[5]};--tn:${th[6]};${le ? `background:${le[7]}` : ''}">
+  return `<div class="tt-in${le ? ' tt-le' : ''}${isTetK(key) && !['tetdo', 'tetde', 'tetdem'].includes(key) ? ' tt-sang' : ''}" style="--ta:${th[1]};--tb:${th[2]};--tl:${th[3]};--tbg:${th[4]};--ts:${th[5]};--tn:${th[6]};${le ? `background:${le[7]}` : ''}">
     ${le ? `<div class="tt-st">${[[96, 4], [4, 96], [96, 96], [50, 96]].map(([x, y], i) => `<span style="left:${x}%;top:${y}%">${tokH(bay[i % bay.length])}</span>`).join('')}</div>` : ''}
     <div class="tt-top"><div class="tt-shop"><b>${esc(S.owner.shop || '')}</b>${S.owner.address ? `<div>Địa chỉ: ${esc(S.owner.address)}</div>` : ''}<div>Điện thoại: ${esc(S.owner.phone || '')}</div></div>
       <div class="tt-ttl"><h2>${title}</h2><div class="tt-dn">${THU[t.getDay()]}, Ngày ${fdate(t)}</div></div><div class="tt-shop" style="visibility:hidden"></div></div>
