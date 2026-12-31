@@ -3203,7 +3203,7 @@ function ctChanO(d, c) { const done = doneKy(S, d), hk1 = d.loai === 'hotky1', w
   let tongDK = 0; if (dk) for (let k = 1; k < d.soKy; k++) tongDK += dueOf(S, d, c, k);
   const nhanDK = dk ? receiveOf(S, d, d.soKy, c.id).net + fut(d.soKy) : nhan, laiMan = c.pass ? 0 : dk ? nhanDK - tongDK : nhan - tong;
   const cs = chanStats(S, d, c); // Dương/Âm dùng chung 1 cách tính với bill, trang Hụi viên, vòng quay
-  return { d, c, w, wp, hk1, chet, done, tong, daDong, con, nhan, nhanDK, dk, pass: !!c.pass, paid: paidOf(S, c.id), duong: cs.duong, am: cs.am, laiNay: c.pass ? 0 : hk1 ? nhan - tong : thamNay, laiMan, hoan: !chet && !c.pass ? passCalc(c).hoan : 0 }; }
+  return { d, c, w, wp, hk1, chet, done, tong, daDong, con, nhan, nhanDK, dk, pass: !!c.pass, paid: paidOf(S, c.id), duong: cs.duong, am: cs.am, laiNay: c.pass ? 0 : hk1 || wr ? nhan - tong : thamNay, /* còn sống: cộng thăm từng ngày · đã chết: chốt lời/lỗ luôn tới mãn */ laiMan, hoan: !chet && !c.pass ? passCalc(c).hoan : 0 }; }
 function dhvRows(mid) { return S.days.filter(d => d.trangThai !== 'ketthuc').flatMap(d => daysChans(S, d.id).filter(c => c.memberId === mid).sort((a, b) => a.stt - b.stt).map(c => ctChanO(d, c))); }
 function dhvSum(R) { const t = { duong: 0, am: 0, nay: 0, man: 0, paid: 0, s: 0, c: 0, hoan: 0 }; R.forEach(r => { t.duong += r.duong; t.am += r.am; t.nay += r.laiNay; t.man += r.laiMan; t.paid += r.paid; t.hoan += r.hoan; r.chet ? t.c++ : r.pass || t.s++; }); t.cb = t.duong - t.am; return t; }
 let dhvLoc = 'all';
