@@ -896,6 +896,7 @@ function bnRows(x, D) { ld(x); const end = new Date(D); end.setHours(23, 59, 59,
   });
   return out; }
 const lanDoneN = (due, N, paid) => { if (paid >= due) return N; let n = 0; while (n < N && lanCum(due, N, n + 1) <= paid) n++; return n; };
+function hvBill2(x, D) { try { ld(x); if (!member(x.mid)) return ''; billNgayM = x.mid; billNgay = ymd(D) === ymd(new Date()) ? '' : ymd(D); const tam = document.createElement('div'); tam.innerHTML = R.bill(x.mid); const b = tam.querySelector('.bill-fit'); return b ? b.outerHTML : ''; } catch (e) { console.warn(e); return ''; } } // bill giống app chủ hụi
 function dongBillNgay() { const D = bnDate(), ds = OWN(); if (!ds.length) return card('', '<div class="empty">Chưa có chủ hụi</div>');
   if (!ds.some(x => x.uid === BN.chu)) BN.chu = ds[0].uid;
   const all = ds.map(x => ({ x, rows: bnRows(x, D) })), cur = all.find(a => a.x.uid === BN.chu); ld(cur.x);
@@ -916,6 +917,8 @@ function dongBillNgay() { const D = bnDate(), ds = OWN(); if (!ds.length) return
     ${b && b.no ? `<div class="bn-bank">${b.qr ? `<img src="${b.qr}">` : ''}<div>🏦 <b>${esc(b.bank)}</b><br>${esc(b.holder || '')}<br><b style="font-size:16px">${esc(b.no)}</b> <button class="btn-sm" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(b.no)}');toast('📋 Đã chép số tài khoản')">📋 Chép</button></div></div>` : ''}
     ${tong || hotT ? `<div class="bn-btns">${tong ? `<button class="hv-btn bn-do" ${selT ? '' : 'disabled'} onclick="bnDong(0)">✅ Tổng phải đóng<br><b>${money(selT)}</b>${selT < tong ? `<small>(đã chọn ${rows.filter(on).length}/${rows.filter(r => r.amt > 0).length} dây)</small>` : '<small>bấm để ghi đã đóng</small>'}</button>` : '<div></div>'}<button class="hv-btn bn-xanh" ${hotT && tong ? '' : 'disabled'} onclick="bnDong(1, ${hotT})">👑 Tổng thực nhận<br><b>${money(Math.max(0, hotT - tong))}</b><small>${hotT ? `hốt ${money(hotT)} − đóng ${money(tong)}${tong ? '<br>bấm để nhận & ghi đã đóng' : ''}` : 'hôm nay không hốt'}</small></button></div>` : ''}
     <button class="hv-btn w" style="width:100%;margin-top:8px" onclick="bnGui()">📤 Gửi hình bill (Zalo)</button>`;
+  const b2 = rows.length ? hvBill2(cur.x, D) : ''; ld(cur.x); const bi = foot.indexOf('<div class="bn-btns">'), btns = bi >= 0 ? foot.slice(bi) : foot.slice(foot.indexOf('<button class="hv-btn w"'));
+  if (b2) return card('', chips + nav) + card('', b2 + btns) + `<details class="card bn-ct"><summary>📋 Chi tiết từng dây – chọn dây đã đóng, xem phiếu kỳ</summary>${st + ad + tb}<div class="f-note" style="margin:8px 0 0">☑ Bỏ chọn dây chưa muốn đóng rồi bấm <b>Tổng phải đóng</b> ở trên · Bấm vào dòng để xem phiếu kỳ.</div></details>`;
   return card('', chips + nav) + card(`🧾 Phiếu đóng hụi – ${esc(S.owner.name)} · ${fdate(D)}`, st + ad + tb + (rows.length ? foot : '') + `<div class="bn-cg">📌 <b>Chú thích:</b> <b class="sc-s">S</b> = chân sống (chưa hốt) · <b class="sc-c">C</b> = chân chết (đã hốt) · <b class="sc-c">k3</b> (tím) = đã hốt kỳ 3 · <b class="c-red">k9</b> (đỏ) = tới kỳ 9 hốt · <b>7/12</b> = kỳ 7 / tổng 12 kỳ · <b>K1</b> = ngày khui kỳ 1 · <b>L.2</b> = lần góp thứ 2 · Tiền đóng <b class="sc-s">S:</b> phần chân sống, <b class="sc-c">C:</b> phần chân chết · <b>Dương</b> = tiền đã góp vào chân sống · <b>Âm</b> = tiền chân chết còn phải đóng</div><div class="f-note" style="margin:8px 0 0">☑ Bỏ chọn dây chưa muốn đóng · Bấm vào dòng để xem phiếu kỳ (lịch góp từng lần).</div>`); }
 window.bnDoi = s => { const d = bnDate(); d.setDate(d.getDate() + s); BN.ngay = ymd(d); BN.off.clear(); render(); };
 window.bnTog = id => { BN.off.has(id) ? BN.off.delete(id) : BN.off.add(id); render(); };
@@ -984,8 +987,8 @@ async function bnCanvas(x, D) { try { await document.fonts.ready; } catch (e) {}
     segs([['7/12', '#1565c0'], [' = kỳ 7/tổng 12  ·  K1 = ngày khui kỳ 1  ·  L.2 = lần góp thứ 2  ·  ', '#555'], ['S:', '#1f9a48'], ['/', '#555'], ['C:', '#7b2fd0'], [' tiền chân sống/chết', '#555']])(ly + 64); }
   tx('App Hụi Viên · ' + fdate(new Date()) + ' ' + ftime(new Date()).slice(0, 5), W / 2, H - 22, `600 18px ${F}`, '#999', 'center');
   return cv; }
-window.bnGui = async () => { const D = bnDate(), x = OWN().find(y => y.uid === BN.chu); toast('🖼️ Đang tạo hình bill…');
-  const cv = leKhung(await bnCanvas(x, D), { info: false }), blob = await new Promise(r => cv.toBlob(r, 'image/png')), file = new File([blob], `bill-hui-${ymd(D)}.png`, { type: 'image/png' });
+window.bnGui = async () => { const D = bnDate(), x = OWN().find(y => y.uid === BN.chu); toast('🖼️ Đang tạo hình bill…'); ld(x);
+  const cv = document.querySelector('.bill2') ? await billHinh() : leKhung(await bnCanvas(x, D), { info: false }), blob = await new Promise(r => cv.toBlob(r, 'image/png')), file = new File([blob], `bill-hui-${ymd(D)}.png`, { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Phiếu đóng hụi ' + fdate(D) }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
   toast('🖼️ Đã lưu hình bill – mở Zalo, chọn hình vừa lưu để gửi'); };
