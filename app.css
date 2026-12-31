@@ -1083,3 +1083,4 @@ body[class*="al-"] .tile::after{display:none!important}
 .seg4 button{white-space:normal!important;line-height:1.15!important;min-width:0}
 .seg button[data-m="0"]{background:#ff4f87!important}.seg button[data-m="1"]{background:#ffd60a!important}.seg button[data-m="2"]{background:#1fa8ff!important}.seg button[data-m="3"]{background:#3ee06e!important}.seg button[data-m="4"]{background:#b57bff!important}.seg button[data-m="5"]{background:#ff8c1a!important}.seg button[data-m="6"]{background:#00d6c6!important}
 .b2-main .sub-man{color:#c2185b;font-weight:700}
+.b2-cg{font-size:14px;line-height:1.5;color:#222;font-weight:600;background:#fff8;border:1px dashed var(--b2a);border-radius:10px;padding:6px 10px;margin-bottom:6px}.b2-cg .c-k1{color:#7b3fbf}.b2-cg .c-p{color:#e67e00}.b2-cg .c-l{color:#0a7cc4}
