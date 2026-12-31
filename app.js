@@ -2768,8 +2768,9 @@ function render(keepFocus) {
   $('#app').innerHTML = (HOTRO ? hotroBar() : CLOUD && fbUser ? licBar() : '') + fn(arg) + (name === 'home' ? `<div style="text-align:center;color:#666;font-size:12px;margin:10px 0 24px">${CLOUD && fbUser ? `<span id="fbState">${fbState}</span> · ${esc(fbUser.email || '')}<br>` : ''}${licDong()}Phiên bản ${window.APP_VER || ''}</div>` : '') + (name !== 'home' && name !== 'login' && name !== 'day' && name !== 'ttday' ? `<div class="go-home"><div class="seg seg4"><button onclick="go('#/home')">🏠 Về trang chủ</button></div></div>` : '');
   if (ph) { const el = $$('input').find(i => i.placeholder === ph); if (el) { el.focus(); el.setSelectionRange(pos, pos); } }
   $$('table.t').forEach(t => { if (!t.parentElement.classList.contains('scroll')) { const w = document.createElement('div'); w.className = 'scroll'; t.before(w); w.appendChild(t); } });
-  drawFakeQR(); fitBill(); setTimeout(fitBill, 300);
+  drawFakeQR(); fitBill(); setTimeout(fitBill, 300); mauNut();
 }
+function mauNut() { let i = 0; $$('#app .seg:not(.seg-nt) button').forEach(b => { b.dataset.m = i++ % 7; }); } // mỗi nút 1 màu, chạy tiếp qua các hàng → nút cạnh nhau / hàng trên dưới không trùng màu
 // Ô nhập tiền: tự thêm dấu chấm ngăn cách hàng nghìn khi gõ
 // Máy tính (chuột): không sửa ô khi đang gõ để bộ gõ tiếng Việt không bị lỗi – hiện dòng nhắc có dấu chấm, rời ô mới định dạng. Điện thoại: định dạng ngay trong ô.
 const COARSE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // chỉ điện thoại / máy tính bảng
