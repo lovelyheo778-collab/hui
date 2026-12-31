@@ -956,9 +956,13 @@ body.al-tetde .hdr::after{top:134px!important;white-space:nowrap;font-size:25px!
 body.al-tetde img.tk,body.al-tetde #leDeco span img{filter:drop-shadow(0 3px 4px #5a000a66)}
 .pg-bo{display:block;margin:6px auto 0;font-size:13px;padding:4px 10px}
 .b2-dn{white-space:nowrap}
-.chot-lt{display:flex;gap:5px;align-items:center;margin:0 0 8px;padding:5px;background:#fff;border:2px solid #ffc928;border-radius:14px;box-shadow:0 2px 8px #0003;position:relative;z-index:2}
-.clt-next{flex:1;min-width:0;border:0;border-radius:10px;background:linear-gradient(180deg,#ffe082,#ffb300);color:#6d0010;font:800 15px/1.2 Nunito,sans-serif;padding:9px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;box-shadow:inset 0 -2px 0 #e09200}.clt-next small{font-weight:700;font-size:12px}.clt-next.xong{background:linear-gradient(180deg,#a5e6b5,#4caf50);color:#0b3d16;box-shadow:inset 0 -2px 0 #2e7d32}
-.clt-ic{flex:none;border:1.5px solid #f1d39a;background:#fffaf0;color:#6d0010;border-radius:10px;font:800 12.5px/1 Nunito,sans-serif;padding:9px 7px;white-space:nowrap;cursor:pointer}
+.chot-lt{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:0 0 8px;padding:5px;background:#fff;border:2px solid #ffc928;border-radius:14px;box-shadow:0 2px 8px #0003;position:relative;z-index:2}
+.clt-b{min-width:0;border:0;border-radius:10px;font:800 12px/1.15 Nunito,sans-serif;padding:5px 2px 6px;color:#1a1a1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;box-shadow:inset 0 -3px 0 #0002,0 0 8px var(--glow)}
+.clt-b i{display:block;font-style:normal;font-size:19px;line-height:1.2}
+.clt-next{--glow:#ffe60088;background:#ffe600}.clt-next.xong{--glow:#39ff1488;background:#39ff14}
+.clt-bill{--glow:#39ff1488;background:#39ff14}
+.clt-ds{--glow:#00e5ff88;background:#00e5ff}
+.clt-ld{--glow:#ff4fd888;background:#ff4fd8}
 
 /* 🐐 Dê Tết Đinh Mùi (sticker dê của chủ app) – nền kem, chữ đỏ đô */
 body.al-tetdv .hdr::before,body.al-tetdv .hv-top::before{background:url(img/tet/de-lixi.webp) 4% bottom/auto 92% no-repeat,url(img/tet/canh-dao2.webp) 72% 0/48% auto no-repeat}
