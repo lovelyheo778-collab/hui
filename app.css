@@ -1103,3 +1103,4 @@ table.bg-ky .tag{white-space:nowrap!important}
 .b2-main .b2-tt small{display:block;font-size:10.5px;color:#555;font-weight:700}
 .b2-main .b2-tt small{font-size:12px!important;color:#1565c0!important}
 .fw-wrap td,.fw-wrap th{white-space:normal!important;word-break:keep-all!important;overflow-wrap:normal!important}
+table.bg td,table.bg th{border-left:1px solid #f0c9d6}table.bg tr>*:first-child{border-left:none}
