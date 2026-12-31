@@ -1390,7 +1390,7 @@ window.showPayHistory = (id) => { const ps = S.pays.filter(p => p.dayId === id).
 
 /* ---- Hốt hụi ---- */
 let hotState = {};
-R.hot = (id) => { if (chotMoi() && chotLT.id === id && S.kys.length > chotLT.n) { setTimeout(chotTiep, 0); return ''; } // vừa chốt xong (bấm quay về từ phiếu) → mở dây tiếp theo
+R.hot = (id) => { if (chotMoi() && Date.now() - (window.__vuaChot || 0) > 1500 && chotLT.id === id && S.kys.length > chotLT.n) { setTimeout(chotTiep, 0); return ''; } // vừa chốt xong (bấm quay về từ phiếu) → mở dây tiếp theo
   const d = day(id); const done = doneKy(S, d); const k = done + 1; const chans = daysChans(S, id);
   if (!hotState[id]) hotState[id] = { mode: hotMode(d), chanId: '', tham: 0 };
   const hs = hotState[id];
@@ -1613,7 +1613,7 @@ function makeBill(d, kr, extra, noGo) {
     laiSong: Array.from({ length: kr.k - 1 }, (_, j) => (kyOf(S, d.id, j + 1) || {}).tham || 0).reduce((a, x) => a + x, 0), xnGiao: null, xnNhan: null, guiApp: new Date().toISOString() };
   if (extra) Object.assign(b, extra);
   S.bills.push(b); log('Tạo phiếu giao hụi', `${d.ten} – ${b.so} – kỳ ${kr.k} – ${m.name} – giao ${money(b.giao)} – đã gửi App Hụi Viên`);
-  if (!noGo) { if (!chotLT || chotLT.id !== d.id) { chotLT = { ds: ymd(new Date()), id: d.id, n: S.kys.length - 1 }; chotLuu(); } setTimeout(() => go('#/phieu/' + b.id), 900); } // chốt liên tục (Tổng kết ngày): chốt xong tự qua dây tiếp, phiếu vẫn lưu
+  if (!noGo) { window.__vuaChot = Date.now(); if (!chotLT || chotLT.id !== d.id) { chotLT = { ds: ymd(new Date()), id: d.id, n: S.kys.length - 1 }; chotLuu(); } setTimeout(() => go('#/phieu/' + b.id), 900); } // chốt liên tục (Tổng kết ngày): chốt xong tự qua dây tiếp, phiếu vẫn lưu
   return b;
 }
 // Số liệu phiếu giao hụi (dùng chung cho trang phiếu và hình gửi Zalo)
