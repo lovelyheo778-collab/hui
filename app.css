@@ -947,16 +947,18 @@ body.al-tetxuan .pill-title{background:linear-gradient(180deg,#f06292,#d81b60)!i
 
 /* 🐐 Tết Dê Vàng – dê con Thần Tài trong túi Phát Tài, nền đỏ */
 body.al-tetde .hdr::before,body.al-tetde .hv-top::before{background:url(img/tet/de-phattai.webp) left top/contain no-repeat}
-body.al-tetde .hdr::after,body.al-tetde .hv-top::after{content:"Phát Tài\A 2027 ♡";color:#ffe066;text-shadow:0 2px 0 #8e0010,0 0 6px #b0001a}
+body.al-tetde .hdr::after,body.al-tetde .hv-top::after{content:"Phát Tài 2027 ♡";color:#ffe066;text-shadow:0 2px 0 #8e0010,0 0 6px #b0001a}
 body.al-tetde .le-bunting{background:linear-gradient(#a8000c,#c30e15cc);border-bottom:2px solid #ffc928}
 body.al-tetde .pill-title{background:linear-gradient(180deg,#ff3d3d,#c40012)!important;box-shadow:0 4px 0 #7f000c,inset 0 2px 0 #ffffff70!important;border-color:#ffd54f!important;color:#fff8d6!important}
 body.al-tetde .btn-pink{background:linear-gradient(180deg,#ff4a4a,#d50000);box-shadow:0 4px 0 #8e0010,inset 0 2px 0 #ffffff80}
-body.al-tetde .card{border-color:#ffc928}body.al-tetde .home-hdr .pill-note,body.al-tetde .pill-note{background:#fff8e6;color:#b0001a}body.al-tetde .hdr,body.al-tetde .hv-top{background:url(img/tet/canh-mai2.webp) right -6px top 34px/30% auto no-repeat,url(img/tet/denlong2.webp) 46% 40px/11% auto no-repeat,url(img/tet/phao2.webp) 40% bottom/10% auto no-repeat}
-body.al-tetde .hdr::after{top:118px!important}
+body.al-tetde .card{border-color:#ffc928}body.al-tetde .home-hdr .pill-note,body.al-tetde .pill-note{background:#fff8e6;color:#b0001a}body.al-tetde .hdr,body.al-tetde .hv-top{background:url(img/tet/canh-mai2.webp) right -4px top 30px/23% auto no-repeat,url(img/tet/denlong2.webp) 46% 40px/11% auto no-repeat,url(img/tet/phao2.webp) 40% bottom/10% auto no-repeat}
+body.al-tetde .hdr::after{top:134px!important;white-space:nowrap;font-size:25px!important}
 body.al-tetde img.tk,body.al-tetde #leDeco span img{filter:drop-shadow(0 3px 4px #5a000a66)}
 .pg-bo{display:block;margin:6px auto 0;font-size:13px;padding:4px 10px}
 .b2-dn{white-space:nowrap}
-.chot-lt{display:flex;gap:6px;margin:0 0 8px}.chot-lt .btn{flex:1;font-size:15px;padding:10px 8px}.chot-lt .btn-white{flex:0 0 auto}
+.chot-lt{display:flex;gap:5px;align-items:center;margin:0 0 8px;padding:5px;background:#fff;border:2px solid #ffc928;border-radius:14px;box-shadow:0 2px 8px #0003;position:relative;z-index:2}
+.clt-next{flex:1;min-width:0;border:0;border-radius:10px;background:linear-gradient(180deg,#ffe082,#ffb300);color:#6d0010;font:800 15px/1.2 Nunito,sans-serif;padding:9px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;box-shadow:inset 0 -2px 0 #e09200}.clt-next small{font-weight:700;font-size:12px}.clt-next.xong{background:linear-gradient(180deg,#a5e6b5,#4caf50);color:#0b3d16;box-shadow:inset 0 -2px 0 #2e7d32}
+.clt-ic{flex:none;border:1.5px solid #f1d39a;background:#fffaf0;color:#6d0010;border-radius:10px;font:800 12.5px/1 Nunito,sans-serif;padding:9px 7px;white-space:nowrap;cursor:pointer}
 
 /* 🐐 Dê Tết Đinh Mùi (sticker dê của chủ app) – nền kem, chữ đỏ đô */
 body.al-tetdv .hdr::before,body.al-tetdv .hv-top::before{background:url(img/tet/de-lixi.webp) 4% bottom/auto 92% no-repeat,url(img/tet/canh-dao2.webp) 72% 0/48% auto no-repeat}
@@ -966,3 +968,9 @@ body.al-tetdv .pill-title{background:linear-gradient(180deg,#ef5350,#b71c1c)!imp
 body.al-tetdv .btn-pink{background:linear-gradient(180deg,#ef5350,#c62828);box-shadow:0 4px 0 #7f1010,inset 0 2px 0 #ffffff80}
 body.al-tetdv .card{border-color:#f3cfa8}
 body.al-tetdv img.tk,body.al-tetdv .tet-goc,body.al-tetdv #leDeco span img{filter:drop-shadow(0 3px 4px #8e102033)}
+/* Trang trí lễ/Tết không đè nội dung: sticker góc thẻ nằm trên mép, sticker ô menu nhỏ ra ngoài góc */
+body[class*="al-"] .wrap>.card::after{top:-26px!important;right:4px!important;font-size:22px!important;pointer-events:none;z-index:3}
+body.al-tethong .wrap>.card::after{width:34px!important;height:34px!important;top:-28px!important}
+body[class*="al-"] .tile:nth-child(3n+1)::after{right:-9px!important;top:-13px!important;font-size:16px!important;pointer-events:none;z-index:3}
+body.al-tethong .tile:nth-child(3n+1)::after{width:22px!important;height:22px!important}
+.seg4 button{white-space:nowrap}.seg4 .chot-n{font-size:11px;padding:0 5px}
