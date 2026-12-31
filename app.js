@@ -1346,12 +1346,11 @@ window.confirmCollect = (id, k) => {
   log('Thu tiền kỳ', `${d.ten} – kỳ ${k} – ${collectSel.set.size} chân – ${money(total)}`); collectSel = null; save(); toast(`✔ Đã ghi nhận ${money(total)}`); render();
 };
 // Thu tiền 1 hụi viên: mọi dây phải đóng hôm nay, bấm 1 lần ghi đã đóng hết
-function thuHVDs(mid) { const hom = ymd(new Date()); return billData(mid).lines.filter(l => l.dong > 0 && !l.tt).map(l => { const d = l.d; let ct = [];
-  // đúng bằng số tiền đóng trên bill: kỳ hôm nay (cả khi chưa chốt), mọi chân sống/chết kể cả chân cùng dây với chân hốt
-  let kN = 0; for (let x = 1; x <= d.soKy && ymd(kyDate(d, x)) <= hom; x++) kN = x; if (!kN && l.k === 0) kN = 1;
+function thuHVDs(mid) { const hom = ymd(new Date()); return billData(mid).lines.filter(l => l.dong > 0 && !l.tt).map(l => { const d = l.d, ct = [];
+  // như cũ: các kỳ đã chốt còn nợ + thêm kỳ hôm nay (kể cả chưa chốt) – mọi chân, kể cả chân cùng dây với chân hốt
+  let kN = 0; for (let x = 1; x <= d.soKy && ymd(kyDate(d, x)) <= hom; x++) kN = x;
   const dkT = x => d.loai === 'hotky1' ? 0 : (isDau(d) || (d.loai === 'gop' && d.cachHot === 'dau')) ? (d.giaSan || 0) : 0;
-  if (kN) l.r.chans.forEach(c => { const a = dueOf(S, d, c, kN) - (!wonKy(S, c) && !kyOf(S, d.id, kN) ? dkT(kN) : 0) - paidOf(S, c.id, kN); if (a > 0) ct.push({ c, k: kN, a }); });
-  let du = ct.reduce((x, y) => x + y.a, 0) - l.dong; for (let i = ct.length - 1; i >= 0 && du > 0; i--) { const g = Math.min(du, ct[i].a); ct[i].a -= g; du -= g; } ct = ct.filter(y => y.a > 0); // góp nhiều lần: chỉ lấy phần của lần này
+  l.r.chans.forEach(c => { for (let k = 1; k <= Math.max(l.k, kN, 1); k++) { if (ymd(kyDate(d, k)) > hom && !(l.k === 0 && k === 1)) continue; const a = dueOf(S, d, c, k) - (k > l.k && !wonKy(S, c) && !kyOf(S, d.id, k) ? dkT(k) : 0) - paidOf(S, c.id, k); if (a > 0) ct.push({ c, k, a }); } });
   return { l, ct, tien: ct.reduce((x, y) => x + y.a, 0) }; }).filter(x => x.tien > 0); }
 window.thuHV = (mid) => { const m = member(mid); if (!m) return; const ds = thuHVDs(mid), hot = billData(mid).lines.reduce((a, l) => a + l.hot, 0);
   if (!ds.length) return toast(`✔ ${m.name} không còn dây nào phải đóng hôm nay`);
