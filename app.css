@@ -1082,3 +1082,4 @@ body[class*="al-"] .tile::after{display:none!important}
 .seg:not(.seg-nt) button.on{opacity:1;border-color:#1a1a1a!important;box-shadow:0 0 0 2px #fff,0 3px 8px #0003!important;transform:translateY(-1px)}
 .seg4 button{white-space:normal!important;line-height:1.15!important;min-width:0}
 .seg button[data-m="0"]{background:#ff4f87!important}.seg button[data-m="1"]{background:#ffd60a!important}.seg button[data-m="2"]{background:#1fa8ff!important}.seg button[data-m="3"]{background:#3ee06e!important}.seg button[data-m="4"]{background:#b57bff!important}.seg button[data-m="5"]{background:#ff8c1a!important}.seg button[data-m="6"]{background:#00d6c6!important}
+.b2-main .sub-man{color:#c2185b;font-weight:700}
