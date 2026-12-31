@@ -951,7 +951,7 @@ body.al-tetde .hdr::after,body.al-tetde .hv-top::after{content:"Phát Tài 2027 
 body.al-tetde .le-bunting{background:linear-gradient(#a8000c,#c30e15cc);border-bottom:2px solid #ffc928}
 body.al-tetde .pill-title{background:linear-gradient(180deg,#ff3d3d,#c40012)!important;box-shadow:0 4px 0 #7f000c,inset 0 2px 0 #ffffff70!important;border-color:#ffd54f!important;color:#fff8d6!important}
 body.al-tetde .btn-pink{background:linear-gradient(180deg,#ff4a4a,#d50000);box-shadow:0 4px 0 #8e0010,inset 0 2px 0 #ffffff80}
-body.al-tetde .card{border-color:#ffc928}body.al-tetde .home-hdr .pill-note,body.al-tetde .pill-note{background:#fff8e6;color:#b0001a}body.al-tetde .hdr,body.al-tetde .hv-top{background:url(img/tet/canh-mai2.webp) right -4px top 30px/23% auto no-repeat,url(img/tet/denlong2.webp) 46% 40px/11% auto no-repeat,url(img/tet/phao2.webp) 40% bottom/10% auto no-repeat}
+body.al-tetde .card{border-color:#ffc928}body.al-tetde .home-hdr .pill-note,body.al-tetde .pill-note{background:#fff8e6;color:#b0001a}body.al-tetde .hdr,body.al-tetde .hv-top{background:url(img/tet/canh-mai2.webp) right -4px top 30px/23% auto no-repeat}
 body.al-tetde .hdr::after{top:134px!important;white-space:nowrap;font-size:25px!important}
 body.al-tetde img.tk,body.al-tetde #leDeco span img{filter:drop-shadow(0 3px 4px #5a000a66)}
 .pg-bo{display:block;margin:6px auto 0;font-size:13px;padding:4px 10px}
@@ -992,3 +992,15 @@ body.al-tethong .tile:nth-child(3n+1)::after{width:22px!important;height:22px!im
 .kg-b button{border:1.5px solid #eee;background:#fff;border-radius:9px;min-width:32px;height:30px;font-size:15px;padding:0 5px;cursor:pointer}
 .kg-b button.on{font-size:11.5px;font-weight:800;color:#8e1020}
 .kg-b .kg-go{background:#d32f2f;color:#fff;border-color:#d32f2f;font-weight:800;font-size:17px}
+
+/* Tổng kết ngày: 3 tab dạ quang */
+.seg-nt{gap:5px;background:none!important;box-shadow:none!important;padding:0!important;border:0!important}
+.seg-nt button{border-radius:12px!important;color:#1a1a1a!important;font-weight:800!important;border:2px solid transparent!important;opacity:.85;box-shadow:inset 0 -3px 0 #0002!important}
+.seg-nt button.nt-y{background:#ffe600!important}.seg-nt button.nt-c{background:#00e5ff!important}.seg-nt button.nt-g{background:#39ff14!important}
+.seg-nt button.on{opacity:1;border-color:#1a1a1a!important;transform:translateY(-1px);box-shadow:0 0 10px #fff,inset 0 -3px 0 #0003!important}
+.seg-nt .chot-n{background:#d50000}
+/* Trang trong (không phải trang chủ): chữ trang trí 1 dòng nằm dưới tiêu đề, không bị che */
+body.al-tethong .hdr:not(.home-hdr){min-height:178px!important}
+body.al-tethong .hdr:not(.home-hdr)::after{top:138px!important;white-space:nowrap!important;font-size:23px!important;transform:rotate(-3deg)!important;right:8px!important}
+@media (max-width:700px){.tet-den{display:none}}
+body[class*="al-"] .wrap>.card:first-child::after{display:none!important}
