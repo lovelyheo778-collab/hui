@@ -1008,3 +1008,8 @@ body[class*="al-"] .wrap>.card:first-child::after{display:none!important}
 body.al-tethong .hdr:not(.home-hdr)::before{top:104px!important;height:76px!important;width:34%!important;max-width:140px!important;left:2px!important}
 body.al-tethong .hdr:not(.home-hdr){background-image:none!important}
 @media (max-width:700px){#leDeco span,.tet-goc{display:none!important}}
+/* Dải icon trên cùng: chỉ hiện 2 bên chữ tiêu đề, không nằm dưới chữ/nút */
+@media (max-width:700px){
+#leDeco .le-bunting{background:none!important;border-bottom:0!important;-webkit-mask-image:linear-gradient(90deg,transparent 0 60px,#000 60px calc(50% - 100px),transparent calc(50% - 100px) calc(50% + 100px),#000 calc(50% + 100px));mask-image:linear-gradient(90deg,transparent 0 60px,#000 60px calc(50% - 100px),transparent calc(50% - 100px) calc(50% + 100px),#000 calc(50% + 100px))}
+body:has(.home-hdr) #leDeco .le-bunting{-webkit-mask-image:linear-gradient(90deg,transparent 0 60px,#000 60px calc(50% - 110px),transparent calc(50% - 110px) calc(50% + 62px),#000 calc(50% + 62px) calc(100% - 104px),transparent calc(100% - 104px));mask-image:linear-gradient(90deg,transparent 0 60px,#000 60px calc(50% - 110px),transparent calc(50% - 110px) calc(50% + 62px),#000 calc(50% + 62px) calc(100% - 104px),transparent calc(100% - 104px))}
+}
