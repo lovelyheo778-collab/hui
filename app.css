@@ -1070,3 +1070,4 @@ body[class*="al-"] .tile::after{display:none!important}
 .b2-gc{font-size:14px;font-weight:600;background:#fff;border:1px solid var(--b2line);border-radius:10px;padding:8px 12px;line-height:1.45}
 .b2-gc-t{font-weight:800;color:var(--b2a);margin-bottom:2px}
 .b2-left .b2-note{flex:0 0 auto}
+.b2-main .sub-k1{color:#7b3fbf}.b2-main .sub-p{color:#e67e00;font-weight:700}.b2-main .sub-l{color:#0a7cc4}
