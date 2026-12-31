@@ -747,7 +747,7 @@ async function hinhBillHV(mid) { await loadH2C(); await tetReady(); const zB = z
     const box = document.createElement('div'); box.style.cssText = `position:absolute;left:-20000px;top:0;width:1000px;max-width:none;padding:0;margin:0;pointer-events:none`;
     try { billSel[mid] = gs[i].key; const tam = document.createElement('div'); tam.innerHTML = R._bill(mid); const b = tam.querySelector('.bill2'); box.className = 'wrap'; box.innerHTML = '<div class="bill-fit" style="overflow:visible"></div>'; box.firstChild.appendChild(b); document.body.appendChild(box); if (box.querySelector('#qrCv')) drawFakeQR(); chuTo(b, zB);
       const cv = leKhung(await html2canvas(b, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, onclone: chuChuan }), { info: false, rai: zB === 1 });
-      files.push(new File([await new Promise(r => cv.toBlob(r, 'image/png'))], `bill-${ten}${gs.length > 1 ? '-' + (i + 1) : ''}-${ng}.png`, { type: 'image/png' }));
+      files.push(new File([await new Promise(r => cv.toBlob(r, 'image/png'))], tenBill(m).replace('.png', gs.length > 1 ? `-${i + 1}.png` : '.png'), { type: 'image/png' }));
     } finally { box.remove(); if (old === undefined) delete billSel[mid]; else billSel[mid] = old; } }
   return files; }
 async function hinhPhieu(b) { await tetReady(); const cv = leKhung(await billCanvas(b), { info: false }); return [new File([await new Promise(r => cv.toBlob(r, 'image/png'))], `phieu-giao-hui-${b.so}.png`, { type: 'image/png' })]; }
@@ -772,12 +772,12 @@ window.guiLoat = (t, custom) => { const chon = custom ? new Set() : nhacSel[t], 
     const m0 = mm; $('#glX', mm).onclick = dong; $('#glBo', mm).onclick = ke; const gn = $('#glNhom', mm); if (gn) gn.onclick = () => nhom(m0);
     let fs; try { fs = await lam(x); } catch (e) { if (mm === m0) $('#glH', mm).innerHTML = '<div class="empty">⚠️ Không tạo được hình – bấm Bỏ qua hoặc thử lại sau</div>'; return; } if (mm !== m0) return;
     urls = fs.map(f => URL.createObjectURL(f)); $('#glH', mm).innerHTML = urls.map(u => `<img src="${u}">`).join(''); const nut = $('#glGui', mm); nut.disabled = false;
-    nut.onclick = async () => { nut.disabled = true; if (await chia(fs, x.ten)) { ghi([x]); if (mm === m0) ke(); } else nut.disabled = false; };
+    nut.onclick = async () => { nut.disabled = true; if (await chia(fs, t === 'giao' ? `Phiếu giao hụi ${x.ten}` : tdBill({ name: x.ten }))) { ghi([x]); if (mm === m0) ke(); } else nut.disabled = false; };
     if (ds[i + 1]) setTimeout(() => { if (mm === m0) lam(ds[i + 1]).catch(() => 0); }, 300); };
   const nhom = async m0 => { const h = $('#glH', m0), g = $('#glNhom', m0), ok = $('#glGui', m0), fs = []; g.disabled = ok.disabled = true; ok.onclick = null;
     try { for (let j = 0; j < ds.length; j++) { h.innerHTML = `<div class="empty">⏳ Đang tạo hình ${j + 1}/${ds.length}…</div>`; fs.push(...await lam(ds[j])); if (mm !== m0) return; } } catch (e) { h.innerHTML = '<div class="empty">⚠️ Không tạo được hình</div>'; return; }
     h.innerHTML = `<div class="empty">✔ Đã tạo xong ${fs.length} hình</div>`; g.remove(); $('#glBo', m0).remove(); $('.gl-ten', m0).innerHTML = `<b>Gửi vào nhóm</b><small>${ds.length} ${t === 'giao' ? 'phiếu' : 'người'} – cả nhóm sẽ thấy các hình này</small>`; ok.disabled = false; ok.textContent = `👥 Gửi ${fs.length} hình vào nhóm Zalo`;
-    ok.onclick = async () => { ok.disabled = true; if (await chia(fs, 'Bill hụi')) { ghi(ds); const n = ds.length; dong(); toast(`✔ Đã gửi ${n} ${t === 'giao' ? 'phiếu' : 'bill'}`); } else ok.disabled = false; }; };
+    ok.onclick = async () => { ok.disabled = true; if (await chia(fs, t === 'giao' ? 'Phiếu giao hụi' : `Bill đóng hụi – ngày ${fdate(new Date())}`)) { ghi(ds); const n = ds.length; dong(); toast(`✔ Đã gửi ${n} ${t === 'giao' ? 'phiếu' : 'bill'}`); } else ok.disabled = false; }; };
   document.querySelectorAll('.modal-bg').forEach(x => x.remove()); ve(); };
 let cdXem = 'hv';
 const cdSeg = () => `<div class="seg" style="display:flex;margin:2px 0 8px"><button class="${cdXem === 'hv' ? 'on' : ''}" style="flex:1" onclick="cdXem='hv';xemNhac()">👤 Theo hụi viên</button><button class="${cdXem === 'day' ? 'on' : ''}" style="flex:1" onclick="cdXem='day';xemNhac()">🧵 Theo dây</button></div>`;
@@ -1840,7 +1840,7 @@ function vqrImg(b, tien, nd, px = 240) { const data = vietQR(b, tien, nd); if (!
   const n = q.getModuleCount(), m = 2, cs = Math.max(4, Math.ceil(px * 2 / (n + m * 2))), cv = document.createElement('canvas'); cv.width = cv.height = (n + m * 2) * cs; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#000';
   for (let r = 0; r < n; r++) for (let c2 = 0; c2 < n; c2++) if (q.isDark(r, c2)) g.fillRect((c2 + m) * cs, (r + m) * cs, cs, cs); return cv.toDataURL('image/png'); }
 const ndDong = m => (khongDau((m && m.name) || '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').replace(/\s+/g, ' ').trim() + ' DONG HUI ' + fdate(new Date()).slice(0, 5).replace('/', ' ')).trim(); // vd: CA CON DONG HUI 31 12 (ngày đóng)
-const tenBill = m => `Bill-hui-${khongDau(m.name).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}-ngay-${fdate(new Date()).replace(/\//g, '-')}.png`, tdBill = m => `Bill hụi ${m.name} – ngày ${fdate(new Date())}`;
+const tenBill = m => `Bill-hui-${khongDau(m.name).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}-ngay-${fdate(new Date()).replace(/\//g, '-')}.png`, tdBill = m => `Bill đóng hụi ${m.name} – ngày ${fdate(new Date())}`;
 const bankOf = d => (d && S.banks.find(b => b.id === d.bankId)) || S.banks.find(b => b.def) || S.banks[0];
 const qrHtml = (b, w = 200, caiDat) => caiDat && !(b && b.qr) ? '<div class="f-note">Chưa có mã QR</div>' : b && b.qr ? `<img src="${b.qr}" style="width:${w}px;max-width:100%;border-radius:14px;background:#fff;padding:6px">` : `<div class="f-note" style="max-width:${w}px;margin:auto">Chưa có mã QR – vào <a style="color:#1a1a1a;cursor:pointer" onclick="closeModal();go('#/settings')">Cài đặt</a> để tải hình QR ngân hàng.</div>`;
 window.moQR = (dayId, tien, noiDung) => {
