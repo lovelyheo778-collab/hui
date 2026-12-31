@@ -1088,3 +1088,7 @@ body[class*="al-"] .tile::after{display:none!important}
 .b2-chuc-d{text-align:center;font-size:24px;margin:10px 0 2px}.b2-main .b2-ts{font-size:12px;line-height:1.2}.b2-main .b2-ts small{color:#666}
 /* chú thích phiếu Thông tin dây: khung riêng, không bị icon trang trí đè */
 .tt-sheet .tt-foot,.tt-v2 .tt-foot,.tt-v2 .tt-le .tt-foot,.tt-v2 .tt-sang .tt-foot{position:relative;z-index:3;display:table;margin:10px auto 46px;background:#e8f4ff;border:2px solid #4a9eff;border-radius:10px;padding:5px 14px;font-size:12.5px;font-weight:700;color:#222!important;text-shadow:none!important}
+.kyc-gon.kg-dang{border-left-color:#ff9800;background:#fff8ec}.kg-dang .kg-s{color:#c26a00}.kg-bar{height:5px!important;margin:5px 0 0!important}
+table.bg-ky{white-space:normal;width:100%;table-layout:auto}table.bg-ky td,table.bg-ky th{padding:5px 4px;font-size:13px}table.bg-ky th{font-size:12px}table.bg-ky td:first-child,table.bg-ky th:first-child{position:static;box-shadow:none;width:34px}table.bg-ky .s{font-size:11px}table.bg-ky td{word-break:break-word}table.bg-ky td:nth-child(n+3){white-space:nowrap}
+table.bg-ky td:first-child .s{white-space:nowrap}table.bg-ky .tag{font-size:10.5px;padding:1px 5px;white-space:nowrap}table.bg-ky td:nth-child(2) .s{white-space:nowrap}
+table.bg-ky .tag{font-size:11px!important;padding:1px 6px!important}
