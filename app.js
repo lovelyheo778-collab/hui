@@ -891,7 +891,7 @@ window.xoaDay = (ids) => {
     if (S.bills) S.bills = S.bills.filter(b => !ids.includes(b.dayId)); if (S.sangs) S.sangs = S.sangs.filter(x => !ids.includes(x.dayId));
     log('Xóa dây hụi', ds.map(d => d.ten).join(', ')); daySel = null; save(); mm.remove(); toast(`🗑️ Đã xóa ${ids.length} dây hụi`); if (location.hash === '#/days') render(); else go('#/days'); };
 };
-window.nutCG = (ds) => `<div class="nut-cg"><b>Nút:</b>${ds.map(([ic, cls, t]) => `<span><i class="icon-btn ${cls}">${ic}</i>${t}</span>`).join('')}</div>`;
+window.nutCG = (ds) => `<div class="nut-cg">${ds.map(([ic, cls, t]) => `<span><i class="icon-btn ${cls}">${ic}</i>${t}</span>`).join('')}</div>`;
 R.days = () => {
   const all = S.days;
   const list = all.filter(d => (!daysFilter.loai || d.loai === daysFilter.loai) && (!daysFilter.buoi || d.buoi.includes(daysFilter.buoi)) && (!daysFilter.q || (d.ten + d.ma).toLowerCase().includes(daysFilter.q.toLowerCase())));
@@ -2297,6 +2297,12 @@ R._bill = (mid) => {
   <div class="bottom-bar footer-actions"><button class="btn btn-pink" onclick="inBill()">🖨️ In / Lưu PDF</button><button class="btn btn-white" onclick="guiBill('${mid}')">💬 Gửi qua Zalo</button>${(() => { const cd = thuHVDs(mid).length ? `<button class="btn btn-white" onclick="thuHV('${mid}')">☑️ Chọn dây đã đóng</button>` : ''; if (!T.hot) return cd + `<button class="btn btn-green" onclick="thuHVHet('${mid}')">💵 Đã đóng hết các dây hôm nay</button>`; const dg = thuHVDs(mid).reduce((a, x) => a + x.tien, 0), nt = T.hot - dg; return cd + `<button class="btn btn-green" onclick="giaoHV('${mid}')">🤝 ${nt >= 0 ? `Đã giao ${money(nt)}` : `Đã thu bù ${money(-nt)}`}<small style="display:block;font-size:12px;opacity:.9">hốt ${money(T.hot)} − đóng ${money(dg)}</small></button>`; })()}</div>
   </div>`;
 };
+// Bảng rộng (mọi trang, cả 2 app): tự thu nhỏ cho vừa màn hình như bill, không phải kéo ngang
+const WIDE_SEL = '.tbl-wrap,.scroll,.bg-w,.hv-scroll';
+function fitWide() { document.querySelectorAll(WIDE_SEL).forEach(w => { const t = w.firstElementChild; if (!t || w.closest('.bill2,.tt-sheet')) return; t.style.zoom = ''; t.classList.remove('fw-wrap'); const cw = w.clientWidth; if (!cw || w.scrollWidth <= cw + 1) return; if (w.scrollWidth > cw * 1.5) t.classList.add('fw-wrap'); const sw = w.scrollWidth; if (sw > cw + 1) t.style.zoom = Math.max(0.3, cw / sw).toFixed(3); }); }
+let fitWT; const fitWideSoon = () => { clearTimeout(fitWT); fitWT = setTimeout(fitWide, 60); };
+if (typeof MutationObserver !== 'undefined') new MutationObserver(fitWideSoon).observe(document.documentElement, { childList: true, subtree: true });
+window.addEventListener('resize', fitWideSoon);
 function fitBill() { const b = $('.bill2') || $('.tt-sheet'); if (!b) return; const f = b.parentElement; b.style.transform = 'none'; const sc = Math.min(1, f.clientWidth / Math.max(b.classList.contains('tt-sheet') ? 660 : 1000, b.scrollWidth)); b.style.transform = `scale(${sc})`; b.style.margin = sc < 1 ? '0' : '0 auto'; f.style.height = Math.ceil(b.offsetHeight * sc) + 'px'; preHinh(); }
 window.addEventListener('resize', fitBill);
 function drawFakeQR() { const cv = $('#qrCv'); if (!cv) return; const g = cv.getContext('2d'); const n = 25, s = cv.width / n; let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;

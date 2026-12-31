@@ -1102,3 +1102,4 @@ body .hdr .titles .pill-note{white-space:normal!important;max-width:100%}
 table.bg-ky .tag{white-space:nowrap!important}
 .b2-main .b2-tt small{display:block;font-size:10.5px;color:#555;font-weight:700}
 .b2-main .b2-tt small{font-size:12px!important;color:#1565c0!important}
+.fw-wrap td,.fw-wrap th{white-space:normal!important;word-break:keep-all!important;overflow-wrap:normal!important}
