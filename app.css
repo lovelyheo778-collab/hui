@@ -1066,3 +1066,6 @@ body[class*="al-"] .tile::after{display:none!important}
 .ngay-row .seg button{padding:6px 9px!important}
 .ngay-row .seg:last-child button{white-space:normal!important;line-height:1.05!important;width:54px;font-size:13px!important;padding:4px 4px!important}
 .ngay-row input[type=date]{flex:1 1 auto;min-width:0;padding-left:6px!important;padding-right:4px!important;font-size:15px!important}
+.b2 .c-org{color:#d35400;font-weight:700}
+.b2-main th,.b2-main td{padding:5px 3px;font-size:13px}.b2-main td.b{font-size:14px}.b2-main th{font-size:12px}
+.b2-main .sub{font-size:10px}.b2-main td.note{font-size:11px;max-width:90px}
