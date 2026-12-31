@@ -1004,3 +1004,7 @@ body.al-tethong .hdr:not(.home-hdr){min-height:178px!important}
 body.al-tethong .hdr:not(.home-hdr)::after{top:138px!important;white-space:nowrap!important;font-size:23px!important;transform:rotate(-3deg)!important;right:8px!important}
 @media (max-width:700px){.tet-den{display:none}}
 body[class*="al-"] .wrap>.card:first-child::after{display:none!important}
+/* Trang trong: con vật nhỏ lại, nằm dưới các dòng tiêu đề; bỏ cành hoa phải; điện thoại không có icon bay đè nội dung */
+body.al-tethong .hdr:not(.home-hdr)::before{top:104px!important;height:76px!important;width:34%!important;max-width:140px!important;left:2px!important}
+body.al-tethong .hdr:not(.home-hdr){background-image:none!important}
+@media (max-width:700px){#leDeco span,.tet-goc{display:none!important}}
