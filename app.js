@@ -2359,10 +2359,10 @@ function ttGonSheet(d, id) { const G = ttGroups(d), rows = ttRows(d), t = new Da
   const tot = rows.reduce((a, r) => (a.tham += r.tham || 0, a.dong += r.dong || 0, a.hot += r.hot || 0, a), { tham: 0, dong: 0, hot: 0 }), no = G.reduce((a, x) => a + Math.max(0, x.due - x.paid), 0);
   const bay = le ? (LE_BAY[key] || le[8].join(' ')).split(' ') : [];
   return `<div class="tt-in${le ? ' tt-le' : ''}${isTetK(key) && !['tetdo', 'tetde', 'tetdem'].includes(key) ? ' tt-sang' : ''}" style="--ta:${th[1]};--tb:${th[2]};--tl:${th[3]};--tbg:${th[4]};--ts:${th[5]};--tn:${th[6]};${le ? `background:${le[7]}` : ''}">
-    ${le ? `<div class="tt-st">${[[96, 4], [4, 96], [96, 96], [50, 96]].map(([x, y], i) => `<span style="left:${x}%;top:${y}%">${tokH(bay[i % bay.length])}</span>`).join('')}</div>` : ''}
+    ${le ? `<div class="tt-st">${[[4, 96], [96, 96], [50, 96]].map(([x, y], i) => `<span style="left:${x}%;top:${y}%">${tokH(bay[i % bay.length])}</span>`).join('')}</div>` : ''}
     <div class="tt-top"><div class="tt-shop"><b>${esc(S.owner.shop || '')}</b>${S.owner.address ? `<div>Địa chỉ: ${esc(S.owner.address)}</div>` : ''}<div>Điện thoại: ${esc(S.owner.phone || '')}</div></div>
       <div class="tt-ttl"><h2>THÔNG TIN DÂY HỤI</h2><div class="tt-dn">${esc(d.ma ? d.ma + ' - ' + d.ten : d.ten)}</div><div class="tt-ngay"><i>Ngày in: ${fdate(t)} - ${t.getHours()} giờ ${t.getMinutes()} phút</i></div></div>
-      <div class="tt-shop" style="visibility:hidden"></div></div>
+      ${ttIcR(bay)}</div>
     <div class="tt-box"><div>Ngày mở hụi: <b>${fdate(d.batDau)}</b></div><div>Ngày mãn (dự kiến): <b>${fdate(kyDate(d, d.soKy))}</b></div>
       <div>Số kỳ: <b>${d.soKy}</b> <b class="rd">(${d.kieuThao === 'ky1' ? 'Thu thảo kỳ 1' : 'Thu thảo khi hốt'})</b></div><div>Số tiền: <b class="rd">${m(d.gop)}</b> - Khui: <b class="bl">${esc(chuKyName(d))}</b></div>
       <div>Hốt chót kỳ ${d.soKy}: <b class="bl">${m(ttHotCuoi(d))}</b></div><div>Đã khui: <b>${done}/${d.soKy} kỳ</b> · Loại: <b class="rd">${esc(loaiTen(d))}</b></div></div>
@@ -2396,11 +2396,12 @@ function lichKys(ds) { const out = [];
   S.days.filter(d => d.trangThai !== 'tamdung').forEach(d => { for (let k = 1; k <= d.soKy; k++) { const t = kyDate(d, k); const y = ymd(t); if (y > ds) break; if (y === ds) {
     const g = d.gioKhui && d.gioKhui.length ? d.gioKhui : ['08:00']; out.push({ d, k, gio: g[perLan(d.chuKy) > 1 ? (k - 1) % perLan(d.chuKy) % g.length : 0] || g[0], xong: !!kyOf(S, d.id, k) }); } } });
   return out.sort((a, b) => a.gio.localeCompare(b.gio) || a.d.gop - b.d.gop || (a.d.ma || a.d.ten).localeCompare(b.d.ma || b.d.ten)); }
+const ttIcR = bay => `<div class="tt-shop tt-icr">${bay.length ? [1, 2, 3].map(i => `<span>${tokH(bay[i % bay.length])}</span>`).join('') : ''}</div>`;
 function lichWrap(title, ds, inner) { const key = ttThKey(), th = BILL_TH[key] || BILL_LE[key], le = BILL_LE[key], t = new Date(ds + 'T00:00'), bay = le ? (LE_BAY[key] || le[8].join(' ')).split(' ') : [];
   return `<div class="tt-in${le ? ' tt-le' : ''}${isTetK(key) && !['tetdo', 'tetde', 'tetdem'].includes(key) ? ' tt-sang' : ''}" style="--ta:${th[1]};--tb:${th[2]};--tl:${th[3]};--tbg:${th[4]};--ts:${th[5]};--tn:${th[6]};${le ? `background:${le[7]}` : ''}">
-    ${le ? `<div class="tt-st">${[[96, 4], [4, 96], [96, 96], [50, 96]].map(([x, y], i) => `<span style="left:${x}%;top:${y}%">${tokH(bay[i % bay.length])}</span>`).join('')}</div>` : ''}
+    ${le ? `<div class="tt-st">${[[4, 96], [96, 96], [50, 96]].map(([x, y], i) => `<span style="left:${x}%;top:${y}%">${tokH(bay[i % bay.length])}</span>`).join('')}</div>` : ''}
     <div class="tt-top"><div class="tt-shop"><b>${esc(S.owner.shop || '')}</b>${S.owner.address ? `<div>Địa chỉ: ${esc(S.owner.address)}</div>` : ''}<div>Điện thoại: ${esc(S.owner.phone || '')}</div></div>
-      <div class="tt-ttl"><h2>${title}</h2><div class="tt-dn">${THU[t.getDay()]}, Ngày ${fdate(t)}</div></div><div class="tt-shop" style="visibility:hidden"></div></div>
+      <div class="tt-ttl"><h2>${title}</h2><div class="tt-dn">${THU[t.getDay()]}, Ngày ${fdate(t)}</div></div>${ttIcR(bay)}</div>
     ${inner}<div class="tt-foot">${esc(S.owner.shop || '')}</div></div>`; }
 function lichKhuiSheet(ds) { const L = lichKys(ds), a = L.filter(x => !x.xong), b = L.filter(x => x.xong), m = n => n.toLocaleString('en-US');
   const row = (x, i) => `<tr class="${x.k === 1 ? 'tt-moi' : x.k === x.d.soKy ? 'tt-man' : ''}"><td>${i}</td><td class="rd">${esc(x.gio)}</td><td class="l" style="color:${mauDay(x.d)}">${esc(x.d.ma ? x.d.ma + ' - ' + x.d.ten : x.d.ten)}</td><td class="r">${m(x.d.gop)}</td><td>${esc(chuKyName(x.d).replace(' khui 1 lần', ''))}</td><td>${fdate(x.d.batDau)}</td><td>${fdate(kyDate(x.d, x.d.soKy))}</td><td>${x.k}/${x.d.soKy}</td></tr>`;
