@@ -837,7 +837,7 @@ function chanCT(d, c, D) { const done = selfDone(d, D), hk1 = d.loai === 'hotky1
   let tong = 0, daDong = 0, con = 0, thamNay = 0; for (let k = 1; k <= d.soKy; k++) { const u = dueOf(S, d, c, k); tong += u; if (k <= done) daDong += u; else con += u; if (!hk1 && k <= done && (!w || k < w)) thamNay += d.gop - u; if (!hk1 && w && k > w && k <= done) thamNay -= thamKy(d, k); }
   const nhan = hk1 ? hk1Tong(d) - hk1Thao(d) - (d.tienDan || 0) : w ? receiveOf(S, d, w, c.id).net : 0, dk = !w && !hk1;
   const nhanDK = dk ? receiveOf(S, d, d.soKy, c.id).net : nhan, laiMan = dk ? nhanDK - (tong - dueOf(S, d, c, d.soKy)) : nhan - tong;
-  return { d, c, w, hk1, chet, done, tong, daDong, con, nhan, nhanDK, dk, paid: paidOf(S, c.id), duong: chet ? 0 : daDong, am: chet ? con : 0, laiNay: hk1 ? nhan - tong : thamNay, laiMan }; }
+  return { d, c, w, hk1, chet, done, tong, daDong, con, nhan, nhanDK, dk, paid: paidOf(S, c.id), duong: chet ? 0 : daDong, am: chet ? con : 0, laiNay: chet ? laiMan : thamNay, laiMan }; } // còn sống: cộng thăm từng ngày · đã chết: chốt lời/lỗ tới mãn
 function adSum(x, D) { ld(x); const r = { duong: 0, am: 0, nay: 0, man: 0, paid: 0, recv: 0, s: 0, c: 0, d: 0, n: 0 };
   myDays().filter(d => d.trangThai !== 'ketthuc').forEach(d => { const cs = memberInDay(S, d, ME).chans; if (cs.length) { r.d++; r.n += cs.length; } cs.forEach(c => { const t = chanCT(d, c, D); r.duong += t.duong; r.am += t.am; r.nay += t.laiNay; r.man += t.laiMan; r.paid += t.paid; if (t.chet) { r.recv += t.nhan; r.c++; } else r.s++; }); });
   r.cb = r.duong - r.am; return r; }
