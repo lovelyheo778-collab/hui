@@ -744,7 +744,7 @@ async function hinhBillHV(mid) { await loadH2C(); await tetReady(); const zB = z
       files.push(new File([await new Promise(r => cv.toBlob(r, 'image/png'))], `bill-${ten}${gs.length > 1 ? '-' + (i + 1) : ''}-${ng}.png`, { type: 'image/png' }));
     } finally { box.remove(); if (old === undefined) delete billSel[mid]; else billSel[mid] = old; } }
   return files; }
-async function hinhPhieu(b) { await tetReady(); const cv = leKhung(await billCanvas(b), { info: false, rai: false }); return [new File([await new Promise(r => cv.toBlob(r, 'image/png'))], `phieu-giao-hui-${b.so}.png`, { type: 'image/png' })]; }
+async function hinhPhieu(b) { await tetReady(); const cv = leKhung(await billCanvas(b), { info: false }); return [new File([await new Promise(r => cv.toBlob(r, 'image/png'))], `phieu-giao-hui-${b.so}.png`, { type: 'image/png' })]; }
 // Gửi lần lượt từng người: hình làm sẵn → bấm Gửi Zalo → chọn người → tự sang người kế
 window.guiLoat = (t, custom) => { const chon = custom ? new Set() : nhacSel[t], ds = custom ? custom : (t === 'giao' ? chuaGiao().filter(b => chon.has(b.id)).map(b => ({ id: b.id, ten: b.hv, sub: `${b.ten} · kỳ ${b.k} · nhận`, tien: b.giao, mau: 'c-green', lam: () => hinhPhieu(b), nk: ['Gửi phiếu giao hụi', `${b.ten} – ${b.so} – ${b.hv}`] }))
     : chuaDong().filter(g => chon.has(g.m.id)).map(g => { const net = billData(g.m.id).net; return { id: g.m.id, ten: g.m.name, sub: net >= 0 ? 'phải đóng' : 'chủ hụi trả', tien: Math.abs(net), mau: net >= 0 ? 'c-red' : 'c-green', lam: () => hinhBillHV(g.m.id), nk: ['Nhắc đóng hụi (gửi bill)', g.m.name] }; }));
@@ -1856,7 +1856,7 @@ window.themBank = () => { syncBanks(); S.banks.push({ id: uid('b'), bank: '', no
 window.xoaBank = i => { syncBanks(); if (S.banks.length < 2) return toast('Cần ít nhất 1 tài khoản'); const [b] = S.banks.splice(i, 1); if (b.def) S.banks[0].def = true; save(); render(); };
 window.guiZalo = async (bid, chiLuu) => {
   const b = S.bills.find(x => x.id === bid); toast('🖼️ Đang tạo hình phiếu...');
-  const cv = leKhung(await billCanvas(b), { info: false, rai: false }); const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `phieu-giao-hui-${b.so}.png`, { type: 'image/png' });
+  const cv = leKhung(await billCanvas(b), { info: false }); const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `phieu-giao-hui-${b.so}.png`, { type: 'image/png' });
   if (!chiLuu && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Phiếu giao hụi ' + b.so }); if (chotMoi() && chotLT.id === b.dayId && S.kys.length > chotLT.n && location.hash === '#/phieu/' + b.id) setTimeout(chotTiep, 500); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
   toast(chiLuu ? '🖼️ Đã lưu hình phiếu' : '🖼️ Đã lưu hình phiếu – mở Zalo, chọn hình vừa lưu để gửi');

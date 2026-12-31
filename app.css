@@ -1052,3 +1052,11 @@ body.al-tethong .hdr:not(.home-hdr){background-image:none!important}
 .hdr:not(.home-hdr) .hdr-ic .hi4{display:block;left:56px;top:48px;font-size:32px}
 .hdr:not(.home-hdr) .hdr-ic .hi5{right:8px;top:46px;font-size:38px}
 @container (max-width:371px){.hdr:not(.home-hdr) .hdr-ic .hi4{display:none}}
+/* Chốt: chỉ giữ icon ở chỗ chắc chắn trống (không phụ thuộc cỡ chữ) */
+.home-hdr .hdr-ic .hi2,.hdr:not(.home-hdr) .hdr-ic .hi1,.hdr:not(.home-hdr) .hdr-ic .hi2,.hdr:not(.home-hdr) .hdr-ic .hi4{display:none!important}
+body[class*="al-"] .tile::after{display:none!important}
+.seg-nt button{white-space:normal!important;line-height:1.15!important;padding:6px 3px!important}
+.wrap .row>input[type=date].inp{min-width:0;flex:1 1 120px}
+.wrap .row>input[type=date].inp{padding-left:6px!important;padding-right:4px!important;font-size:15px}
+.wrap .row:has(>input[type=date])>.seg>button{padding-left:8px!important;padding-right:8px!important}
+.wrap .row:has(>input[type=date]){gap:4px!important;flex-wrap:nowrap}
