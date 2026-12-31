@@ -1060,3 +1060,9 @@ body[class*="al-"] .tile::after{display:none!important}
 .wrap .row>input[type=date].inp{padding-left:6px!important;padding-right:4px!important;font-size:15px}
 .wrap .row:has(>input[type=date])>.seg>button{padding-left:8px!important;padding-right:8px!important}
 .wrap .row:has(>input[type=date]){gap:4px!important;flex-wrap:nowrap}
+.wrap .row:has(>input[type=date])>.seg:last-child>button{white-space:normal;line-height:1.05;max-width:58px;font-size:13px}
+.wrap .row>input[type=date].inp::-webkit-calendar-picker-indicator{margin:0;padding:0;width:14px}
+.ngay-row{gap:4px!important;flex-wrap:nowrap!important}
+.ngay-row .seg button{padding:6px 9px!important}
+.ngay-row .seg:last-child button{white-space:normal!important;line-height:1.05!important;width:54px;font-size:13px!important;padding:4px 4px!important}
+.ngay-row input[type=date]{flex:1 1 auto;min-width:0;padding-left:6px!important;padding-right:4px!important;font-size:15px!important}
