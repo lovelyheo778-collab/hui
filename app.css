@@ -1027,3 +1027,28 @@ body.al-tetsum .hdr:not(.home-hdr){background-image:url(img/tet/banhchung2.webp)
 body.al-tetdem .hdr:not(.home-hdr){background-image:url(img/tet/lixi2.webp),url(img/tet/phao-hoa-vang.webp)!important}
 body.al-tetxuan .hdr:not(.home-hdr){background-image:url(img/tet/hoadao.webp),url(img/tet/canh-dao.webp)!important}
 body.al-tethong .hdr:not(.home-hdr){background-size:auto 38px,auto 46px!important;background-position:left 60px top 44px,right 8px top 40px!important}
+/* Icon trang trí nằm TRONG đầu trang (theo cỡ chữ/zoom), chỉ ở chỗ trống */
+.hdr-ic{position:absolute;inset:0;pointer-events:none;z-index:2}
+.hdr-ic span{position:absolute;line-height:1;font-size:22px;animation:leDu 3.4s ease-in-out infinite alternate}
+.hdr-ic span img.tk{height:1.15em;width:auto;display:block}
+.hdr-ic .hi2{animation-delay:-1.2s}.hdr-ic .hi3{animation-delay:-2s}.hdr-ic .hi4{animation-delay:-.6s}
+.home-hdr .hdr-ic .hi1{left:calc(50% - 128px);top:17px;font-size:19px}
+.home-hdr .hdr-ic .hi2{left:calc(50% + 60px);top:14px;font-size:23px}
+.home-hdr .hdr-ic .hi3{left:calc(50% - 18px);top:70px;font-size:42px}
+.home-hdr .hdr-ic .hi4{left:calc(50% + 34px);top:52px;font-size:28px}
+.hdr:not(.home-hdr) .hdr-ic .hi1{left:58px;top:16px;font-size:25px}
+.hdr:not(.home-hdr) .hdr-ic .hi2{left:calc(50% + 102px);top:14px;font-size:25px}
+.hdr:not(.home-hdr) .hdr-ic .hi3{right:10px;top:12px;font-size:25px}
+.hdr:not(.home-hdr) .hdr-ic .hi4{display:none}
+@media (max-width:700px){#leDeco .le-bunting{display:none!important}}
+/* Cỡ chữ to: tiêu đề không xuống dòng; icon tự ẩn khi không đủ chỗ */
+body.al-tethong .hdr .pill-title,body.al-tethong .hdr .pill-sub,body.al-tethong .hdr .pill-note{white-space:nowrap}
+body.al-tethong .hdr{container-type:inline-size}
+.home-hdr .hdr-ic .hi1{display:none}
+@container (max-width:371px){.home-hdr .hdr-ic .hi2{display:none}.hdr:not(.home-hdr) .hdr-ic .hi1{display:none}}
+@container (max-width:340px){.hdr:not(.home-hdr) .hdr-ic .hi2{display:none}}
+body.al-tethong .hdr:not(.home-hdr){background-image:none!important}
+.home-hdr .hdr-ic .hi5{display:none}
+.hdr:not(.home-hdr) .hdr-ic .hi4{display:block;left:56px;top:48px;font-size:32px}
+.hdr:not(.home-hdr) .hdr-ic .hi5{right:8px;top:46px;font-size:38px}
+@container (max-width:371px){.hdr:not(.home-hdr) .hdr-ic .hi4{display:none}}

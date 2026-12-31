@@ -424,8 +424,9 @@ function dayStatusTag(d) {
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2300); }
 function soon(name) { toast(`✨ "${name}" sẽ có ở phần tiếp theo`); }
 function go(h) { location.hash = h; }
+const hdrIc = () => { const k = S && S.owner && S.owner.billTheme; if (!isTetK(k) || !BILL_LE[k]) return ''; const b = (LE_BAY[k] || BILL_LE[k][8].join(' ')).split(' '); return `<div class="hdr-ic">${[0, 1, 2, 3, 4].map(i => `<span class="hi${i + 1}">${tokH(b[(i * 3 + 1) % b.length])}</span>`).join('')}</div>`; };
 function header(title, sub, note, opts = {}) {
-  return `<div class="hdr">
+  return `<div class="hdr">${hdrIc()}
     <img class="girl" src="assets/hdr_girl.jpg" alt=""><img class="castle" src="assets/hdr_castle.jpg" alt="">
     ${opts.noBack ? '' : `<button class="back" onclick="history.length>1?history.back():go('#/home')" title="Quay lại">←</button>`}
     <div class="titles"><div class="pill-title">👑 ${title}</div>${sub ? `<div class="pill-sub">${sub}</div>` : ''}${note ? `<div class="pill-note">${note}</div>` : ''}</div>
@@ -644,7 +645,7 @@ function leKhung(cv, o = {}) { const key = leKey(), le = BILL_LE[key]; if (!le |
     if (isTetK(key)) { const TB = tetB(key); TB[6].forEach((t, i) => em(t, W * (0.6 + i * 0.1), HH - 150 * s + (i % 2) * 60 * s, 70)); const m = tokImg(TB[0]); if (m && m.complete && m.naturalWidth) { const h = HH * 0.46, w = h * m.naturalWidth / m.naturalHeight; g.drawImage(m, W * 0.8 - w / 2, HH - 6 * s - h, w, h); } } else { em(le[8][0], W * 0.66, HH - 30 * s, 150); em(le[8][1], W * 0.86, HH - 26 * s, 128); } em(bay[2] || bay[0], W * 0.555, HH - 26 * s, 58); em(bay[3] || bay[1], W * 0.965, HH - 120 * s, 46); em(bay[4] || bay[0], W * 0.76, HH - 150 * s, 40); em(bay[1], 60 * s, HH - 22 * s, 44); em(bay[5] || bay[2], 140 * s, HH - 28 * s, 34);
   } else { em(le[8][0], W * 0.12, HH - 36 * s, 120); em(le[8][1], W * 0.88, HH - 36 * s, 120); em(bay[2] || bay[0], W * 0.25, HH - 24 * s, 44); em(bay[3] || bay[1], W * 0.75, HH - 24 * s, 44); tx(le[10] || le[0], W / 2, HH * 0.6, `800 ${44 * s}px ${FB}`, 'center', W * 0.62); }
   if (isTetK(key)) { const im = (t, x, y, h, al = 'c') => { const m = tokImg(t); if (!m || !m.complete || !m.naturalWidth) return; const w = h * m.naturalWidth / m.naturalHeight; g.drawImage(m, al === 'l' ? x : al === 'r' ? x - w : x - w / 2, y - h, w, h); };
-    if (!info) { g.fillStyle = cols[0]; g.fillRect(0, 22 * s, W, HH - 27 * s); band(0, HH - 5 * s); em(le[9], W / 2, 52 * s, 34); const TB = tetB(key); im(TB[0], W / 2, HH - 6 * s, HH * 0.8); im(TB[1], 30 * s, HH - 40 * s, 150 * s, 'l'); im(TB[1], W - 30 * s, HH - 40 * s, 150 * s, 'r'); im(TB[2], 200 * s, HH - 8 * s, 90 * s); im(TB[3], W - 200 * s, HH - 8 * s, 90 * s); TB[6].forEach((t, i) => im(t, (i % 2 ? W - 330 * s : 330 * s), HH - 10 * s, 80 * s)); }
+    if (!info) { g.fillStyle = cols[0]; g.fillRect(0, 22 * s, W, HH - 27 * s); band(0, HH - 5 * s); const TB = tetB(key); im(TB[0], W / 2, HH - 6 * s, HH * 0.82); im(TB[2], 0, HH * 0.62, HH * 0.6, 'l'); im(TB[3], W, HH * 0.62, HH * 0.6, 'r'); im(TB[1], W * 0.27, HH - 30 * s, 120 * s); im(TB[1], W * 0.73, HH - 30 * s, 120 * s); }
     const fy0 = HH + cv.height; band(fy0 + 5 * s, FH - 5 * s); const TF = tetB(key), rw = (t, h) => { const m = tokImg(t); return m && m.naturalWidth ? h * m.naturalWidth / m.naturalHeight : 0; }; im(TF[4], W - 20 * s, fy0 + FH - 4 * s, FH * 0.95, 'r'); im(TF[5], 30 * s, fy0 + FH - 14 * s, FH * 0.62, 'l'); const lx = 30 * s + rw(TF[5], FH * 0.62) + 16 * s, rx = W - 20 * s - rw(TF[4], FH * 0.95) - 16 * s;
     const toi = ['tetdo', 'tetde', 'tetdem'].includes(key); g.textAlign = 'center'; g.fillStyle = toi ? '#ffe066' : key === 'tetdv' ? '#a3122a' : '#7b2fb5'; g.font = `700 ${50 * s}px 'Dancing Script', cursive`; g.shadowColor = toi ? '#5a000a' : '#fff'; g.shadowBlur = 6 * s; { const t = 'Chúc bạn năm mới ' + TF[7] + '!'; let fs = 50 * s; while (g.measureText(t).width > rx - lx && fs > 22 * s) { fs -= 2 * s; g.font = `700 ${fs}px 'Dancing Script', cursive`; } g.fillText(t, (lx + rx) / 2, fy0 + FH * 0.6); } g.shadowBlur = 0;
     return out; }
@@ -743,7 +744,7 @@ async function hinhBillHV(mid) { await loadH2C(); await tetReady(); const zB = z
       files.push(new File([await new Promise(r => cv.toBlob(r, 'image/png'))], `bill-${ten}${gs.length > 1 ? '-' + (i + 1) : ''}-${ng}.png`, { type: 'image/png' }));
     } finally { box.remove(); if (old === undefined) delete billSel[mid]; else billSel[mid] = old; } }
   return files; }
-async function hinhPhieu(b) { await tetReady(); const cv = leKhung(await billCanvas(b), { info: false }); return [new File([await new Promise(r => cv.toBlob(r, 'image/png'))], `phieu-giao-hui-${b.so}.png`, { type: 'image/png' })]; }
+async function hinhPhieu(b) { await tetReady(); const cv = leKhung(await billCanvas(b), { info: false, rai: false }); return [new File([await new Promise(r => cv.toBlob(r, 'image/png'))], `phieu-giao-hui-${b.so}.png`, { type: 'image/png' })]; }
 // Gửi lần lượt từng người: hình làm sẵn → bấm Gửi Zalo → chọn người → tự sang người kế
 window.guiLoat = (t, custom) => { const chon = custom ? new Set() : nhacSel[t], ds = custom ? custom : (t === 'giao' ? chuaGiao().filter(b => chon.has(b.id)).map(b => ({ id: b.id, ten: b.hv, sub: `${b.ten} · kỳ ${b.k} · nhận`, tien: b.giao, mau: 'c-green', lam: () => hinhPhieu(b), nk: ['Gửi phiếu giao hụi', `${b.ten} – ${b.so} – ${b.hv}`] }))
     : chuaDong().filter(g => chon.has(g.m.id)).map(g => { const net = billData(g.m.id).net; return { id: g.m.id, ten: g.m.name, sub: net >= 0 ? 'phải đóng' : 'chủ hụi trả', tien: Math.abs(net), mau: net >= 0 ? 'c-red' : 'c-green', lam: () => hinhBillHV(g.m.id), nk: ['Nhắc đóng hụi (gửi bill)', g.m.name] }; }));
@@ -833,7 +834,7 @@ R.home = () => {
   const tiles = [['📝', 'Tạo dây hụi', '#/create'], ['📋', 'Danh sách<br>dây hụi', '#/days'], ['📊', 'Tổng kết<br>ngày', '#/lich/dong'], ['📒', 'Công nợ', '#/debt/' + S.days[0]?.id],
     ['🎡', 'Vòng quay<br>Bốc thăm', '#/wheel/' + (S.days[1] || S.days[0])?.id], ['🧾', 'Phiếu<br>giao hụi', '#/giaohui'], ['⚖️', 'Tất toán<br>hụi viên', '#/tattoan/' + (S.chans[0]?.memberId || '')], ['🗓️', 'Lịch khui<br>& đóng hụi', '#/lich'], ['💰', 'Sổ quỹ<br>thu chi', '#/soquy'], ['👭', 'Hụi viên<br>× Dây hụi', '#/members']];
   return `
-  <div class="hdr home-hdr" style="height:120px">
+  <div class="hdr home-hdr" style="height:120px">${hdrIc()}
     <div class="hdr-right" style="left:14px;right:auto"><button class="circle-btn" onclick="moMenu()">☰</button></div>
     <div class="titles"><div class="pill-title">👑 App Chủ Hụi</div><div class="pill-note">Quản lý dây hụi chuyên nghiệp – Dễ dàng – Minh bạch</div></div>
     <div class="hdr-right"><button class="circle-btn" onclick="xemNhac()">🔔<span class="badge" id="bellBadge" style="${soNhac() ? '' : 'display:none'}">${soNhac()}</span></button><button class="circle-btn" onclick="go('#/account')">👤</button></div>
@@ -1855,7 +1856,7 @@ window.themBank = () => { syncBanks(); S.banks.push({ id: uid('b'), bank: '', no
 window.xoaBank = i => { syncBanks(); if (S.banks.length < 2) return toast('Cần ít nhất 1 tài khoản'); const [b] = S.banks.splice(i, 1); if (b.def) S.banks[0].def = true; save(); render(); };
 window.guiZalo = async (bid, chiLuu) => {
   const b = S.bills.find(x => x.id === bid); toast('🖼️ Đang tạo hình phiếu...');
-  const cv = leKhung(await billCanvas(b), { info: false }); const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `phieu-giao-hui-${b.so}.png`, { type: 'image/png' });
+  const cv = leKhung(await billCanvas(b), { info: false, rai: false }); const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `phieu-giao-hui-${b.so}.png`, { type: 'image/png' });
   if (!chiLuu && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Phiếu giao hụi ' + b.so }); if (chotMoi() && chotLT.id === b.dayId && S.kys.length > chotLT.n && location.hash === '#/phieu/' + b.id) setTimeout(chotTiep, 500); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
   toast(chiLuu ? '🖼️ Đã lưu hình phiếu' : '🖼️ Đã lưu hình phiếu – mở Zalo, chọn hình vừa lưu để gửi');
