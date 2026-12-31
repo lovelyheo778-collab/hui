@@ -1390,7 +1390,7 @@ window.showPayHistory = (id) => { const ps = S.pays.filter(p => p.dayId === id).
 
 /* ---- Hốt hụi ---- */
 let hotState = {};
-R.hot = (id) => { if (chotLT && chotLT.id === id && S.kys.length > chotLT.n) { setTimeout(chotTiep, 0); return ''; } // vừa chốt xong (bấm quay về từ phiếu) → mở dây tiếp theo
+R.hot = (id) => { if (chotMoi() && chotLT.id === id && S.kys.length > chotLT.n) { setTimeout(chotTiep, 0); return ''; } // vừa chốt xong (bấm quay về từ phiếu) → mở dây tiếp theo
   const d = day(id); const done = doneKy(S, d); const k = done + 1; const chans = daysChans(S, id);
   if (!hotState[id]) hotState[id] = { mode: hotMode(d), chanId: '', tham: 0 };
   const hs = hotState[id];
@@ -1613,7 +1613,7 @@ function makeBill(d, kr, extra, noGo) {
     laiSong: Array.from({ length: kr.k - 1 }, (_, j) => (kyOf(S, d.id, j + 1) || {}).tham || 0).reduce((a, x) => a + x, 0), xnGiao: null, xnNhan: null, guiApp: new Date().toISOString() };
   if (extra) Object.assign(b, extra);
   S.bills.push(b); log('Tạo phiếu giao hụi', `${d.ten} – ${b.so} – kỳ ${kr.k} – ${m.name} – giao ${money(b.giao)} – đã gửi App Hụi Viên`);
-  if (!noGo) setTimeout(() => chotLT && (chotLT.id === d.id || location.hash === '#/hot/' + d.id) ? chotTiep() : go('#/phieu/' + b.id), 900); // chốt liên tục (Tổng kết ngày): chốt xong tự qua dây tiếp, phiếu vẫn lưu
+  if (!noGo) { if (!chotLT || chotLT.id !== d.id) { chotLT = { ds: ymd(new Date()), id: d.id, n: S.kys.length - 1 }; chotLuu(); } setTimeout(() => go('#/phieu/' + b.id), 900); } // chốt liên tục (Tổng kết ngày): chốt xong tự qua dây tiếp, phiếu vẫn lưu
   return b;
 }
 // Số liệu phiếu giao hụi (dùng chung cho trang phiếu và hình gửi Zalo)
@@ -1852,7 +1852,7 @@ window.xoaBank = i => { syncBanks(); if (S.banks.length < 2) return toast('Cần
 window.guiZalo = async (bid, chiLuu) => {
   const b = S.bills.find(x => x.id === bid); toast('🖼️ Đang tạo hình phiếu...');
   const cv = leKhung(await billCanvas(b), { info: false }); const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `phieu-giao-hui-${b.so}.png`, { type: 'image/png' });
-  if (!chiLuu && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Phiếu giao hụi ' + b.so }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  if (!chiLuu && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Phiếu giao hụi ' + b.so }); if (chotMoi() && chotLT.id === b.dayId && S.kys.length > chotLT.n && location.hash === '#/phieu/' + b.id) setTimeout(chotTiep, 500); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
   toast(chiLuu ? '🖼️ Đã lưu hình phiếu' : '🖼️ Đã lưu hình phiếu – mở Zalo, chọn hình vừa lưu để gửi');
 };
@@ -2508,14 +2508,14 @@ R.lich = (arg) => { if (arg === 'dong') { lichTab = 'dong'; lichTK = true; arg =
 
 
 // 👑 Chốt hụi trong ngày: các dây khui ngày ds – bấm dây chưa chốt để chốt người hốt luôn
-let chotLT = (() => { try { return JSON.parse(sessionStorage.getItem('chotLT')) } catch (e) { return null } })(); const chotLuu = () => { try { chotLT ? sessionStorage.setItem('chotLT', JSON.stringify(chotLT)) : sessionStorage.removeItem('chotLT') } catch (e) {} }; // 👑 chốt liên tục trong Tổng kết ngày: chốt xong dây này → quay về tự mở dây tiếp theo chưa chốt
+let chotLT = (() => { try { return JSON.parse(sessionStorage.getItem('chotLT')) } catch (e) { return null } })(); const chotMoi = () => !!chotLT && Date.now() - (chotLT.t || 0) < 2 * 3600e3; const chotLuu = () => { if (chotLT) chotLT.t = Date.now(); try { chotLT ? sessionStorage.setItem('chotLT', JSON.stringify(chotLT)) : sessionStorage.removeItem('chotLT') } catch (e) {} }; // 👑 chốt liên tục trong Tổng kết ngày: chốt xong dây này → quay về tự mở dây tiếp theo chưa chốt
 const chotSau = () => !chotLT ? [] : (chotLT.ds === 'nhac' ? nhacChot().filter(x => !x.hk1) : lichKys(chotLT.ds).filter(x => !x.xong)).filter(x => !(chotLT.qua || []).includes(x.d.id)); // bỏ các dây đã chốt trong lượt này // nguồn: Tổng kết ngày (ngày ds) hoặc Việc cần làm (nhac)
 window.chotMo = (ds, id) => { chotLT = { ds, id, n: S.kys.length }; chotLuu(); go('#/hot/' + id); };
 window.chotTiep = () => { if (!chotLT) return; const L = chotSau(), ds = chotLT.ds; closeModal && document.querySelectorAll('.modal-bg').forEach(x => x.remove());
   chotLT.qua = [...(chotLT.qua || []), chotLT.id]; const L2 = chotSau(); L.splice(0, L.length, ...L2); if (L.length) { chotLT.n = S.kys.length; chotLT.id = L[0].d.id; chotLuu(); location.replace('#/hot/' + L[0].d.id); toast(`✅ Đã chốt · 👑 Chốt tiếp: ${L[0].d.ma || L[0].d.ten} (còn ${L.length} dây)`); }
-  else { chotLT = null; chotLuu(); if (ds === 'nhac') { location.replace('#/home'); setTimeout(() => { nhacTab = 'chot'; xemNhac(); }, 300); toast('✅ Đã chốt hết các dây trễ chốt'); return; } lichTab = 'chot'; lichTK = true; location.replace('#/lich/' + ds); toast('✅ Đã chốt hết các dây trong ngày'); } };
-const chotBanner = b => { if (!chotLT || b.dayId !== chotLT.id || S.kys.length <= chotLT.n) return ''; const L = chotSau().filter(x => x.d.id !== chotLT.id);
-  return `<div class="chot-lt">${L.length ? `<button class="btn btn-pink" onclick="chotTiep()">👑 Chốt dây tiếp: <b>${esc(L[0].d.ma || L[0].d.ten)}</b> <small>(còn ${L.length})</small> ›</button>` : `<button class="btn btn-green" onclick="chotTiep()">✅ Đã chốt hết – về Tổng kết ngày</button>`}<button class="btn btn-white" onclick="${chotLT.ds === 'nhac' ? `chotLT=null;chotLuu();go('#/home');setTimeout(()=>{nhacTab='chot';xemNhac()},300)` : `chotLT=null;chotLuu();lichTab='chot';lichTK=true;go('#/lich/${chotLT.ds}')`}">📋 Danh sách</button></div>`; };
+  else { chotLT = null; chotLuu(); if (ds === 'nhac') { location.replace('#/home'); setTimeout(() => { nhacTab = 'chot'; xemNhac(); }, 300); toast('✅ Đã chốt hết các dây trễ chốt'); return; } const coBill = lichDongData(ds).length; lichTab = coBill ? 'dong' : 'chot'; lichTK = !coBill; location.replace('#/lich/' + ds); toast(coBill ? '✅ Đã chốt hết – gửi bill đóng hụi cho hụi viên' : '✅ Đã chốt hết các dây trong ngày'); } };
+const chotBanner = b => { if (!chotMoi() || b.dayId !== chotLT.id || S.kys.length <= chotLT.n) return ''; const L = chotSau().filter(x => x.d.id !== chotLT.id);
+  return `<div class="chot-lt">${L.length ? `<button class="btn btn-pink" onclick="chotTiep()">👑 Chốt dây tiếp: <b>${esc(L[0].d.ma || L[0].d.ten)}</b> <small>(còn ${L.length})</small> ›</button>` : `<button class="btn btn-green" onclick="chotTiep()">✅ Đã chốt hết – gửi bill đóng ›</button>`}${chotLT.ds !== 'nhac' && lichDongData(chotLT.ds).length ? `<button class="btn btn-white" onclick="chotLT=null;chotLuu();lichTab='dong';lichTK=false;go('#/lich/${chotLT.ds}')">📤 Bill đóng</button>` : ''}<button class="btn btn-white" onclick="${chotLT.ds === 'nhac' ? `chotLT=null;chotLuu();go('#/home');setTimeout(()=>{nhacTab='chot';xemNhac()},300)` : `chotLT=null;chotLuu();lichTab='chot';lichTK=true;go('#/lich/${chotLT.ds}')`}">📋 Danh sách</button></div>`; };
 const chotNgayHtml = ds => { const L = lichKys(ds); if (!L.length) return `<div class="tkn"><div class="tkn-h">👑 Chốt hụi ngày ${fdate(new Date(ds + 'T00:00'))}</div><div class="empty" style="padding:8px">Không có dây nào khui ngày này</div></div>`;
   const chua = L.filter(x => !x.xong);
   return `<div class="tkn"><div class="tkn-h">👑 Chốt hụi ngày ${fdate(new Date(ds + 'T00:00'))} · ${L.length} dây</div><div class="f-note" style="margin:0 0 6px">${chua.length ? `⏰ Còn <b class="c-red">${chua.length}</b> dây chưa chốt – bấm vào dây để chốt người hốt` : '✅ Đã chốt hết các dây hôm nay'}</div>
