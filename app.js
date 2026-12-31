@@ -693,7 +693,7 @@ const pgItem = (b, ck) => { const tt = pgTT(b), d = day(b.dayId); return `<div c
 // đóng hụi các dây hôm nay của người hốt → trừ vào tiền giao
 const pgDong = b => { const ky = kyOf(S, b.dayId, b.k), c = ky && (S.chans || []).find(x => x.id === ky.chanId); if (!c || !c.memberId || !member(c.memberId)) return { tong: 0, ds: [] };
   if (b.xnGiao) return { mid: c.memberId, tong: 0, ds: [] };
-  const ds = thuHVDs(c.memberId).map(x => ({ ...x, ct: x.ct.filter(y => !(x.l.d.id === b.dayId && y.k === b.k)) })).map(x => ({ ...x, tien: x.ct.reduce((a, y) => a + y.a, 0) })).filter(x => x.tien > 0);
+  const ds = thuHVDs(c.memberId).map(x => ({ ...x, ct: x.ct.filter(y => !(x.l.d.id === b.dayId && y.k === b.k && y.c.id === c.id)) })) /* chỉ bỏ chân hốt – chân sống khác cùng dây cùng kỳ vẫn phải đóng (trừ vào tiền hốt) */.map(x => ({ ...x, tien: x.ct.reduce((a, y) => a + y.a, 0) })).filter(x => x.tien > 0);
   return { mid: c.memberId, ds, tong: ds.reduce((a, x) => a + x.tien, 0) }; };
 const pgDongH = b => { const g = pgDong(b); if (!g.tong) return ''; const nt = (b.giao || 0) - g.tong;
   return `<div class="pg-dong" onclick="dongNgay('${g.mid}')">📥 Đóng hụi tới hôm nay: ${g.ds.map(x => `${tenDay(x.l.d)} <b class="c-red">${money(x.tien)}</b>`).join(' · ')}<br>= Hốt <b class="c-green">${money(b.giao)}</b> − đóng <b class="c-red">${money(g.tong)}</b> → ${nt >= 0 ? `giao <b class="c-green">${money(nt)}</b>` : `thu bù <b class="c-red">${money(-nt)}</b>`} <u>Xem các ngày ›</u></div>`; };
