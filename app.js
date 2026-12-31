@@ -483,6 +483,7 @@ window.fbForgot = async () => { const [em] = lgVal(); if (!em || em.endsWith(CHU
  Mã = JSON: { "loai":"chu"|"hv", ... }. Mỗi dây: { ten, loai:"dau|gop|codinh|botham", gop, thao, tham (thăm cố định), soChan, soKy, chuKy, soNgay, batDau:"YYYY-MM-DD", gio,
    chans:["Tên|SĐT", ...] (chủ hụi: theo STT) | my:[STT của tôi] (hụi viên),
    kys:[{ k, hot: STT | "toi", tham, ngay }], chuaDong:[k | "k:STT"] (kỳ chưa đóng; mặc định các kỳ đã khui đều đã đóng) } */
+const tenKhop = t => String(t || '').normalize('NFC').replace(/[^\p{L}\p{N}. ]/gu, '').replace(/\s+/g, ' ').trim().toLowerCase(); // so tên bỏ emoji, dấu câu lạ: "Cá Con🐟" = "Cá Con"
 function nhapDocMa(txt) { const t = String(txt || '').trim().replace(/^[^{]*/, '').replace(/[^}]*$/, ''); try { return JSON.parse(t); } catch (e) { return null; } }
 function nhapDay(s, o, memId) { // tạo dây + chân + kỳ + tiền đóng vào s; memId(stt) → memberId
   const soChan = +o.soChan || (o.chans || []).length; if (!o.ten || !(+o.gop) || soChan < 2) throw new Error('Dây "' + (o.ten || '?') + '" thiếu tên / tiền hụi / số chân');
@@ -506,10 +507,10 @@ const NHAP_HD = `<div class="f-note" style="margin:0 0 6px">Dán <b>mã nhập</
 // App Chủ Hụi
 window.nhapDuLieu = () => { const m = modal(`${cardH('📥', 'Nhập dữ liệu từ app khác')}${NHAP_HD}<div class="bottom-bar"><button class="btn btn-white" onclick="closeModal()">Hủy</button><button class="btn btn-white" id="nhXemBtn">👁 Xem trước</button><button class="btn btn-pink" id="nhOk" disabled>📥 Nhập</button></div>`);
   const thu = () => { const o = nhapDocMa($('#nhMa', m).value); if (!o || !(Array.isArray(o.day) || Array.isArray(o.hv))) throw new Error('Mã chưa đúng – kiểm tra lại đã dán đủ'); const s = JSON.parse(JSON.stringify(S)), n0 = s.members.length;
-    (o.hv || []).forEach(x => { const [ten, sdt] = String(x || '').split('|').map(v => (v || '').trim()); if (!ten) return; const mm = s.members.find(y => y.name.toLowerCase() === ten.toLowerCase()); if (mm) { if (sdt && !mm.phone) mm.phone = sdt; return; } s.members.push({ id: uid('m'), name: ten, phone: sdt || '', joined: ymd(new Date()) }); });
+    (o.hv || []).forEach(x => { const [ten, sdt] = String(x || '').split('|').map(v => (v || '').trim()); if (!ten) return; const mm = s.members.find(y => tenKhop(y.name) === tenKhop(ten)); if (mm) { if (sdt && !mm.phone) mm.phone = sdt; return; } s.members.push({ id: uid('m'), name: ten, phone: sdt || '', joined: ymd(new Date()) }); });
     if (o.chuHui && !s.days.length) Object.assign(s.owner, { name: o.chuHui.ten || s.owner.name, shop: o.chuHui.shop || s.owner.shop, phone: o.chuHui.sdt || s.owner.phone });
     const ds = (o.day || []).map(x => nhapDay(s, x, i => { const [ten, sdt] = String((x.chans || [])[i - 1] || ('Chân ' + i)).split('|').map(v => (v || '').trim());
-      let mm = s.members.find(y => y.name.toLowerCase() === ten.toLowerCase() && (!sdt || !y.phone || normPhone(y.phone) === normPhone(sdt)));
+      let mm = s.members.find(y => tenKhop(y.name) === tenKhop(ten) && (!sdt || !y.phone || normPhone(y.phone) === normPhone(sdt)));
       if (!mm) { mm = { id: uid('m'), name: ten, phone: sdt || '', joined: ymd(new Date()) }; s.members.push(mm); } else if (sdt && !mm.phone) mm.phone = sdt; return mm.id; }));
     return { s, ds, moi: s.members.length - n0 }; };
   $('#nhXemBtn', m).onclick = () => { try { const r = thu(); $('#nhXem', m).innerHTML = `✅ Đọc được <b>${r.ds.length} dây</b>, thêm <b>${r.moi} hụi viên mới</b>:<br>` + r.ds.map(d => `• ${esc(d.ten)} – ${money(d.gop)} · ${d.soChan} chân · đã khui ${r.s.kys.filter(k => k.dayId === d.id).length}/${d.soKy} kỳ`).join('<br>'); $('#nhOk', m).disabled = false; } catch (e) { $('#nhXem', m).innerHTML = `<span class="c-red">⚠️ ${esc(e.message)}</span>`; $('#nhOk', m).disabled = true; } };
