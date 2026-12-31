@@ -1634,8 +1634,8 @@ function pgData(b) {
 // Vẽ phiếu giao hụi thành hình (canvas) để gửi Zalo / lưu hình
 async function billCanvas(b) {
   try { await document.fonts.ready; } catch (e) {}
-  const p = pgData(b), W = 1080, F = "Nunito, sans-serif", FB = "'Baloo 2', Nunito, sans-serif";
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = 2400; const g = cv.getContext('2d');
+  const p = pgData(b), K = 1.25, W = 1080 / K, F = "Nunito, sans-serif", FB = "'Baloo 2', Nunito, sans-serif"; // K: phóng chữ phiếu to hơn (vẽ khổ 864 rồi phóng ra 1080)
+  const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 3200; const g = cv.getContext('2d'); g.scale(K, K);
   const wrap = (t, x, y, mw, lh, font, color) => { g.font = font; g.fillStyle = color; let line = ''; t.split(' ').forEach(w => { const tt = line ? line + ' ' + w : w; if (g.measureText(tt).width > mw && line) { g.fillText(line, x, y); y += lh; line = w; } else line = tt; }); if (line) { g.fillText(line, x, y); y += lh; } return y; };
   const box = (y, h) => { g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.roundRect(50, y, W - 100, h, 28); g.fill(); };
   const draw = () => {
@@ -1648,7 +1648,7 @@ async function billCanvas(b) {
     y += 40; const info = [['Hụi viên:', `${b.hv.toUpperCase()} · chân ${b.chan}`, '#1d1030', true], ['Ngày mở hụi:', `${p.moHui ? fdate(p.moHui) : '—'} - ${p.gioMo}`], ['Số tiền:', money(p.gop)], ['Số kỳ hụi:', String(p.soKy)], ['Khui:', p.khui], ['Ngày hốt:', `${fdate(p.ngayKhui)} - ${ftime(b.t).slice(0, 5)}`, '#2a3cc7'], ['Kỳ hốt số:', String(b.k), '#2a3cc7'], [/Đấu/.test(b.cach || '') ? 'Thăm đấu:' : 'Thăm kêu:', money(p.tham)], ['Ngày giao tiền:', p.ngG ? fdate(p.ngG) : '—', '#d81b60']];
     const note = (b.ghiChu || '') + (b.nhuongTu ? ` Nhận nhường từ ${b.nhuongTu}.` : '') + (p.ngG ? ` Kỳ ${b.k}: người hốt được trừ kỳ này – không phải đóng.` : '');
     const top = y; box(top, 120 + 4 * 90 + 120); g.textAlign = 'left'; let yy = top + 70;
-    const cell = (x, [a, v, c], full) => { const mw = full ? W - 180 : W / 2 - 110; let fs = 32; const fit = () => { g.font = `600 ${fs}px ${F}`; const aw = g.measureText(a).width + 10; g.font = `800 ${fs}px ${F}`; return aw + g.measureText(v).width; }; while (fit() > mw && fs > 20) fs--; g.font = `600 ${fs}px ${F}`; g.fillStyle = '#3d2b55'; g.fillText(a, x, yy); const aw = g.measureText(a).width + 10; g.font = `800 ${fs}px ${F}`; g.fillStyle = c || '#1d1030'; g.fillText(v, x + aw, yy); };
+    const cell = (x, [a, v, c], full) => { const mw = full ? W - 180 : W / 2 - 110; let fs = 32; const fit = () => { g.font = `600 ${fs}px ${F}`; const aw = g.measureText(a).width + 10; g.font = `800 ${fs}px ${F}`; return aw + g.measureText(v).width; }; while (fit() > mw && fs > 20) fs--; if (fs < 28 && !full) { g.font = `600 24px ${F}`; g.fillStyle = '#3d2b55'; g.fillText(a, x, yy - 24); let f2 = 32; g.font = `800 ${f2}px ${F}`; while (g.measureText(v).width > mw && f2 > 20) g.font = `800 ${--f2}px ${F}`; g.fillStyle = c || '#1d1030'; g.fillText(v, x, yy + 12); return; } g.font = `600 ${fs}px ${F}`; g.fillStyle = '#3d2b55'; g.fillText(a, x, yy); const aw = g.measureText(a).width + 10; g.font = `800 ${fs}px ${F}`; g.fillStyle = c || '#1d1030'; g.fillText(v, x + aw, yy); };
     cell(90, info[0], 1); yy += 90;
     for (let r = 0; r < 4; r++) { cell(90, info[1 + r * 2]); cell(W / 2 + 10, info[2 + r * 2]); g.strokeStyle = '#eee3f5'; g.lineWidth = 2; g.beginPath(); g.moveTo(90, yy - 62); g.lineTo(W - 90, yy - 62); g.stroke(); yy += 90; }
     g.font = `600 32px ${F}`; g.fillStyle = '#3d2b55'; g.fillText('Ghi chú:', 90, yy); wrap(note.trim(), 230, yy, W - 330, 42, `700 30px ${F}`, '#1d1030');
@@ -1658,7 +1658,7 @@ async function billCanvas(b) {
     rows.push(['TRỪ TIỀN ĐẦU THẢO', '- ' + money(p.thao), '#1d1030']); if (p.dan) rows.push(['TRỪ TIỀN DẰN' + (b.danGhi ? ' (' + b.danGhi + ')' : ''), '- ' + money(p.dan), '#1d1030']);
     rows.push(['SỐ TIỀN CẦN GIAO', p.cho ? `Hiện vào ngày giao ${fdate(p.ngG)}` : money(b.giao), '#d81b60', !p.cho]);
     const bh = rows.length * 86 + 90; box(y, bh); yy = y + 66;
-    rows.forEach(([a, v, c, big], k) => { g.textAlign = 'left'; g.font = `800 32px ${F}`; g.fillStyle = c; g.fillText(a, 90, yy); g.textAlign = 'right'; g.font = big ? `800 46px ${F}` : `800 32px ${F}`; g.fillText(v, W - 90, yy); g.strokeStyle = '#eee3f5'; g.beginPath(); g.moveTo(90, yy + 28); g.lineTo(W - 90, yy + 28); g.stroke(); yy += 86; });
+    rows.forEach(([a, v, c, big], k) => { g.textAlign = 'left'; g.font = `800 32px ${F}`; g.fillStyle = c; g.fillText(a, 90, yy); const aw = g.measureText(a).width + 16; g.textAlign = 'right'; let fv = big ? 46 : 32; g.font = `800 ${fv}px ${F}`; while (g.measureText(v).width > W - 180 - aw && fv > 18) g.font = `800 ${--fv}px ${F}`; g.fillText(v, W - 90, yy); g.strokeStyle = '#eee3f5'; g.beginPath(); g.moveTo(90, yy + 28); g.lineTo(W - 90, yy + 28); g.stroke(); yy += 86; });
     g.textAlign = 'center'; g.font = `700 28px ${F}`; g.fillStyle = '#3d2b55'; g.fillText(`(${p.soKy - b.k > 0 ? `Cần đóng thêm ${p.soKy - b.k} kỳ là Mãn hụi.` : 'Kỳ cuối – Mãn hụi.'})`, W / 2, yy - 10);
     // xác nhận
     y += bh + 30; const xong = b.xnGiao && b.xnNhan;
@@ -1671,7 +1671,7 @@ async function billCanvas(b) {
     [[W / 4, 'Người nhận tiền', b.hv, b.xnNhan], [W * 3 / 4, 'Người giao tiền', b.shop, b.xnGiao]].forEach(([x, a, n, ok]) => { g.font = `800 36px ${F}`; g.fillStyle = '#5b2a86'; g.fillText(a, x, y); g.font = `600 28px ${F}`; g.fillStyle = '#6b5a80'; g.fillText('(ký, họ tên)', x, y + 40); if (ok) { g.font = `800 30px ${F}`; g.fillStyle = '#2e9e4f'; g.fillText('✔ Đã ' + (a.includes('nhận') ? 'nhận' : 'giao') + ' ' + fdate(ok), x, y + 100); } g.font = `700 32px ${F}`; g.fillStyle = '#1d1030'; g.fillText(n.toUpperCase(), x, y + 170); });
     return y + (LM ? 250 : 220);
   };
-  const h = draw(); const out = document.createElement('canvas'); out.width = W; out.height = h; out.getContext('2d').drawImage(cv, 0, 0); return out;
+  const h = Math.ceil(draw() * K); const out = document.createElement('canvas'); out.width = 1080; out.height = h; out.getContext('2d').drawImage(cv, 0, 0); return out;
 }
 // 🖨️ PHIẾU GIAO HỤI A4 (in trắng đen, có chữ ký)
 function docSo(n) { n = Math.round(Math.abs(n)); if (!n) return 'Không đồng'; const cs = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'], dv = ['', ' nghìn', ' triệu', ' tỷ'];
