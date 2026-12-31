@@ -1100,3 +1100,5 @@ html,body{}
 body .hdr .titles .pill-note{white-space:normal!important;max-width:100%}
 @media(max-width:600px){.mb-nut{position:static!important;flex-wrap:wrap;margin:6px 0 4px}.mb-nut .btn{flex:1 1 40%;white-space:nowrap}}
 table.bg-ky .tag{white-space:nowrap!important}
+.b2-main .b2-tt small{display:block;font-size:10.5px;color:#555;font-weight:700}
+.b2-main .b2-tt small{font-size:12px!important;color:#1565c0!important}
