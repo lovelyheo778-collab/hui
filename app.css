@@ -978,3 +978,17 @@ body.al-tethong .wrap>.card::after{width:34px!important;height:34px!important;to
 body[class*="al-"] .tile:nth-child(3n+1)::after{right:-9px!important;top:-13px!important;font-size:16px!important;pointer-events:none;z-index:3}
 body.al-tethong .tile:nth-child(3n+1)::after{width:22px!important;height:22px!important}
 .seg4 button{white-space:nowrap}.seg4 .chot-n{font-size:11px;padding:0 5px}
+
+/* Kỳ đã kết thúc: thẻ gọn 2 dòng */
+.kyc-gon{padding:7px 10px;margin:6px 0;background:var(--kfbf7ff);border-left:5px solid #22a24a}
+.kg-r1{display:flex;align-items:center;gap:7px;min-width:0}
+.kg-k{font-family:'Baloo 2';font-size:17px;color:#1a1a1a;flex:none}
+.kg-d{font-size:12px;font-weight:700;color:#777;flex:none}
+.kg-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}.kg-n small{color:#888;font-weight:700}
+.kg-t{flex:none;color:#1e8e3e;font-size:15px}
+.kg-r2{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:3px}
+.kg-s{font-size:12px;font-weight:700;color:#2e7d32;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.kg-b{display:flex;gap:4px;flex:none}
+.kg-b button{border:1.5px solid #eee;background:#fff;border-radius:9px;min-width:32px;height:30px;font-size:15px;padding:0 5px;cursor:pointer}
+.kg-b button.on{font-size:11.5px;font-weight:800;color:#8e1020}
+.kg-b .kg-go{background:#d32f2f;color:#fff;border-color:#d32f2f;font-weight:800;font-size:17px}
