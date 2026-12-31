@@ -299,7 +299,7 @@ window.dsSang = (id) => { // danh sách chân đã pass trong dây để sang ch
     : `<div class="f-note">Dây này chưa có chân nào bị pass. Chân bị pass khi hụi viên trễ đủ ${luat().passSau || '…'} lần (Cài đặt → Phạt trễ & Pass hụi): vào <b>Thu tiền</b> → bấm nhãn "⏰ Trễ" → <b>🚫 Pass hụi</b>, rồi quay lại đây để sang chân.</div>`}
     <button class="btn btn-white mt" style="width:100%" onclick="closeModal()">Đóng</button>`);
 };
-function phatNo(mid) { return treNgay(mid).filter(x => !x.p || x.p.tt === 'bao'); } // chưa thu / chưa miễn → cộng vào bill
+function phatNo(mid, tatCa) { return treNgay(mid).filter(x => x.p ? x.p.tt === 'bao' : !!tatCa); } // chỉ phạt chủ hụi đã báo mới cộng vào bill (tatCa: gồm cả phạt chưa báo – để soạn tin báo phạt)
 function phatTag(d, c, k, lt) {
   const ngay = ngayKey(hanDong(d, k)); const x = treNgay(c.memberId).find(y => y.ngay === ngay); const p = x && x.p; const tien = x ? x.tien : lt.phat;
   const on = `onclick="moPhat('${c.memberId}','${ngay}')" style="cursor:pointer"`;
@@ -313,7 +313,7 @@ function lanTxt(l) { // hụi góp: đang góp lần thứ mấy của kỳ
   const cs = l.r.chans.filter(c => dueOf(S, l.d, c, kk)); if (!cs.length) return '';
   const dn = Math.min(...cs.map(c => lanDone(l.d, dueOf(S, l.d, c, kk), paidOf(S, c.id, kk), kk))); return dn >= L ? `Đã góp đủ ${L}/${L}` : `<b>Lần: ${dn + 1}/${L}</b>`;
 }
-function billData(mid) {
+function billData(mid, tatCaPhat) {
   const lines = []; let tot = { song: 0, chet: 0, duong: 0, am: 0, dong: 0, hot: 0, tham: 0, chan: 0 };
   S.days.forEach(d => {
     const r = memberInDay(S, d, mid); if (!r.chans.length) return;
@@ -339,12 +339,12 @@ function billData(mid) {
     lines.push({ d, k, ky, r, dong, hot, tham, thamSong, cg, thao, tt, dtr, daGiao, bg, hotK, hky: hotK ? kyOf(S, d.id, hotK) : null, dkK });
     tot.song += r.song; tot.chet += r.chet; tot.duong += r.duong; tot.am += r.am; tot.dong += dong; tot.hot += hot; tot.tham += thamSong; tot.chan += r.chans.length;
   });
-  const phs = phatNo(mid), phT = phs.reduce((a, x) => a + x.tien, 0); tot.dong += phT;
+  const phs = phatNo(mid, tatCaPhat), phT = phs.reduce((a, x) => a + x.tien, 0); tot.dong += phT;
   return { lines, tot, phs, phT, net: tot.dong - tot.hot };
 }
 const dsDay = x => [...new Set(x.items.map(i => i.d.ten))].join(', ');
 function tinPhat(mid) { // tin Zalo báo phạt: 1 khoản phạt cho mỗi bill ngày + tổng phiếu đóng hụi đã cộng phạt
-  const m = member(mid), b = billData(mid);
+  const m = member(mid), b = billData(mid, true);
   return `⏰ THÔNG BÁO PHẠT ĐÓNG TRỄ\nHụi viên: ${m.name}\n` + b.phs.map(x => `• Bill ngày ${ngayTxt(x.ngay)} (chốt ${x.gio}) – trễ: ${dsDay(x)}: phạt ${money(x.tien)}`).join('\n') +
     `\nTổng tiền phạt: ${money(b.phT)}\n${b.net >= 0 ? 'TỔNG PHẢI ĐÓNG (đã cộng phạt)' : 'Chủ hụi trả lại (đã trừ phạt)'}: ${money(Math.abs(b.net))}${luat().passSau ? `\nSố lần trễ: ${soTre(mid)}/${luat().passSau} – trễ đủ ${luat().passSau} lần sẽ bị pass hụi (hụi sống ${luat().matThao ? 'mất thảo và ' : ''}trừ ${luat().passPct}% tiền đã góp).` : ''}\nVui lòng đóng cho ${S.owner.shop}. Cảm ơn!`;
 }
@@ -355,7 +355,7 @@ async function shareText(title, t) {
 function luuPhat(mid, x, tt, tien, ly) { S.phat = S.phat || []; let p = phatOf(mid, x.ngay); if (!p) { p = { id: uid('ph'), memberId: mid, ngay: x.ngay }; S.phat.push(p); } Object.assign(p, { tien, tt, t: new Date().toISOString(), ly: ly || '' }); return p; }
 window.baoPhatHV = async (mid) => { // gửi báo phạt cho 1 hụi viên (tổng bill), đánh dấu "đã báo"
   const r = await shareText('Báo phạt đóng trễ', tinPhat(mid)); if (r === 'cancel') return;
-  const ds = phatNo(mid); ds.forEach(x => luuPhat(mid, x, 'bao', x.tien));
+  const ds = phatNo(mid, true); ds.forEach(x => luuPhat(mid, x, 'bao', x.tien));
   log('Báo phạt đóng trễ', `${member(mid).name} – ${money(ds.reduce((a, x) => a + x.tien, 0))}`); save(); closeModal(); render(); if (r === 'share') toast('📣 Đã gửi báo phạt');
 };
 window.dsPhat = (dayId, k) => { // sau giờ chốt: danh sách hụi viên trễ để gửi Zalo từng người
