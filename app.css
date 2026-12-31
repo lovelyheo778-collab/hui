@@ -1071,3 +1071,9 @@ body[class*="al-"] .tile::after{display:none!important}
 .b2-gc-t{font-weight:800;color:var(--b2a);margin-bottom:2px}
 .b2-left .b2-note{flex:0 0 auto}
 .b2-main .sub-k1{color:#7b3fbf}.b2-main .sub-p{color:#e67e00;font-weight:700}.b2-main .sub-l{color:#0a7cc4}
+.seg.tto-tabs{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important;overflow:visible!important}
+.tto-tabs button{white-space:normal!important;line-height:1.15!important;padding:9px 6px!important;font-size:14px!important;min-width:0}
+.seg-nt button.nt-r{background:#ff4d6d!important;color:#fff!important}
+.seg.tto-acts{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important;overflow:visible!important}
+.tto-acts button{white-space:normal!important;line-height:1.15!important;padding:9px 6px!important;min-width:0}
+.seg.tto-acts,.seg.tto-tabs{grid-auto-flow:row!important;grid-auto-columns:auto!important}
