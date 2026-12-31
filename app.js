@@ -308,6 +308,11 @@ function phatTag(d, c, k, lt) {
   if (p && p.tt === 'bao') return `<span class="tag o" ${on}>📣 Đã báo phạt bill ${money(tien)} ›</span>`;
   return `<span class="tag r" ${on}>⏰ Trễ · phạt bill ${money(tien)} ›</span>`;
 }
+function lanSo(l) { // hụi góp nhiều lần: "L.6" = đang góp lần 6 của kỳ (giống ghi chú bill quen thuộc)
+  const kk = Math.max(1, l.k); const L = lanOf(l.d, kk); if (l.d.loai !== 'gop' || L < 2) return '';
+  const cs = l.r.chans.filter(c => dueOf(S, l.d, c, kk)); if (!cs.length) return '';
+  const dn = Math.min(...cs.map(c => lanDone(l.d, dueOf(S, l.d, c, kk), paidOf(S, c.id, kk), kk))); return 'L.' + Math.min(L, dn + 1);
+}
 function lanTxt(l) { // hụi góp: đang góp lần thứ mấy của kỳ
   const kk = Math.max(1, l.k); const L = lanOf(l.d, kk); if (l.d.loai !== 'gop' || L < 2) return '';
   const cs = l.r.chans.filter(c => dueOf(S, l.d, c, kk)); if (!cs.length) return '';
@@ -2248,7 +2253,7 @@ R._bill = (mid) => {
   const ghi = []; // ghi chú từng dây → gom xuống ô ghi chú cuối bill
   const row = (l, i) => { const hotNay = l.ky && l.r.chans.some(c => c.id === l.ky.chanId), xong = l.k >= l.d.soKy && !l.dong && !l.hot;
     return `<tr class="${l.tt ? 'tto' : l.dtr ? 'dtr' : xong ? 'xong' : ''}"><td>${i}</td><td class="l" style="border-left:5px solid ${mauDay(l.d)}"><span class="${(l.d.ten || "").length <= 14 ? "b2-dn" : ""}">${tenDay(l.d)}</span><div class="sub" style="color:${mauDay(l.d)}">${esc(loaiName(l.d))}</div></td>
-      <td><b>${money(l.d.gop)}</b><div class="sub">(K1: ${fdate(l.d.batDau)})</div></td><td><span class="b2-dn"><b>${l.hotK || l.dkK || l.k}</b>/${l.d.soKy}</span><div class="sub">(${l.r.chans.length}p)</div>${(t => t ? `<div class="sub c-blue">${t}</div>` : '')(lanTxt(l).replace(/<[^>]+>/g, ''))}</td><td>${l.ky || l.dkK ? fdate(kyDate(l.d, l.hotK || l.dkK || l.k)) : '—'}</td>
+      <td><b>${money(l.d.gop)}</b><div class="sub">(K1: ${fdate(l.d.batDau)})</div></td><td><span class="b2-dn"><b>${l.hotK || l.dkK || l.k}</b>/${l.d.soKy}</span>${(t => t ? `<div class="sub c-blue"><b>${t}</b></div>` : `<div class="sub">(${l.r.chans.length}p)</div>`)(lanSo(l))}</td><td>${l.ky || l.dkK ? fdate(kyDate(l.d, l.hotK || l.dkK || l.k)) : '—'}</td>
       <td>${l.tham && l.thamSong ? money(l.thamSong) + `<div class="sub c-blue">(${money(l.tham)})</div>` + '' : ''}</td>${sm(l.r.chet || '', 'c-red')}${sm(l.r.song || '', 'c-green')}
       <td class="${l.r.chet && !l.r.song ? 'c-red' : 'c-green'} b">${l.dtr ? `${l.dong - l.thao > 0 ? `<b class="c-red">${money(l.dong - l.thao)}</b><br>` : ''}<small class="dtr-lb">Đã đóng trước<br>đến kỳ ${l.dtr} (${fdate(kyDate(l.d, l.dtr)).slice(0, 5)})</small>` : l.tt ? `${l.dong > 0 ? `<span class="tto-no">${money(l.dong)}</span><br>` : ''}<small class="tto-lb">Đã tất toán<br>(${fdate(l.tt).replace(/\/(\d\d)(\d\d)$/, '/$2')})</small>` : xong ? '<small>Đã mãn hụi</small>' : money(l.dong - l.thao)}</td>
       <td class="c-green b">${l.hot ? money(l.hot) : ''}</td>${(x => `<td class="${x < 0 ? 'c-red' : 'c-green'} b">${sMoney(x)}</td>`)(laiL(l)[0])}</tr>${(g => { if (g) ghi.push(`<b>${i}. ${tenDay(l.d)}</b>: ${g}`); return ''; })([l.hot && l.tham ? `Hốt kỳ này · thăm ${money(l.tham)}` : '', l.cg && hotNay ? `⏳ Giao hụi ${fdate(ngayGiao(l.d, l.k))}` : '', !l.hot && hotNay && l.daGiao ? `✔ Đã giao hụi ${fdate(l.bg.xnGiao).slice(0, 5)}` : '', l.thao ? `${l.d.loai === 'gop' ? 'Góp thảo' : 'Thảo thu'} kỳ 1 ${money(l.thao)}${lanOf(l.d, 1) > 1 ? ` (lần: ${lanOf(l.d, 1)})` : ''}` : ''].filter(Boolean).join(' · '))}${l.thao ? `<tr class="thao"><td>${++n}</td><td class="l" style="border-left:5px solid ${mauDay(l.d)}">${tenDay(l.d)}<div class="sub" style="color:#c0392b">🎁 ${l.d.loai === 'gop' ? 'Góp thảo' : 'Thảo thu'} kỳ 1</div></td><td><b>${money(l.d.gop)}</b><div class="sub">(K1: ${fdate(l.d.batDau)})</div></td><td><b>1</b>/${l.d.soKy}<div class="sub">(${l.r.chans.filter(c => wonKy(S, c) !== 1).length}p)</div>${lanOf(l.d, 1) > 1 ? `<div class="sub c-blue">${lanOf(l.d, 1)} lần</div>` : ''}</td><td>${fdate(l.d.batDau)}</td><td></td><td></td><td></td><td class="c-red b">${money(l.thao)}</td><td></td><td></td></tr>` : ''}`; };
