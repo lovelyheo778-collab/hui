@@ -1109,3 +1109,8 @@ table.bg td:first-child .s{white-space:nowrap!important}
 .hv-4nut{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
 .hv-4nut button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border:2px solid #f3c6d4;border-radius:14px;background:#fff;font:800 13px inherit;font-family:inherit;color:#8a1538;cursor:pointer;white-space:nowrap}
 .hv-4nut button i{font-style:normal;font-size:26px;line-height:1}
+/* sticker góc khung: nằm trong khoảng trống giữa 2 khung, không che nút phía trên */
+body[class*="al-"] .wrap>.card{margin-top:24px!important}
+body[class*="al-"] .wrap>.card::after{top:-22px!important;right:6px!important;font-size:20px!important}
+body.al-tethong .wrap>.card::after{width:28px!important;height:28px!important;top:-24px!important}
+table.t td,table.t th{border-left:1px solid #f0c9d6}table.t tr>*:first-child{border-left:none}table.t td{border-top:1px solid #f0c9d6}
