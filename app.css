@@ -1116,4 +1116,4 @@ body.al-tethong .wrap>.card::after{width:28px!important;height:28px!important;to
 table.t td,table.t th{border-left:1px solid #f0c9d6}table.t tr>*:first-child{border-left:none}table.t td{border-top:1px solid #f0c9d6}
 .bill2 .b2-main tr.b2-hot td{background:#fff3b0!important}
 /* bill thu nhỏ trên điện thoại: đường kẻ dày + đậm hơn để không bị mất */
-.b2 th,.b2 td{border:2px solid var(--b2line)!important;border-color:color-mix(in srgb,var(--b2line) 55%,#6b4a4a)!important}
+.b2 th,.b2 td{border:2px solid var(--b2line2,#a88a99)!important}
