@@ -1114,3 +1114,4 @@ body[class*="al-"] .wrap>.card{margin-top:24px!important}
 body[class*="al-"] .wrap>.card::after{top:-22px!important;right:6px!important;font-size:20px!important}
 body.al-tethong .wrap>.card::after{width:28px!important;height:28px!important;top:-24px!important}
 table.t td,table.t th{border-left:1px solid #f0c9d6}table.t tr>*:first-child{border-left:none}table.t td{border-top:1px solid #f0c9d6}
+.bill2 .b2-main tr.b2-hot td{background:#fff3b0!important}
