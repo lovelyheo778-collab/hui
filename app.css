@@ -1126,7 +1126,12 @@ table.t td,table.t th{border-left:1px solid #f0c9d6}table.t tr>*:first-child{bor
 .day-nut button i{font-style:normal;font-size:24px;line-height:1.15}
 .day-nut .n-p{border-color:#f3a6c4;background:#fff5f9}.day-nut .n-g{border-color:#8fd49a;background:#f2fbf3}.day-nut .n-b{border-color:#93c5f0;background:#f1f8ff}.day-nut .n-v{border-color:#c4a6ef;background:#f8f3ff}.day-nut .n-o{border-color:#f5c38a;background:#fff8ef}.day-nut .n-r{border-color:#f2a0a0;background:#fff3f3;color:#b71c1c}
 .day-tt{display:flex;align-items:center;gap:8px;margin-top:4px}.day-tt .tag{flex:none}
-.day-gt{font-size:12.5px;line-height:1.3;font-weight:600;color:#6a4b5a;background:#fff8ec;border:1px dashed #f0d2a8;border-radius:10px;padding:3px 8px}
+.day-gt{font-size:11px!important;line-height:1.25;font-weight:600;color:#6a4b5a;background:#fff8ec;border:1px dashed #f0d2a8;border-radius:8px;padding:2px 6px}
 /* thu tiền kỳ: cột trạng thái gọn để tên hụi viên 1 hàng */
 .cl-tb .cl-st{font-size:11px!important;padding:2px 6px!important}.cl-tb td.l b{white-space:nowrap}.cl-tb td:last-child,.cl-tb th:last-child{width:1%;white-space:nowrap}
 .cl-tb td.l{white-space:nowrap}.cl-tb .cl-av{margin-right:2px}
+/* nút chỉ có icon: thêm chữ nhỏ giải thích */
+.ib-t{font-size:11px;font-weight:800;white-space:nowrap}.icon-btn .ib-t,button .ib-t{line-height:1}
+.icon-btn:has(.ib-t){width:auto!important;min-width:0;padding:2px 6px!important;border-radius:10px!important}
+.circle-btn[data-lb]{position:relative;overflow:visible}.circle-btn[data-lb]::after{content:attr(data-lb);position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:1px;font:800 10px/1 Nunito,sans-serif;color:#5a2a3a;background:#fffc;border-radius:6px;padding:1px 4px;white-space:nowrap;pointer-events:none}
+.hdr-right .circle-btn[data-lb]:last-child::after{left:auto;right:-2px;transform:none}.circle-btn[data-lb]::after{font-size:9.5px}
