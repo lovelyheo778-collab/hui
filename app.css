@@ -1117,3 +1117,4 @@ table.t td,table.t th{border-left:1px solid #f0c9d6}table.t tr>*:first-child{bor
 .bill2 .b2-main tr.b2-hot td{background:#fff3b0!important}
 /* bill thu nhỏ trên điện thoại: đường kẻ dày + đậm hơn để không bị mất */
 .b2 th,.b2 td{border:2px solid var(--b2line2,#a88a99)!important}
+.b2-dg{display:flex;justify-content:space-around;flex-wrap:wrap;gap:6px 14px;font-size:16px;font-weight:700;padding:6px 4px;background:#eef8ee;border-radius:8px}.b2-dg b{font-size:18px}
