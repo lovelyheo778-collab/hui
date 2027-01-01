@@ -1118,3 +1118,10 @@ table.t td,table.t th{border-left:1px solid #f0c9d6}table.t tr>*:first-child{bor
 /* bill thu nhỏ trên điện thoại: đường kẻ dày + đậm hơn để không bị mất */
 .b2 th,.b2 td{border:2px solid var(--b2line2,#a88a99)!important}
 .b2-dg{display:flex;justify-content:space-around;flex-wrap:wrap;gap:6px 14px;font-size:16px;font-weight:700;padding:6px 4px;background:#eef8ee;border-radius:8px}.b2-dg b{font-size:18px}
+/* bảng thu tiền kỳ: kẻ cột như các bảng khác */
+.cl-tb{border:1px solid #e3cfe9}.cl-tb th,.cl-tb td{border:1px solid #e3cfe9!important}.cl-tb th:first-child,.cl-tb th:last-child{border-radius:0!important}
+/* trang dây: hàng nút có chữ giải thích dưới icon, viền màu */
+.day-nut{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:8px 0 6px}
+.day-nut button{min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 1px 4px;border-radius:12px;background:#fff;border:2px solid #ddd;font:800 11px/1.1 Nunito,sans-serif;color:#333;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day-nut button i{font-style:normal;font-size:24px;line-height:1.15}
+.day-nut .n-p{border-color:#f3a6c4;background:#fff5f9}.day-nut .n-g{border-color:#8fd49a;background:#f2fbf3}.day-nut .n-b{border-color:#93c5f0;background:#f1f8ff}.day-nut .n-v{border-color:#c4a6ef;background:#f8f3ff}.day-nut .n-o{border-color:#f5c38a;background:#fff8ef}.day-nut .n-r{border-color:#f2a0a0;background:#fff3f3;color:#b71c1c}
