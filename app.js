@@ -2057,8 +2057,8 @@ R.debt = (id) => {
       </div>` : ''}
     </div>
   </div>
-  <div class="tiles mt" style="grid-template-columns:repeat(6,1fr)">
-    ${[['✏️', 'Điều chỉnh<br>công nợ', `partialPay('${id}',${Math.max(1, doneKy(S, d))})`], ['🔔', 'Nhắc nợ<br>hụi viên', `nhacDay('${id}')`], ['🧾', 'Ghi nhận<br>thanh toán', `go('#/collect/${id}')`], ['🕘', 'Lịch sử<br>điều chỉnh', `showPayHistory('${id}')`], ['📗', 'Xuất Excel', `exportCSV('${id}')`], ['🖨️', 'In báo cáo', 'inTrang()']].map(([e, t, f]) => `<button class="tile sm" style="font-size:16px" onclick="${f}"><span class="em">${e}</span>${t}</button>`).join('')}
+  <div class="tiles mt t3" style="grid-template-columns:repeat(3,1fr)">
+    ${[['✏️', 'Điều chỉnh<br>công nợ', `partialPay('${id}',${Math.max(1, doneKy(S, d))})`], ['🔔', 'Nhắc nợ<br>hụi viên', `nhacDay('${id}')`], ['🧾', 'Ghi nhận<br>thanh toán', `go('#/collect/${id}')`], ['🕘', 'Lịch sử<br>điều chỉnh', `showPayHistory('${id}')`], ['📗', 'Xuất Excel', `exportCSV('${id}')`], ['🖨️', 'In báo cáo', 'inTrang()']].map(([e, t, f]) => `<button class="tile sm" onclick="${f}"><span class="em">${e}</span>${t.replace('<br>', ' ')}</button>`).join('')}
   </div></div>`;
 };
 
