@@ -298,5 +298,4 @@ body.hvapp.al-tetxuan { --h1:#f06292; --h2:#d81b60; --h3:#fff2f7; --hbg1:#fff6fa
 body.hvapp.al-tetde .hv-card,body.hvapp.al-tetdem .hv-card{background:rgba(255,250,243,.96);border-color:#ffc928}
 .bn-ct{padding:10px 12px}.bn-ct>summary{font-weight:800;cursor:pointer;color:#7b3fbf;padding:4px 0}.bn-ct[open]>summary{margin-bottom:8px}
 .hv-tb td,.hv-tb th{border-left:1px solid #f0d9c0}.hv-tb tr>*:first-child{border-left:none}
-.hv-pro-bar{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 14px;border-radius:16px;cursor:pointer;background:linear-gradient(90deg,#fff6d6,#ffe9f3);border:2px solid #f5c542;box-shadow:0 3px 8px #c2185b1a}
-.hv-pro-bar span{font-size:30px}.hv-pro-bar div{flex:1;min-width:0}.hv-pro-bar b{display:block;font-size:16px;color:#8a4b00}.hv-pro-bar small{display:block;font-size:12px;color:#7a5a60;font-weight:700}.hv-pro-bar i{font-style:normal;font-size:24px;color:#c27b00;font-weight:900}
+.hv-pro-w{text-align:right;margin:-4px 4px 6px}.hv-pro-bar{display:inline-block;padding:3px 10px;border-radius:14px;cursor:pointer;background:#fff6d6;border:1.5px solid #f5c542;color:#8a4b00;font-size:13px;font-weight:900}

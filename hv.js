@@ -162,7 +162,7 @@ H.home = () => {
       card('👑 Lịch hốt hụi sắp tới', h1 ? `<div onclick="go('#/hot')" style="cursor:pointer">${kv('🗓️ Ngày ' + (h1.st === 'hot' ? 'hốt' : 'khui'), fdate(h1.dt) + ' ' + tt(HOT_TT, h1.st))}${kv('💰 Dây', esc(h1.d.ten) + ' – ' + esc(h1.x._S.owner.name))}${kv('🏆 ' + (h1.st === 'hot' ? 'Thứ tự' : 'Kỳ'), pad(h1.k) + '/' + pad(h1.d.soKy) + (h1.tien != null ? ' · ' + money(h1.tien) : ''))}</div>` : '<div class="empty">Chưa có lịch hốt</div>'))
     + card(`🧾 Bill mới nhận (${bills.length})`, bills.map(billItem).join('') || '<div class="empty">Chưa có bill</div>')
     + qk([['📅', 'Lịch<br>đóng tiền', "go('#/lich')"], ['🧾', 'Bill<br>đóng hụi', "LF.bill='all';go('#/bill')"], ['📋', 'Xem chi tiết<br>dây hụi', "go('#/day')"], ['🕘', 'Tra cứu<br>lịch sử đóng', "LF.bill='thu';go('#/bill')"], ['💸', 'Báo đã<br>chuyển khoản', "LF.bill='chua';go('#/bill')"], ['🔔', 'Thêm nhắc vào<br>lịch điện thoại', 'hvLich()']]);
-  left = `<div class="hv-pro-bar" onclick="go('#/pro')"><span>👑</span><div><b>Mua PRO App Hụi Viên</b><small>Nhắc lịch đóng tự động · xem chi tiết công nợ</small></div><i>›</i></div>` + left;
+  left = `<div class="hv-pro-w"><span class="hv-pro-bar" onclick="go('#/pro')">👑 Mua PRO ›</span></div>` + left;
   return two(left, right);
 };
 const billGo = b => b.kind === 'dong' ? `go('#/bill/${b.x.uid}/${encodeURIComponent(b.key)}')` : b.kind === 'giao' ? `go('#/pg/${b.x.uid}/${b.b.id}')` : `go('#/bill/${b.x.uid}/')`;
