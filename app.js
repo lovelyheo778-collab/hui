@@ -4,7 +4,8 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 // 🔠 cỡ chữ (lưu riêng từng máy)
 const CO_CHU = [['nho', 'Nhỏ', 14], ['vua', 'Vừa', 17], ['lon', 'Lớn', 20], ['rlon', 'Rất lớn', 23]];
-const apCoChu = () => { document.documentElement.dataset.cochu = localStorage.getItem('hui_cochu') || 'vua'; }; apCoChu();
+if (!localStorage.getItem('hui_cochu_lon')) { if (localStorage.getItem('hui_cochu') !== 'rlon') localStorage.setItem('hui_cochu', 'lon'); localStorage.setItem('hui_cochu_lon', '1'); } // đổi 1 lần: mọi máy đang xài chuyển sang chữ Lớn (Rất lớn giữ nguyên), sau đó ai chọn lại cỡ khác thì giữ
+const apCoChu = () => { document.documentElement.dataset.cochu = localStorage.getItem('hui_cochu') || 'lon'; }; apCoChu();
 window.datCoChu = k => { localStorage.setItem('hui_cochu', k); apCoChu(); render(); toast('🔠 Cỡ chữ: ' + CO_CHU.find(x => x[0] === k)[1]); };
 const money = n => (n < 0 ? '-' : '') + String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); // chỉ ghi số tiền, không chữ đ
 const sMoney = n => (n > 0 ? '+' : '') + money(n);
@@ -2331,7 +2332,7 @@ R.license = () => `${header('Bản quyền ứng dụng', '', 'Một số điệ
   <div class="card mt"><b>ℹ️ Lưu ý:</b> 1 số điện thoại dùng cả 2 app • Bản quyền 2 app riêng biệt • Mua PRO app nào chỉ mở khóa app đó. Đăng ký mới được dùng thử miễn phí ${TRIAL_DAYS} ngày. Hết hạn liên hệ quản lý để mua PRO hoặc xin thêm ngày dùng thử.</div></div>`;
 R.settings = () => `${header('App Chủ Hụi', '⚙️ Cài Đặt Ứng Dụng')}
   <div class="wrap"><div class="card mt"><b style="font-size:17px">🔠 Cỡ chữ</b> <small style="color:#777">(chỉ áp dụng trên máy này)</small>
-    <div class="cochu">${CO_CHU.map(([k, t, px]) => `<button class="${(localStorage.getItem('hui_cochu') || 'vua') === k ? 'on' : ''}" onclick="datCoChu('${k}')"><span style="font-size:${px}px">Aa</span>${t}</button>`).join('')}</div>
+    <div class="cochu">${CO_CHU.map(([k, t, px]) => `<button class="${(localStorage.getItem('hui_cochu') || 'lon') === k ? 'on' : ''}" onclick="datCoChu('${k}')"><span style="font-size:${px}px">Aa</span>${t}</button>`).join('')}</div>
     <div class="f-note" style="margin:6px 0 0">Mắt kém chọn <b>Lớn</b> hoặc <b>Rất lớn</b>. Chữ, nút và bảng trong app phóng to theo.</div></div><div class="card mt" style="background:#fff6f6;border-color:#f5b5b5"><span><b>🗑 Dữ liệu</b><br><small>${S.days.length} dây · ${S.members.length} hụi viên – xóa để bắt đầu từ đầu, hoặc tải dữ liệu mẫu để thử</small></span><span class="dl-btns"><button class="btn btn-white btn-sm" onclick="nhapDuLieu()">📥 Nhập dữ liệu</button><button class="btn btn-white btn-sm" onclick="duLieuMau()">📦 Dữ liệu mẫu</button><button class="btn btn-white btn-sm" onclick="xoaDayHet()">🗑 Xóa dây (giữ HV)</button><button class="btn btn-white btn-sm" onclick="xoaHet()">🗑 Xóa hết</button></span></div><div class="card mt row between" style="gap:8px"><b>🎨 Giao diện: ${esc((billTh() || [])[0] || '')} · ${esc(BILL_DC[billDc()][1])}</b><button class="btn btn-pink btn-sm" onclick="doiNenBill()">Đổi màu & trang trí</button></div><div class="card mt">${cardH('🏠', 'Thông tin chủ hụi (hiện trên bill)')}
     <div class="field"><label>Tên tiệm hụi</label><input class="inp" id="s_shop" value="${esc(S.owner.shop)}"></div>
     <div class="field"><label>Điện thoại</label><input class="inp" id="s_phone" value="${esc(S.owner.phone)}"></div>
