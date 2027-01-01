@@ -876,7 +876,7 @@ R.home = () => {
 };
 
 /* ---- Danh sách dây ---- */
-let daysFilter = { q: '', buoi: '', loai: '' };
+let daysFilter = { q: '', buoi: '', loai: '', tt: '' };
 let daySel = null; // chế độ chọn nhiều dây để xóa
 window.xoaDay = (ids) => {
   ids = ids.filter(id => day(id)); if (!ids.length) return toast('Chưa chọn dây nào');
@@ -895,18 +895,19 @@ window.xoaDay = (ids) => {
 window.nutCG = (ds) => `<div class="nut-cg">${ds.map(([ic, cls, t]) => `<span><i class="icon-btn ${cls}">${ic}</i>${t}</span>`).join('')}</div>`;
 R.days = () => {
   const all = S.days;
-  const list = all.filter(d => (!daysFilter.loai || d.loai === daysFilter.loai) && (!daysFilter.buoi || d.buoi.includes(daysFilter.buoi)) && (!daysFilter.q || (d.ten + d.ma).toLowerCase().includes(daysFilter.q.toLowerCase())));
+  const ttOf = d => d.trangThai === 'tamdung' ? 'tamdung' : d.trangThai === 'ketthuc' || doneKy(S, d) >= d.soKy ? 'ketthuc' : 'chay';
+  const list = all.filter(d => (!daysFilter.tt || ttOf(d) === daysFilter.tt) && (!daysFilter.loai || d.loai === daysFilter.loai) && (!daysFilter.buoi || d.buoi.includes(daysFilter.buoi)) && (!daysFilter.q || (d.ten + d.ma).toLowerCase().includes(daysFilter.q.toLowerCase())));
   const cnt = b => all.filter(d => d.buoi.includes(b)).length;
   const st = k => all.filter(d => (k === 'chay' ? d.trangThai === 'chay' && doneKy(S, d) < d.soKy : k === 'tamdung' ? d.trangThai === 'tamdung' : (d.trangThai === 'ketthuc' || doneKy(S, d) >= d.soKy))).length;
   return `${header('App Chủ Hụi', '📋 Danh Sách Dây Hụi', 'Quản lý tất cả dây hụi • Lọc nhanh • Theo dõi trạng thái')}
   <div class="wrap">
     <div class="add-day" style="text-align:right;margin:-50px 0 10px;position:relative;z-index:4"><button class="btn btn-pink" onclick="go('#/create')">＋ Tạo dây hụi</button></div>
     <div class="grid g5">
-      ${stat('👥', 'bg-purple', 'Tổng dây hụi', all.length, '', 'c-red')}
-      ${stat('👨‍👩‍👧', 'bg-purple', 'Tổng hụi viên', new Set(S.chans.map(c => c.memberId)).size, '', 'c-red')}
-      ${stat('▶', 'bg-green', 'Đang hoạt động', st('chay'), 'st-green', 'c-green')}
-      ${stat('⏸', 'bg-orange', 'Tạm dừng', st('tamdung'), 'st-orange', 'c-orange')}
-      ${stat('🚩', 'bg-red', 'Đã kết thúc', st('ketthuc'), 'st-red', 'c-red')}
+      ${[[stat('👥', 'bg-purple', 'Tổng dây hụi', all.length, '', 'c-red'), "daysFilter.tt=''", !daysFilter.tt],
+        [stat('👨‍👩‍👧', 'bg-purple', 'Tổng hụi viên', new Set(S.chans.map(c => c.memberId)).size, '', 'c-red'), "go('#/members')", false],
+        [stat('▶', 'bg-green', 'Đang hoạt động', st('chay'), 'st-green', 'c-green'), "daysFilter.tt=daysFilter.tt==='chay'?'':'chay'", daysFilter.tt === 'chay'],
+        [stat('⏸', 'bg-orange', 'Tạm dừng', st('tamdung'), 'st-orange', 'c-orange'), "daysFilter.tt=daysFilter.tt==='tamdung'?'':'tamdung'", daysFilter.tt === 'tamdung'],
+        [stat('🚩', 'bg-red', 'Đã kết thúc', st('ketthuc'), 'st-red', 'c-red'), "daysFilter.tt=daysFilter.tt==='ketthuc'?'':'ketthuc'", daysFilter.tt === 'ketthuc']].map(([h, f, on]) => h.replace('<div class="stat', `<div style="cursor:pointer" onclick="${f};render()" class="stat-nut${on ? ' on' : ''} stat`)).join('')}
     </div>
     <div class="loai-bar mt">${Object.keys(LOAI_INFO).filter(k => all.some(d => d.loai === k)).map(k => `<button class="loai-ic ${daysFilter.loai === k ? 'on' : ''}" onclick="daysFilter.loai=daysFilter.loai==='${k}'?'':'${k}';render()"><i>${LOAI_INFO[k][0]}</i><span>${{ dau: 'Đấu', gop: 'Góp', codinh: 'Xếp kỳ', botham: 'Thăm cố định', hotky1: 'Hốt kỳ 1', tuychinh: 'Tùy chỉnh' }[k]}</span><b>${all.filter(d => d.loai === k).length}</b></button>`).join('')}${daysFilter.loai ? `<button class="loai-ic" onclick="daysFilter.loai='';render()"><i>📚</i><span>Tất cả</span><b>${all.length}</b></button>` : ''}</div>
     <div class="row mt" style="flex-wrap:wrap">
@@ -919,12 +920,12 @@ R.days = () => {
     </div>
     <div class="row mt" style="gap:8px;flex-wrap:wrap">${daySel ? `<button class="btn btn-white btn-sm" onclick="${list.every(d => daySel.has(d.id)) ? 'daySel.clear()' : `[${list.map(d => `'${d.id}'`).join(',')}].forEach(i=>daySel.add(i))`};render()">${list.length && list.every(d => daySel.has(d.id)) ? '☐ Bỏ chọn tất cả' : '☑️ Chọn tất cả'}</button><button class="btn btn-pink btn-sm" style="background:#c62828" onclick="xoaDay([...daySel])">🗑️ Xóa đã chọn (${daySel.size})</button><button class="btn btn-white btn-sm" onclick="daySel=null;render()">Hủy</button>` : `<button class="btn btn-white btn-sm" onclick="daySel=new Set();render()">☑️ Chọn nhiều để xóa</button>`}</div>
     <div class="card mt tbl-wrap" style="padding:8px">
-      <div class="bg-w"><table class="bg"><tr><th class="l">${daySel ? '☑️ ' : ''}Dây hụi</th><th>Số tiền</th><th>Thảo</th><th>Chân</th><th class="l">Khui</th><th>Kỳ</th><th>Khui tới</th><th>Ngày mở</th><th>Mãn dự kiến</th><th class="l">Trạng thái</th></tr>
+      <div class="bg-w"><table class="bg"><tr><th class="l">${daySel ? '☑️ ' : ''}Dây hụi</th><th>Số tiền</th><th>Chân</th><th class="l">Khui</th><th>Kỳ</th><th>Khui tới</th><th>Ngày mở</th><th>Mãn dự kiến</th><th class="l">Trạng thái</th></tr>
       ${(hom => list.map(d => { const dk = doneKy(S, d), nd = dk < d.soKy && d.trangThai !== 'ketthuc' ? kyDate(d, dk + 1) : null, nay = nd && ymd(nd) === hom, hv = daysChans(S, d.id).length;
         return `<tr class="${daySel && daySel.has(d.id) ? 'hl' : ''}" style="cursor:pointer" ${daySel ? '' : `onclick="go('#/day/${d.id}')"`}><td class="l" style="box-shadow:inset 4px 0 0 ${mauDay(d)}">${daySel ? `<input type="checkbox" style="width:20px;height:20px;vertical-align:middle;margin-right:4px" ${daySel.has(d.id) ? 'checked' : ''} onchange="this.checked?daySel.add('${d.id}'):daySel.delete('${d.id}');render()">` : ''}<a class="n" style="color:${mauDay(d)}" onclick="go('#/day/${d.id}')">${esc(d.ma || d.ten)}</a><span class="s">${(LOAI_INFO[d.loai] || [])[1] || ''}${d.ma && d.ten !== d.ma ? ' · ' + esc(d.ten) : ''}</span></td>
-          <td>${money(d.gop)}</td><td>${thaoChan(d) ? money(thaoChan(d)) : '—'}</td><td>${hv < d.soChan ? `<span class="c-red">${hv}</span>/${d.soChan}` : d.soChan}</td><td class="l">${chuKyName(d)}</td><td><b>${dk}</b>/${d.soKy}</td><td class="${nay ? 'nay' : ''}">${nd ? fdate(nd).slice(0, 5) + (nay ? ' (nay)' : '') : '—'}</td><td>${fdate(d.batDau)}</td><td>${fdate(kyDate(d, d.soKy))}</td><td class="l">${dayStatusTag(d)}</td>
-          </tr>`; }).join('') || `<tr><td colspan="10" class="empty">Không có dây phù hợp</td></tr>`)(ymd(new Date()))}
-      ${list.length ? `<tr class="tong"><td class="l"><b>TỔNG ${list.length} dây</b></td><td><b>${money(list.reduce((a, d) => a + (d.gop || 0), 0))}</b></td><td></td><td><b>${list.reduce((a, d) => a + daysChans(S, d.id).length, 0)}</b></td><td colspan="6"></td></tr>` : ''}</table></div>
+          <td>${money(d.gop)}</td><td>${hv < d.soChan ? `<span class="c-red">${hv}</span>/${d.soChan}` : d.soChan}</td><td class="l">${chuKyName(d)}</td><td><b>${dk}</b>/${d.soKy}</td><td class="${nay ? 'nay' : ''}">${nd ? fdate(nd).slice(0, 5) + (nay ? ' (nay)' : '') : '—'}</td><td>${fdate(d.batDau).replace(/\/\d\d(\d\d)$/, '/$1')}</td><td>${fdate(kyDate(d, d.soKy)).replace(/\/\d\d(\d\d)$/, '/$1')}</td><td class="l">${dayStatusTag(d)}</td>
+          </tr>`; }).join('') || `<tr><td colspan="9" class="empty">Không có dây phù hợp</td></tr>`)(ymd(new Date()))}
+      ${list.length ? `<tr class="tong"><td class="l"><b>TỔNG ${list.length} dây</b></td><td><b>${money(list.reduce((a, d) => a + (d.gop || 0), 0))}</b></td><td><b>${list.reduce((a, d) => a + daysChans(S, d.id).length, 0)}</b></td><td colspan="6"></td></tr>` : ''}</table></div>
       </table>
       <div style="padding:8px;font-weight:700">Hiển thị ${list.length} / ${all.length} dây hụi</div>
     </div>
