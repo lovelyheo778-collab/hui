@@ -661,12 +661,14 @@ function leKhung(cv, o = {}) { const key = leKey(), le = BILL_LE[key]; if (!le |
   return out; }
 const zChu = () => ({ nho: 0.9, lon: 1.12, rlon: 1.25 }[document.documentElement.dataset.cochu] || 1), zBill = () => ({ lon: 1.15, rlon: 1.18 }[document.documentElement.dataset.cochu] || 1);
 function chuTo(b, zB) { if (zB <= 1) return; const ls = [b, ...b.querySelectorAll('*')].map(el => [el, parseFloat(getComputedStyle(el).fontSize)]); ls.forEach(([el, f]) => { if (f) el.style.fontSize = (f * zB).toFixed(1) + 'px'; }); b.querySelectorAll('td,th').forEach(el => { el.style.whiteSpace = 'normal'; el.style.wordBreak = 'normal'; el.style.overflowWrap = 'normal'; el.style.paddingLeft = el.style.paddingRight = '0'; }); } // cỡ chữ lớn → phóng chữ trong bill, giữ khổ 1000px
+/* chụp cố định từ góc trên: không lệch khi trang đang kéo xuống (iPhone bị trắng phía trên, mất phần dưới) */
+const H2C_OPT = b => ({ scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, onclone: chuChuan, scrollX: 0, scrollY: 0, windowWidth: Math.max(b.scrollWidth, 1000), windowHeight: Math.max(b.scrollHeight, 800) });
 async function billHinh() { await loadH2C(); await tetReady(); const src = $('.bill2') || $('.tt-sheet'); if (!src) throw new Error('nobill');
   const w = Math.round(src.getBoundingClientRect().width / zChu() / (parseFloat((getComputedStyle(src).transform.match(/matrix\(([^,]+)/) || [])[1]) || 1)), box = document.createElement('div'); // chụp bản sao ngoài #app → không bị zoom cỡ chữ (zoom làm chữ thưa, bảng giãn)
-  box.className = 'wrap'; box.style.cssText = `position:absolute;left:-20000px;top:0;width:${src.classList.contains('bill2') ? 1000 : w}px;max-width:none;padding:0;margin:0;pointer-events:none`;
+  box.className = 'wrap'; box.style.cssText = `position:fixed;left:-20000px;top:0;width:${src.classList.contains('bill2') ? 1000 : w}px;max-width:none;padding:0;margin:0;pointer-events:none`;
   const b = src.cloneNode(true); b.removeAttribute('data-h2c'); b.style.transform = 'none'; b.style.margin = '0'; [...src.querySelectorAll('canvas')].forEach((c, i) => { const c2 = b.querySelectorAll('canvas')[i]; if (c2) { c2.width = c.width; c2.height = c.height; c2.getContext('2d').drawImage(c, 0, 0); } });
   const wr = document.createElement('div'); wr.className = 'bill-fit'; wr.style.cssText = 'overflow:visible;height:auto'; wr.appendChild(b); box.appendChild(wr); document.body.appendChild(box);
-  try { if (window.HV) { const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (/\dđ/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/(\d)đ(?![A-Za-zÀ-ỹ])/g, '$1'); } const zB = src.classList.contains('bill2') ? zBill() : 1; chuTo(b, zB); return leKhung(await html2canvas(b, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, onclone: chuChuan }), { info: false, rai: zB === 1 }); } finally { box.remove(); } }
+  try { if (window.HV) { const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (/\dđ/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/(\d)đ(?![A-Za-zÀ-ỹ])/g, '$1'); } const zB = src.classList.contains('bill2') ? zBill() : 1; chuTo(b, zB); return leKhung(await html2canvas(b, H2C_OPT(b)), { info: false, rai: zB === 1 }); } finally { box.remove(); } }
 /* Làm sẵn hình khi mở phiếu → bấm "Gửi Zalo" mở khung chia sẻ ngay (iPhone chỉ cho chia sẻ ngay lúc bấm) */
 const hinhKey = () => { const b = $('.bill2') || $('.tt-sheet'); if (!b) return ''; const t = b.innerHTML; let h = 5381; for (let i = 0; i < t.length; i += 3) h = (h * 33 + t.charCodeAt(i)) | 0; return location.hash + '|' + leKey() + '|' + t.length + '|' + h; };
 let preH = null, preT = 0;
@@ -745,9 +747,9 @@ window.giaoLoat = () => { const bs = chuaGiao().filter(b => nhacSel.giao.has(b.i
 async function hinhBillHV(mid) { await loadH2C(); await tetReady(); const zB = zBill(); const m = member(mid), old = billSel[mid], gs = billGroups(mid).gs, files = [], ten = m.name.replace(/\s+/g, '-'), ng = fdate(new Date()).replace(/\//g, '-');
   const co = gs.some(g => g.phT || g.lines.some(l => l.dong > 0 || l.hot > 0));
   for (let i = 0; i < gs.length; i++) { if (co && !gs[i].lines.some(l => l.dong > 0 || l.hot > 0) && !gs[i].phT) continue; // bill không có tiền thì bỏ
-    const box = document.createElement('div'); box.style.cssText = `position:absolute;left:-20000px;top:0;width:1000px;max-width:none;padding:0;margin:0;pointer-events:none`;
+    const box = document.createElement('div'); box.style.cssText = `position:fixed;left:-20000px;top:0;width:1000px;max-width:none;padding:0;margin:0;pointer-events:none`;
     try { billSel[mid] = gs[i].key; const tam = document.createElement('div'); tam.innerHTML = R._bill(mid); const b = tam.querySelector('.bill2'); box.className = 'wrap'; box.innerHTML = '<div class="bill-fit" style="overflow:visible"></div>'; box.firstChild.appendChild(b); document.body.appendChild(box); if (box.querySelector('#qrCv')) drawFakeQR(); chuTo(b, zB);
-      const cv = leKhung(await html2canvas(b, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, onclone: chuChuan }), { info: false, rai: zB === 1 });
+      const cv = leKhung(await html2canvas(b, H2C_OPT(b)), { info: false, rai: zB === 1 });
       files.push(new File([await new Promise(r => cv.toBlob(r, 'image/png'))], tenBill(m).replace('.png', gs.length > 1 ? `-${i + 1}.png` : '.png'), { type: 'image/png' }));
     } finally { box.remove(); if (old === undefined) delete billSel[mid]; else billSel[mid] = old; } }
   return files; }
