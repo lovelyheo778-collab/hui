@@ -2293,7 +2293,7 @@ R._bill = (mid) => {
 };
 // Bảng rộng (mọi trang, cả 2 app): tự thu nhỏ cho vừa màn hình như bill, không phải kéo ngang
 const WIDE_SEL = '.tbl-wrap,.scroll,.bg-w,.hv-scroll';
-function fitWide() { document.querySelectorAll(WIDE_SEL).forEach(w => { const t = w.firstElementChild; if (!t || w.closest('.bill2,.tt-sheet')) return; t.style.zoom = ''; t.classList.remove('fw-wrap'); const cw = w.clientWidth; if (!cw || w.scrollWidth <= cw + 1) return; if (w.scrollWidth > cw * 1.5) t.classList.add('fw-wrap'); const sw = w.scrollWidth; if (sw > cw + 1) t.style.zoom = Math.max(0.3, cw / sw).toFixed(3); }); }
+function fitWide() { document.querySelectorAll(WIDE_SEL).forEach(w => { const t = w.firstElementChild; if (!t || w.closest('.bill2,.tt-sheet')) return; t.style.zoom = ''; t.classList.remove('fw-wrap'); const cw = w.clientWidth; if (!cw || w.scrollWidth <= cw + 1) return; if (w.scrollWidth > cw * 1.5) t.classList.add('fw-wrap'); const sw = w.scrollWidth; if (sw > cw + 1) { t.style.zoom = Math.max(0.3, Math.floor(cw / sw * 1000) / 1000 - 0.004); const s2 = w.scrollWidth; if (s2 > cw + 1) t.style.zoom = Math.max(0.3, (parseFloat(t.style.zoom) * cw / s2) - 0.004).toFixed(3); } }); }
 let fitWT; const fitWideSoon = () => { clearTimeout(fitWT); fitWT = setTimeout(fitWide, 60); };
 if (typeof MutationObserver !== 'undefined') new MutationObserver(fitWideSoon).observe(document.documentElement, { childList: true, subtree: true });
 window.addEventListener('resize', fitWideSoon);

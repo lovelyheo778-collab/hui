@@ -1105,4 +1105,4 @@ table.bg-ky .tag{white-space:nowrap!important}
 .fw-wrap td,.fw-wrap th{white-space:normal!important;word-break:keep-all!important;overflow-wrap:normal!important}
 table.bg td,table.bg th{border-left:1px solid #f0c9d6}table.bg tr>*:first-child{border-left:none}
 .stat-nut.on{outline:3px solid #e91e63;outline-offset:-3px}
-table.bg tr>*:first-child{min-width:130px}table.bg td:first-child .s{white-space:nowrap!important}
+table.bg td:first-child .s{white-space:nowrap!important}
