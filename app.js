@@ -871,7 +871,7 @@ R.home = () => {
         <div class="list-item"><span class="bub bg-blue" style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff">≡</span><div>Còn lại<div class="big-money c-blue">${money(thu - chi)}</div></div></div>
       </div>
     </div>
-    <div class="tiles mt" style="grid-template-columns:repeat(5,1fr)">
+    <div class="tiles mt g3">
       ${[['☁️', 'Sao lưu<br>dữ liệu', "exportData()"], ['📥', 'Khôi phục<br>dữ liệu', "khoiPhuc()"], ['⚙️', 'Cài đặt<br>ứng dụng', "go('#/settings')"], ['👑', 'Bản quyền<br>(FREE / PRO)', "go('#/license')"], ['🎬', 'Video<br>hướng dẫn', "xemHD('chu')"]].map(([e, t, f]) => `<button class="tile sm" onclick="${f}"><span class="em">${e}</span>${t}</button>`).join('')}
     </div>
   </div>`;
@@ -931,7 +931,7 @@ R.days = () => {
       </table>
       <div style="padding:8px;font-weight:700">Hiển thị ${list.length} / ${all.length} dây hụi</div>
     </div>
-    <div class="tiles mt" style="grid-template-columns:repeat(6,1fr)">
+    <div class="tiles mt g3">
       ${[['📊', 'Tổng kết<br>& tất toán dây', "go('#/tongket/" + ((S.days[0] || {}).id || '') + "')"], ['👥', 'Quản lý<br>hụi viên', "go('#/members')"], ['📅', 'Lịch khui<br>& đóng hụi', "go('#/lich')"], ['📣', 'Gửi thông báo<br>hụi viên'], ['📗', 'Xuất Excel<br>danh sách', 'exportCSV()'], ['⚙️', 'Quản lý<br>loại dây']].map(([e, t, f]) => `<button class="tile sm" onclick="${f || `soon('${t.replace('<br>', ' ')}')`}"><span class="em">${e}</span>${t}</button>`).join('')}
     </div>
   </div>`;
