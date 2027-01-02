@@ -1152,3 +1152,10 @@ html[data-cochu=lon] .tiles.tiles.t3{grid-template-columns:repeat(2,minmax(0,1fr
 /* tổng tiền hốt / đóng: dời sát bên phải, hốt ở trên, đóng ở dưới */
 .b2-tk{display:flex!important;flex-direction:column;align-items:flex-end;text-align:right!important}.b2-tk>span:nth-child(1){order:2}.b2-tk>span:nth-child(2){order:1}.b2-tk>span:nth-child(3){order:3}.b2-tk>span:empty{display:none}.b2-tk .b2-tk-kq{order:4;align-self:stretch;text-align:right!important}
 .b2-tk .b2-tk-kq{display:none!important}
+/* đường cột + đường hàng rõ cho mọi bảng dữ liệu (cả 2 app) */
+table.bg,table.t,table.tt-tb,table.cl-tb,table.hv-tb,table.ct-tb,table.lic-tb{border-collapse:collapse!important;border-spacing:0!important}
+table.bg td,table.bg th,table.t td,table.t th,table.tt-tb td,table.tt-tb th,table.cl-tb td,table.cl-tb th,table.hv-tb td,table.hv-tb th,table.ct-tb td,table.ct-tb th,table.lic-tb td{border:1px solid rgba(110,60,80,.38)!important}
+table.hv-tb th,table.hv-tb td{border-radius:0!important}
+/* danh sách dây: cột số thứ tự, cột Khui không bị chữ dọc */
+table.ds-tb td.ds-stt{text-align:center;font-weight:800;color:#555;width:26px;padding-left:8px}table.ds-tb td:nth-child(5),table.ds-tb th:nth-child(5){min-width:74px;white-space:normal}
+table.ds-tb td:nth-child(2){min-width:100px}table.ds-tb td:nth-child(2) .s{white-space:nowrap!important}
