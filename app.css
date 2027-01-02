@@ -1149,3 +1149,5 @@ html[data-cochu=lon] .tiles.tiles.t3{grid-template-columns:repeat(2,minmax(0,1fr
 @media (max-width:400px){html:not([data-cochu=nho]) .day-nut{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media (max-width:400px){.tiles.tiles.t3{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media (max-width:430px){body.al-tethong .hdr .pill-sub{white-space:normal;max-width:calc(100vw / var(--zz,1) - 40px);text-align:center;line-height:1.1}html[data-cochu=rlon] body.al-tethong .hdr .pill-sub{max-width:230px}html[data-cochu=lon] body.al-tethong .hdr .pill-sub{max-width:280px}}
+/* tổng tiền hốt / đóng: dời sát bên phải, hốt ở trên, đóng ở dưới */
+.b2-tk{display:flex!important;flex-direction:column;align-items:flex-end;text-align:right!important}.b2-tk>span:nth-child(1){order:2}.b2-tk>span:nth-child(2){order:1}.b2-tk>span:nth-child(3){order:3}.b2-tk>span:empty{display:none}.b2-tk .b2-tk-kq{order:4;align-self:stretch;text-align:right!important}
